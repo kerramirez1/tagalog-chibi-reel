@@ -8,18 +8,22 @@
     "still": "remotion still src/index.ts MainComposition out/frame-0.png --frame=0"
   },
   "dependencies": {
+    "@react-three/fiber": "^8.18.0",
     "@remotion/media": "4.0.496",
     "@remotion/media-utils": "4.0.496",
+    "@remotion/three": "^4.0.496",
     "@remotion/transitions": "4.0.496",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "remotion": "4.0.496",
+    "three": "^0.186.0",
     "zod": "4.3.6"
   },
   "devDependencies": {
     "@remotion/cli": "4.0.496",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
+    "@types/three": "^0.186.0",
     "typescript": "^5.7.3"
   }
 }

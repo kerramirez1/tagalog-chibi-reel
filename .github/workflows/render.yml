@@ -17,15 +17,15 @@ on:
       composition_id:
         description: 'Remotion composition ID to render'
         required: true
-        default: 'MainComposition'
+        default: 'Pedro1844'
       output_name:
         description: 'Output MP4 filename (without .mp4)'
         required: true
-        default: 'Ang_Puno_ng_Balete'
+        default: 'Ang_Utang_Ni_Pedro_1844'
       concurrency:
-        description: 'Render worker concurrency (max 4 on ubuntu-latest)'
+        description: 'Render worker concurrency (use 2 for SwiftShader 3D renders)'
         required: true
-        default: '4'
+        default: '2'
 
 jobs:
   render-reel:
@@ -51,6 +51,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             ffmpeg \
             fonts-liberation \
+            libgl1 \
             libnss3 \
             libdbus-1-3 \
             libatk1.0-0 \
@@ -74,8 +75,8 @@ jobs:
 
       - name: Render Remotion composition
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'MainComposition' }}
-          CONCURRENCY: ${{ inputs.concurrency || '4' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'Pedro1844' }}
+          CONCURRENCY: ${{ inputs.concurrency || '2' }}
         run: |
           mkdir -p out
           npx remotion render src/index.ts "$COMPOSITION_ID" out/raw.mp4 \
@@ -83,11 +84,12 @@ jobs:
             --crf=18 \
             --pixel-format=yuv420p \
             --audio-bitrate=192k \
+            --gl=swiftshader \
             --concurrency="$CONCURRENCY"
 
       - name: Normalize loudness and conform Reels specs
         env:
-          OUTPUT_NAME: ${{ inputs.output_name || 'Ang_Puno_ng_Balete' }}
+          OUTPUT_NAME: ${{ inputs.output_name || 'Ang_Utang_Ni_Pedro_1844' }}
         run: |
           SAFE_NAME=$(echo "$OUTPUT_NAME" | tr -cd 'A-Za-z0-9_-')
           if [ -z "$SAFE_NAME" ]; then SAFE_NAME="reel_output"; fi
@@ -105,6 +107,6 @@ jobs:
       - name: Upload rendered MP4 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.output_name || 'Ang_Puno_ng_Balete' }}
+          name: ${{ inputs.output_name || 'Ang_Utang_Ni_Pedro_1844' }}
           path: out/*.mp4
           retention-days: 14
