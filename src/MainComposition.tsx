@@ -1,240 +1,108 @@
 import React from 'react';
-import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Audio, Sequence, staticFile } from 'remotion';
 import { TIMELINE } from './timelineData';
-import {
-  ChibiCharacter,
-  GiftBagProp,
-  PesoCoinProp,
-  TuyoMealProp,
-} from './components/ChibiCharacters';
-import {
-  BahayKuboMorningBg,
-  RainyNightBackdrop,
-  RainyNightTableForeground,
-  SceneCamera,
-  SchoolGateMorningBg,
-  WoodenKitchenBg,
-} from './components/ChibiScenes';
 import { SubtitleOverlay } from './components/SubtitleOverlay';
+import {
+  Scene01BurolWide,
+  Scene02UnderTable,
+  Scene03KuyaShock,
+  Scene04NicoReveal,
+  Scene05Quezon2004,
+  Scene06BaleteTree,
+  Scene07LaundryTaguan,
+  Scene08Counting100,
+  Scene09NicoGone,
+  Scene10SearchNight,
+  Scene11NoSlippers,
+  Scene12Albularyo,
+  Scene13NanayRitual,
+  Scene14RedShoeCloseUp,
+  Scene15NanayDialogue,
+  Scene16YearsPass22,
+  Scene17TouchNico,
+  Scene18ScarCloseUp,
+  SceneProps,
+} from './scenes/HorrorActsPart1';
+import {
+  Scene19NicoStory,
+  Scene20OldWomanFlash,
+  Scene21Goosebumps,
+  Scene22Blackout,
+  Scene23WindowNanay,
+  Scene24KidsRunning,
+  Scene25ElenaEnters,
+  Scene26CabinetShoe,
+  Scene27AuntDropsBag,
+  Scene28PhotoAlbum,
+  Scene29ElenaReveal,
+  Scene30Realization,
+  Scene31NicoStudying,
+  Scene32SixPmWindows,
+  Scene33LastNight100,
+  Scene34OldWomanWindow,
+  Scene35UnderBedEnding,
+} from './scenes/HorrorActsPart2';
 
-const useIsSpeaking = (speaker?: string): boolean => {
-  const frame = useCurrentFrame();
-  return TIMELINE.wordTimecodes.some(
-    (w) => (!speaker || w.speaker === speaker) && frame >= w.startFrame && frame <= w.endFrame
-  );
-};
-
-const Scene1CurmudgeonPorch: React.FC<{ durationFrames: number }> = ({ durationFrames }) => {
-  const frame = useCurrentFrame();
-  const enterOffset = interpolate(frame, [0, 14], [24, 0], { extrapolateRight: 'clamp' });
-
-  return (
-    <SceneCamera durationFrames={durationFrames} zoomFrom={1.0} zoomTo={1.06}>
-      <BahayKuboMorningBg />
-      <g transform={`translate(0, ${enterOffset})`}>
-        <ChibiCharacter
-          role="tatay"
-          expression="worried"
-          leftArm="chest"
-          rightArm="reach"
-          x={355}
-          y={1075}
-          scale={1.12}
-          seed={1}
-        />
-        <PesoCoinProp x={505} y={1070} scale={0.82} />
-        <ChibiCharacter
-          role="anak"
-          expression="sad"
-          leftArm="down"
-          rightArm="down"
-          x={745}
-          y={1125}
-          scale={0.94}
-          seed={4}
-        />
-      </g>
-    </SceneCamera>
-  );
-};
-
-const Scene2SchoolWalk: React.FC<{ durationFrames: number }> = ({ durationFrames }) => {
-  const frame = useCurrentFrame();
-  const coinFloat = Math.sin(frame * 0.14) * 8;
-
-  return (
-    <SceneCamera durationFrames={durationFrames} zoomFrom={1.04} zoomTo={1.0}>
-      <SchoolGateMorningBg />
-      <ChibiCharacter
-        role="tatay"
-        expression="smile"
-        leftArm="down"
-        rightArm="reach"
-        x={335}
-        y={1080}
-        scale={1.12}
-        seed={2}
-      />
-      <ChibiCharacter
-        role="anak"
-        expression="worried"
-        leftArm="reach"
-        rightArm="down"
-        x={735}
-        y={1125}
-        scale={0.95}
-        seed={6}
-      />
-      <PesoCoinProp x={535} y={1055 + coinFloat} scale={0.98} />
-    </SceneCamera>
-  );
-};
-
-const Scene3TataySpeaking: React.FC<{ durationFrames: number }> = ({ durationFrames }) => {
-  const tataySpeaking = useIsSpeaking('tatay');
-
-  return (
-    <SceneCamera durationFrames={durationFrames} zoomFrom={1.0} zoomTo={1.08}>
-      <WoodenKitchenBg />
-      <ChibiCharacter
-        role="tatay"
-        expression="worried"
-        isSpeaking={tataySpeaking}
-        leftArm="chest"
-        rightArm="reach"
-        x={375}
-        y={1055}
-        scale={1.18}
-        seed={3}
-      />
-      <ChibiCharacter
-        role="anak"
-        expression="sad"
-        leftArm="down"
-        rightArm="down"
-        x={770}
-        y={1110}
-        scale={0.96}
-        seed={7}
-      />
-      <PesoCoinProp x={575} y={1145} scale={0.92} />
-    </SceneCamera>
-  );
-};
-
-const Scene4RainyNightSacrifice: React.FC<{ durationFrames: number }> = ({ durationFrames }) => {
-  const frame = useCurrentFrame();
-  const peekOpacity = interpolate(frame, [18, 38], [0, 1], { extrapolateRight: 'clamp' });
-
-  return (
-    <SceneCamera durationFrames={durationFrames} zoomFrom={1.0} zoomTo={1.05}>
-      <RainyNightBackdrop />
-      {/* Tatay seated behind the dining table */}
-      <ChibiCharacter
-        role="tatay"
-        expression="sad"
-        leftArm="down"
-        rightArm="down"
-        x={420}
-        y={1045}
-        scale={1.15}
-        seed={5}
-      />
-      {/* Anak peeking from doorway behind the foreground table line */}
-      <g opacity={peekOpacity}>
-        <ChibiCharacter
-          role="anak"
-          expression="crying"
-          leftArm="chest"
-          rightArm="chest"
-          x={875}
-          y={1085}
-          scale={0.86}
-          seed={9}
-        />
-      </g>
-      <RainyNightTableForeground />
-      {/* Tuyo & rice resting on top of the dining table */}
-      <TuyoMealProp x={425} y={1175} />
-    </SceneCamera>
-  );
-};
-
-const Scene5PaybackSunset: React.FC<{ durationFrames: number }> = ({ durationFrames }) => {
-  const frame = useCurrentFrame();
-  const rise = interpolate(frame, [0, 18], [28, 0], { extrapolateRight: 'clamp' });
-
-  return (
-    <SceneCamera durationFrames={durationFrames} zoomFrom={1.03} zoomTo={1.0}>
-      <BahayKuboMorningBg sunset />
-      <g transform={`translate(0, ${rise})`}>
-        <ChibiCharacter
-          role="mama"
-          expression="smile"
-          leftArm="down"
-          rightArm="raised"
-          x={225}
-          y={1085}
-          scale={0.98}
-          seed={10}
-        />
-        <ChibiCharacter
-          role="tatay"
-          expression="smile"
-          leftArm="raised"
-          rightArm="down"
-          x={525}
-          y={1075}
-          scale={1.06}
-          seed={11}
-        />
-        <ChibiCharacter
-          role="grownAnak"
-          expression="proud"
-          leftArm="reach"
-          rightArm="raised"
-          x={835}
-          y={1075}
-          scale={1.06}
-          seed={12}
-        />
-        <GiftBagProp x={685} y={1148} />
-      </g>
-    </SceneCamera>
-  );
+const SCENE_REGISTRY: Record<string, React.FC<SceneProps>> = {
+  s01_burol_wide: Scene01BurolWide,
+  s02_under_table: Scene02UnderTable,
+  s03_kuya_shock: Scene03KuyaShock,
+  s04_nico_reveal: Scene04NicoReveal,
+  s05_quezon_2004: Scene05Quezon2004,
+  s06_balete_tree: Scene06BaleteTree,
+  s07_laundry_taguan: Scene07LaundryTaguan,
+  s08_counting_100: Scene08Counting100,
+  s09_nico_gone: Scene09NicoGone,
+  s10_search_night: Scene10SearchNight,
+  s11_no_slippers: Scene11NoSlippers,
+  s12_albularyo: Scene12Albularyo,
+  s13_nanay_ritual: Scene13NanayRitual,
+  s14_red_shoe_closeup: Scene14RedShoeCloseUp,
+  s15_nanay_dialogue: Scene15NanayDialogue,
+  s16_22_years_pass: Scene16YearsPass22,
+  s17_touch_nico: Scene17TouchNico,
+  s18_scar_closeup: Scene18ScarCloseUp,
+  s19_nico_story: Scene19NicoStory,
+  s20_old_woman_flash: Scene20OldWomanFlash,
+  s21_goosebumps: Scene21Goosebumps,
+  s22_blackout: Scene22Blackout,
+  s23_window_nanay: Scene23WindowNanay,
+  s24_kids_running: Scene24KidsRunning,
+  s25_elena_enters: Scene25ElenaEnters,
+  s26_cabinet_shoe: Scene26CabinetShoe,
+  s27_aunt_drops_bag: Scene27AuntDropsBag,
+  s28_photo_album: Scene28PhotoAlbum,
+  s29_elena_reveal: Scene29ElenaReveal,
+  s30_realization: Scene30Realization,
+  s31_nico_studying: Scene31NicoStudying,
+  s32_six_pm_windows: Scene32SixPmWindows,
+  s33_last_night_100: Scene33LastNight100,
+  s34_old_woman_window: Scene34OldWomanWindow,
+  s35_under_bed_ending: Scene35UnderBedEnding,
 };
 
 export const MainComposition: React.FC = () => {
-  const [s1, s2, s3, s4, s5] = TIMELINE.scenes;
-
   return (
-    <AbsoluteFill style={{ backgroundColor: '#160C0A' }}>
-      <Audio src={staticFile('audio/final_mix.mp3')} />
+    <AbsoluteFill style={{ backgroundColor: '#05060B' }}>
+      <Audio src={staticFile(TIMELINE.audioFile)} />
 
-      <Sequence from={s1.startFrame} durationInFrames={s1.endFrame - s1.startFrame}>
-        <Scene1CurmudgeonPorch durationFrames={s1.endFrame - s1.startFrame} />
-      </Sequence>
-
-      <Sequence from={s2.startFrame} durationInFrames={s2.endFrame - s2.startFrame}>
-        <Scene2SchoolWalk durationFrames={s2.endFrame - s2.startFrame} />
-      </Sequence>
-
-      <Sequence from={s3.startFrame} durationInFrames={s3.endFrame - s3.startFrame}>
-        <Scene3TataySpeaking durationFrames={s3.endFrame - s3.startFrame} />
-      </Sequence>
-
-      <Sequence from={s4.startFrame} durationInFrames={s4.endFrame - s4.startFrame}>
-        <Scene4RainyNightSacrifice durationFrames={s4.endFrame - s4.startFrame} />
-      </Sequence>
-
-      <Sequence from={s5.startFrame} durationInFrames={s5.endFrame - s5.startFrame}>
-        <Scene5PaybackSunset durationFrames={s5.endFrame - s5.startFrame} />
-      </Sequence>
+      {TIMELINE.scenes.map((scene) => {
+        const SceneComponent = SCENE_REGISTRY[scene.id];
+        const durationFrames = Math.max(1, scene.endFrame - scene.startFrame);
+        if (!SceneComponent) {
+          return null;
+        }
+        return (
+          <Sequence key={scene.id} from={scene.startFrame} durationInFrames={durationFrames}>
+            <SceneComponent durationFrames={durationFrames} startFrame={scene.startFrame} />
+          </Sequence>
+        );
+      })}
 
       <SubtitleOverlay
         wordTimecodes={TIMELINE.wordTimecodes}
         scenes={TIMELINE.scenes}
-        positionBottom={330}
+        positionBottom={320}
       />
     </AbsoluteFill>
   );

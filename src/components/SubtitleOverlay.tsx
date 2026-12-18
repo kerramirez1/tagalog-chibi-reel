@@ -28,15 +28,25 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
       const sceneWords = wordTimecodes.filter(
         (w) => w.startFrame >= scene.startFrame && w.startFrame < scene.endFrame
       );
-      for (let i = 0; i < sceneWords.length; i += 4) {
-        const chunk = sceneWords.slice(i, i + 4);
-        if (chunk.length > 0) {
+      let current: WordTimecode[] = [];
+      for (const w of sceneWords) {
+        current.push(w);
+        const endsClause = /[.,?!…]$/.test(w.word);
+        if (current.length >= 4 || (endsClause && current.length >= 2)) {
           result.push({
-            startFrame: chunk[0].startFrame,
-            endFrame: chunk[chunk.length - 1].endFrame,
-            words: chunk,
+            startFrame: current[0].startFrame,
+            endFrame: current[current.length - 1].endFrame,
+            words: current,
           });
+          current = [];
         }
+      }
+      if (current.length > 0) {
+        result.push({
+          startFrame: current[0].startFrame,
+          endFrame: current[current.length - 1].endFrame,
+          words: current,
+        });
       }
     }
     return result;
@@ -44,7 +54,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
 
   const activePhrase = phrases.find((p, idx) => {
     const nextStart = phrases[idx + 1]?.startFrame ?? Number.MAX_SAFE_INTEGER;
-    const holdUntil = Math.min(p.endFrame + 10, nextStart - 1);
+    const holdUntil = Math.min(p.endFrame + 12, nextStart - 1);
     return frame >= p.startFrame && frame <= holdUntil;
   });
 
@@ -87,8 +97,8 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
           flexWrap: 'wrap',
           justifyContent: 'center',
           alignItems: 'center',
-          gap: '8px 18px',
-          maxWidth: '920px',
+          gap: '10px 24px',
+          maxWidth: '940px',
           textAlign: 'center',
           lineHeight: 1.24,
         }}
@@ -100,21 +110,21 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
             fps,
             config: { damping: 14, mass: 0.35, stiffness: 200 },
           });
-          const scale = isCurrent ? interpolate(wordSpring, [0, 1], [1.0, 1.09]) : 1.0;
+          const scale = isCurrent ? interpolate(wordSpring, [0, 1], [1.0, 1.06]) : 1.0;
 
           return (
             <span
               key={`${wt.word}-${wt.startFrame}-${idx}`}
               style={{
                 fontFamily: "'Montserrat', 'Arial Black', 'Segoe UI', sans-serif",
-                fontSize: 60,
+                fontSize: 58,
                 fontWeight: 900,
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px',
                 color: isCurrent ? '#FFE135' : '#FFFFFF',
-                WebkitTextStroke: '11px #2B1D1A',
+                WebkitTextStroke: '11px #140E14',
                 paintOrder: 'stroke fill',
-                textShadow: '0 6px 14px rgba(0, 0, 0, 0.85)',
+                textShadow: '0 6px 16px rgba(0, 0, 0, 0.92)',
                 transform: `scale(${scale})`,
                 display: 'inline-block',
               }}

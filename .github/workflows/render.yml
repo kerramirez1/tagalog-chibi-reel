@@ -21,16 +21,16 @@ on:
       output_name:
         description: 'Output MP4 filename (without .mp4)'
         required: true
-        default: 'Ang_Huling_Barya_ni_Tatay'
+        default: 'Ang_Puno_ng_Balete'
       concurrency:
         description: 'Render worker concurrency (max 4 on ubuntu-latest)'
         required: true
-        default: '3'
+        default: '4'
 
 jobs:
   render-reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -75,7 +75,7 @@ jobs:
       - name: Render Remotion composition
         env:
           COMPOSITION_ID: ${{ inputs.composition_id || 'MainComposition' }}
-          CONCURRENCY: ${{ inputs.concurrency || '3' }}
+          CONCURRENCY: ${{ inputs.concurrency || '4' }}
         run: |
           mkdir -p out
           npx remotion render src/index.ts "$COMPOSITION_ID" out/raw.mp4 \
@@ -87,7 +87,7 @@ jobs:
 
       - name: Normalize loudness and conform Reels specs
         env:
-          OUTPUT_NAME: ${{ inputs.output_name || 'Ang_Huling_Barya_ni_Tatay' }}
+          OUTPUT_NAME: ${{ inputs.output_name || 'Ang_Puno_ng_Balete' }}
         run: |
           SAFE_NAME=$(echo "$OUTPUT_NAME" | tr -cd 'A-Za-z0-9_-')
           if [ -z "$SAFE_NAME" ]; then SAFE_NAME="reel_output"; fi
@@ -105,6 +105,6 @@ jobs:
       - name: Upload rendered MP4 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.output_name || 'Ang_Huling_Barya_ni_Tatay' }}
+          name: ${{ inputs.output_name || 'Ang_Puno_ng_Balete' }}
           path: out/*.mp4
           retention-days: 14

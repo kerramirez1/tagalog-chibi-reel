@@ -1,463 +1,6787 @@
 {
   "fps": 30,
-  "durationSeconds": 24.394,
-  "totalFrames": 732,
-  "audioFile": "audio/voiceover_full.mp3",
+  "durationSeconds": 311.5,
+  "totalFrames": 9345,
+  "audioFile": "audio/balete_mix.mp3",
   "scenes": [
     {
-      "id": "scene1",
-      "speaker": "narrator",
-      "text": "Noong bata pa ako, akala ko ay kuripot si Tatay.",
+      "id": "s01_burol_wide",
+      "speaker": "kuya",
+      "text": "Sa ikatlong gabi ng burol ng nanay ko, may batang humila sa pantalon ko mula sa ilalim ng mesa.",
       "startSec": 0.0,
-      "endSec": 4.49,
+      "endSec": 6.276,
       "startFrame": 0,
-      "endFrame": 135
+      "endFrame": 188
     },
     {
-      "id": "scene2",
-      "speaker": "narrator",
-      "text": "Lagi niyang sinasabi sa akin bago pumasok sa eskwela...",
-      "startSec": 4.49,
-      "endSec": 8.944,
-      "startFrame": 135,
-      "endFrame": 268
+      "id": "s02_under_table",
+      "speaker": "nico",
+      "text": "Kuya, bakit nilagay niyo si Nanay sa kahon? Eh nagbibilang pa siya sa labas.",
+      "startSec": 6.276,
+      "endSec": 12.119,
+      "startFrame": 188,
+      "endFrame": 364
     },
     {
-      "id": "scene3",
-      "speaker": "tatay",
-      "text": "Anak, pagtiisan mo muna ang bente pesos na baon.",
-      "startSec": 8.944,
-      "endSec": 13.574,
-      "startFrame": 268,
-      "endFrame": 407
+      "id": "s03_kuya_shock",
+      "speaker": "kuya",
+      "text": "Nang yumuko ako para tingnan ang bata, biglang nanlamig ang buong katawan ko.",
+      "startSec": 12.119,
+      "endSec": 17.626,
+      "startFrame": 364,
+      "endFrame": 529
     },
     {
-      "id": "scene4",
-      "speaker": "narrator",
-      "text": "Pero isang gabi, nakita ko siyang tuyo lang ang ulam—para may baon ako kinabukasan.",
-      "startSec": 13.574,
-      "endSec": 19.984,
-      "startFrame": 407,
-      "endFrame": 600
+      "id": "s04_nico_reveal",
+      "speaker": "kuya",
+      "text": "Kilala ko siya. Si Nico. Ang bunso naming kapatid na dalawampu't dalawang taon nang nawawala. At ang pinakanakakatakot, pitong taong gulang pa rin siya.",
+      "startSec": 17.626,
+      "endSec": 29.614,
+      "startFrame": 529,
+      "endFrame": 888
     },
     {
-      "id": "scene5",
-      "speaker": "narrator",
-      "text": "Ngayon, Tatay... ako naman ang babawi sa inyo.",
-      "startSec": 19.984,
-      "endSec": 24.394,
-      "startFrame": 600,
-      "endFrame": 732
+      "id": "s05_quezon_2004",
+      "speaker": "kuya",
+      "text": "Taong dalawang libo at apat nang huli kong makita ang kapatid ko. Nakatira kami noon sa isang liblib na barangay sa Quezon.",
+      "startSec": 29.614,
+      "endSec": 37.739,
+      "startFrame": 888,
+      "endFrame": 1132
+    },
+    {
+      "id": "s06_balete_tree",
+      "speaker": "kuya",
+      "text": "Sa likod ng bahay namin, may napakalaking puno ng balete. Mahigpit kaming pinagbabawalan ni Nanay na maglaro malapit doon, lalo na kapag nagdidilim na.",
+      "startSec": 37.739,
+      "endSec": 47.858,
+      "startFrame": 1132,
+      "endFrame": 1436
+    },
+    {
+      "id": "s07_laundry_taguan",
+      "speaker": "kuya",
+      "text": "Pero isang hapon, habang abala siyang naglalaba, niyaya ako ni Nico na magtaguan.",
+      "startSec": 47.858,
+      "endSec": 53.587,
+      "startFrame": 1436,
+      "endFrame": 1608
+    },
+    {
+      "id": "s08_counting_100",
+      "speaker": "kuya",
+      "text": "Ako ang taya. Pumikit ako at nagbilang hanggang isandaan.",
+      "startSec": 53.587,
+      "endSec": 57.936,
+      "startFrame": 1608,
+      "endFrame": 1738
+    },
+    {
+      "id": "s09_nico_gone",
+      "speaker": "kuya",
+      "text": "Pagmulat ko, wala na si Nico.",
+      "startSec": 57.936,
+      "endSec": 61.346,
+      "startFrame": 1738,
+      "endFrame": 1840
+    },
+    {
+      "id": "s10_search_night",
+      "speaker": "kuya",
+      "text": "Hinahanap namin siya buong magdamag. Pati mga tanod at kapitbahay, tumulong na rin.",
+      "startSec": 61.346,
+      "endSec": 67.279,
+      "startFrame": 1840,
+      "endFrame": 2018
+    },
+    {
+      "id": "s11_no_slippers",
+      "speaker": "kuya",
+      "text": "Pero kahit isang tsinelas niya, walang nakita.",
+      "startSec": 67.279,
+      "endSec": 70.912,
+      "startFrame": 2018,
+      "endFrame": 2127
+    },
+    {
+      "id": "s12_albularyo",
+      "speaker": "kuya",
+      "text": "Isang matandang albularyo ang lumapit kay Nanay. May ibinulong ito sa kanya.",
+      "startSec": 70.912,
+      "endSec": 76.153,
+      "startFrame": 2127,
+      "endFrame": 2285
+    },
+    {
+      "id": "s13_nanay_ritual",
+      "speaker": "kuya",
+      "text": "Hindi ko narinig ang sinabi, pero pagkatapos noon, gabi-gabi nang pumupunta si Nanay sa harap ng puno ng balete.",
+      "startSec": 76.153,
+      "endSec": 83.386,
+      "startFrame": 2285,
+      "endFrame": 2502
+    },
+    {
+      "id": "s14_red_shoe_closeup",
+      "speaker": "kuya",
+      "text": "Mag-isa siyang nakatayo roon, may dalang kandila at isang maliit na pulang sapatos.",
+      "startSec": 83.386,
+      "endSec": 89.107,
+      "startFrame": 2502,
+      "endFrame": 2673
+    },
+    {
+      "id": "s15_nanay_dialogue",
+      "speaker": "kuya",
+      "text": "Minsan, tinanong ko siya. Nay, bakit sapatos ng babae ang dala mo? Lalaki naman si Nico. Pero ang sagot niya lang, hindi lang naman ang kapatid mo ang hinihintay kong makauwi. Hindi ko naintindihan ang ibig niyang sabihin.",
+      "startSec": 89.107,
+      "endSec": 104.796,
+      "startFrame": 2673,
+      "endFrame": 3144
+    },
+    {
+      "id": "s16_22_years_pass",
+      "speaker": "kuya",
+      "text": "Lumipas ang dalawampu't dalawang taon, hanggang sa tuluyan nang pumanaw si Nanay.",
+      "startSec": 104.796,
+      "endSec": 110.721,
+      "startFrame": 3144,
+      "endFrame": 3322
+    },
+    {
+      "id": "s17_touch_nico",
+      "speaker": "kuya",
+      "text": "At ngayon, nasa harapan ko ang kapatid kong matagal ko nang hinahanap. Dahan-dahan ko siyang hinawakan. Mainit ang balat niya. May pulso.",
+      "startSec": 110.721,
+      "endSec": 121.144,
+      "startFrame": 3322,
+      "endFrame": 3634
+    },
+    {
+      "id": "s18_scar_closeup",
+      "speaker": "kuya",
+      "text": "At nandoon pa rin ang maliit na peklat sa kaliwang kilay niya.",
+      "startSec": 121.144,
+      "endSec": 125.04,
+      "startFrame": 3634,
+      "endFrame": 3751
+    },
+    {
+      "id": "s19_nico_story",
+      "speaker": "kuya",
+      "text": "Nico, saan ka nanggaling? Itinuro niya ang puno ng balete. Doon, kuya. Naglaro lang naman kami.",
+      "startSec": 125.04,
+      "endSec": 133.742,
+      "startFrame": 3751,
+      "endFrame": 4012
+    },
+    {
+      "id": "s20_old_woman_flash",
+      "speaker": "kuya",
+      "text": "Sinong kasama mo? Marami kami. May matandang babae roon, mahaba yung buhok niya. Siya lagi ang taya. Kaso ayaw niya kaming pauwiin hangga't walang pumapalit sa kanya.",
+      "startSec": 133.742,
+      "endSec": 145.342,
+      "startFrame": 4012,
+      "endFrame": 4360
+    },
+    {
+      "id": "s21_goosebumps",
+      "speaker": "kuya",
+      "text": "Biglang tumayo ang mga balahibo ko. Eh paano ka nakalabas? Ngumiti si Nico. Dumating si Nanay kanina. Sabi niya, siya na raw ang taya.",
+      "startSec": 145.342,
+      "endSec": 155.63,
+      "startFrame": 4360,
+      "endFrame": 4669
+    },
+    {
+      "id": "s22_blackout",
+      "speaker": "kuya",
+      "text": "Biglang namatay ang lahat ng ilaw sa bahay, at mula sa likod ng kusina, may narinig kaming boses. Walumpu't pito, walumpu't walo, walumpu't siyam... Boses ni Nanay.",
+      "startSec": 155.63,
+      "endSec": 170.279,
+      "startFrame": 4669,
+      "endFrame": 5108
+    },
+    {
+      "id": "s23_window_nanay",
+      "speaker": "kuya",
+      "text": "Dali-dali akong tumakbo papunta sa bintana. Sa ilalim ng puno ng balete, nakita ko siya. Nakatalikod, nakapikit, nakaharap sa puno. Suot ang parehong puting damit na suot ng bangkay niya sa loob ng kabaong.",
+      "startSec": 170.279,
+      "endSec": 185.314,
+      "startFrame": 5108,
+      "endFrame": 5559
+    },
+    {
+      "id": "s24_kids_running",
+      "speaker": "kuya",
+      "text": "At habang papalapit sa isandaan ang bilang niya, isa-isang nagsilabasan ang mga bata mula sa likod ng puno. May nakasuot ng lumang uniporme, may nakapaa, may isang batang hawak pa ang kalawangin niyang laruang kotse. Lahat sila, tumatakbo palabas ng bakuran.",
+      "startSec": 185.314,
+      "endSec": 202.404,
+      "startFrame": 5559,
+      "endFrame": 6072
+    },
+    {
+      "id": "s25_elena_enters",
+      "speaker": "kuya",
+      "text": "Hanggang sa may isang maliit na batang babae na lumapit sa akin. Pula ang damit niya, at isang sapatos lang ang suot niya. Kuya, nakita mo po ba yung isa kong sapatos?",
+      "startSec": 202.404,
+      "endSec": 213.559,
+      "startFrame": 6072,
+      "endFrame": 6407
+    },
+    {
+      "id": "s26_cabinet_shoe",
+      "speaker": "kuya",
+      "text": "Naalala ko agad ang sapatos na dalawampu't dalawang taon nang iniingatan ni Nanay. Kinuha ko yun sa aparador. Eksaktong kasya sa kanya.",
+      "startSec": 213.559,
+      "endSec": 222.744,
+      "startFrame": 6407,
+      "endFrame": 6682
+    },
+    {
+      "id": "s27_aunt_drops_bag",
+      "speaker": "kuya",
+      "text": "Kinabukasan, dumating ang kapatid ni Lola para makiramay. Nang makita niya ang batang babae, napabitaw siya sa hawak niyang bag.",
+      "startSec": 222.744,
+      "endSec": 231.153,
+      "startFrame": 6682,
+      "endFrame": 6935
+    },
+    {
+      "id": "s28_photo_album",
+      "speaker": "kuya",
+      "text": "Nanginginig niyang binuksan ang lumang album ng pamilya. At doon ko nakita ang isang litrato ni Nanay noong bata pa siya. May katabi siyang batang nakapulang damit, ang parehong batang nakatayo sa harapan namin.",
+      "startSec": 231.153,
+      "endSec": 244.596,
+      "startFrame": 6935,
+      "endFrame": 7338
+    },
+    {
+      "id": "s29_elena_reveal",
+      "speaker": "lolaSister",
+      "text": "Diyos ko, si Elena, ang nakababatang kapatid ng nanay mo. Anim na taong gulang siya nang mawala sa likod ng punong yan, mahigit limampung taon na ang nakalipas.",
+      "startSec": 244.596,
+      "endSec": 256.408,
+      "startFrame": 7338,
+      "endFrame": 7692
+    },
+    {
+      "id": "s30_realization",
+      "speaker": "kuya",
+      "text": "Doon ko naintindihan ang sinabi ni Nanay. Hindi lang pala anak niya ang hinihintay niyang makauwi, pati pala ang kapatid niyang hindi na niya muling nakita mula pagkabata.",
+      "startSec": 256.408,
+      "endSec": 266.873,
+      "startFrame": 7692,
+      "endFrame": 8006
+    },
+    {
+      "id": "s31_nico_studying",
+      "speaker": "kuya",
+      "text": "Ngayon, walong taong gulang na si Nico. Nag-aaral na ulit siya.",
+      "startSec": 266.873,
+      "endSec": 271.58,
+      "startFrame": 8006,
+      "endFrame": 8147
+    },
+    {
+      "id": "s32_six_pm_windows",
+      "speaker": "kuya",
+      "text": "Pero hanggang ngayon, tuwing sasapit ang alas sais ng gabi, isinasara ko ang lahat ng bintana sa likod ng bahay. Dahil minsan, naririnig ko pa rin ang boses ni Nanay. Nagbibilang.",
+      "startSec": 271.58,
+      "endSec": 283.994,
+      "startFrame": 8147,
+      "endFrame": 8520
+    },
+    {
+      "id": "s33_last_night_100",
+      "speaker": "kuya",
+      "text": "Pero kagabi, sa unang pagkakataon, umabot siya sa isandaan. At pagkatapos ng ilang segundong katahimikan,",
+      "startSec": 283.994,
+      "endSec": 292.308,
+      "startFrame": 8520,
+      "endFrame": 8769
+    },
+    {
+      "id": "s34_old_woman_window",
+      "speaker": "kuya",
+      "text": "may narinig akong matandang babaeng tumatawa sa labas ng bintana. Salamat sa pagpapalit ha. Ako naman ngayon ang magtatago.",
+      "startSec": 292.308,
+      "endSec": 300.798,
+      "startFrame": 8769,
+      "endFrame": 9024
+    },
+    {
+      "id": "s35_under_bed_ending",
+      "speaker": "kuya",
+      "text": "At mula sa ilalim ng kama ko, may bumulong. Anak, huwag kang lilingon. Nasa likod mo siya.",
+      "startSec": 300.798,
+      "endSec": 311.5,
+      "startFrame": 9024,
+      "endFrame": 9345
     }
   ],
   "wordTimecodes": [
     {
-      "word": "Noong",
-      "startTimeInSeconds": 0.54,
-      "endTimeInSeconds": 0.655,
-      "startFrame": 16,
-      "endFrame": 20,
-      "speaker": "narrator"
+      "word": "Sa",
+      "startTimeInSeconds": 0.0,
+      "endTimeInSeconds": 0.173,
+      "startFrame": 0,
+      "endFrame": 4,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
-      "word": "bata",
-      "startTimeInSeconds": 0.732,
-      "endTimeInSeconds": 0.962,
-      "startFrame": 22,
-      "endFrame": 29,
-      "speaker": "narrator"
-    },
-    {
-      "word": "pa",
-      "startTimeInSeconds": 0.999,
-      "endTimeInSeconds": 1.076,
-      "startFrame": 30,
-      "endFrame": 31,
-      "speaker": "narrator"
-    },
-    {
-      "word": "ako",
-      "startTimeInSeconds": 1.076,
-      "endTimeInSeconds": 1.382,
-      "startFrame": 32,
-      "endFrame": 41,
-      "speaker": "narrator"
-    },
-    {
-      "word": "akala",
-      "startTimeInSeconds": 1.522,
-      "endTimeInSeconds": 1.892,
-      "startFrame": 46,
-      "endFrame": 56,
-      "speaker": "narrator"
-    },
-    {
-      "word": "ko",
-      "startTimeInSeconds": 1.905,
-      "endTimeInSeconds": 2.071,
-      "startFrame": 57,
-      "endFrame": 62,
-      "speaker": "narrator"
-    },
-    {
-      "word": "ay",
-      "startTimeInSeconds": 2.084,
-      "endTimeInSeconds": 2.212,
-      "startFrame": 63,
-      "endFrame": 66,
-      "speaker": "narrator"
-    },
-    {
-      "word": "kuripot",
-      "startTimeInSeconds": 2.237,
-      "endTimeInSeconds": 2.594,
-      "startFrame": 67,
-      "endFrame": 77,
-      "speaker": "narrator"
-    },
-    {
-      "word": "si",
-      "startTimeInSeconds": 2.607,
-      "endTimeInSeconds": 2.773,
-      "startFrame": 78,
-      "endFrame": 83,
-      "speaker": "narrator"
-    },
-    {
-      "word": "Tatay",
-      "startTimeInSeconds": 2.798,
-      "endTimeInSeconds": 3.168,
-      "startFrame": 84,
-      "endFrame": 95,
-      "speaker": "narrator"
-    },
-    {
-      "word": "Lagi",
-      "startTimeInSeconds": 4.818,
-      "endTimeInSeconds": 4.971,
-      "startFrame": 145,
-      "endFrame": 149,
-      "speaker": "narrator"
-    },
-    {
-      "word": "niyang",
-      "startTimeInSeconds": 5.047,
-      "endTimeInSeconds": 5.251,
-      "startFrame": 151,
-      "endFrame": 157,
-      "speaker": "narrator"
-    },
-    {
-      "word": "sinasabi",
-      "startTimeInSeconds": 5.251,
-      "endTimeInSeconds": 5.774,
-      "startFrame": 158,
-      "endFrame": 172,
-      "speaker": "narrator"
-    },
-    {
-      "word": "sa",
-      "startTimeInSeconds": 5.774,
-      "endTimeInSeconds": 5.94,
-      "startFrame": 173,
-      "endFrame": 177,
-      "speaker": "narrator"
-    },
-    {
-      "word": "akin",
-      "startTimeInSeconds": 5.94,
-      "endTimeInSeconds": 6.399,
-      "startFrame": 178,
-      "endFrame": 192,
-      "speaker": "narrator"
-    },
-    {
-      "word": "bago",
-      "startTimeInSeconds": 6.425,
-      "endTimeInSeconds": 6.706,
-      "startFrame": 193,
-      "endFrame": 201,
-      "speaker": "narrator"
-    },
-    {
-      "word": "pumasok",
-      "startTimeInSeconds": 6.744,
-      "endTimeInSeconds": 7.178,
-      "startFrame": 202,
-      "endFrame": 214,
-      "speaker": "narrator"
-    },
-    {
-      "word": "sa",
-      "startTimeInSeconds": 7.177,
-      "endTimeInSeconds": 7.305,
-      "startFrame": 215,
-      "endFrame": 218,
-      "speaker": "narrator"
-    },
-    {
-      "word": "eskwela",
-      "startTimeInSeconds": 7.305,
-      "endTimeInSeconds": 7.79,
-      "startFrame": 219,
-      "endFrame": 234,
-      "speaker": "narrator"
-    },
-    {
-      "word": "Anak",
-      "startTimeInSeconds": 9.325,
-      "endTimeInSeconds": 9.464,
-      "startFrame": 280,
-      "endFrame": 284,
-      "speaker": "tatay"
-    },
-    {
-      "word": "pagtiisan",
-      "startTimeInSeconds": 9.658,
-      "endTimeInSeconds": 10.172,
-      "startFrame": 290,
-      "endFrame": 304,
-      "speaker": "tatay"
-    },
-    {
-      "word": "mo",
-      "startTimeInSeconds": 10.172,
-      "endTimeInSeconds": 10.297,
-      "startFrame": 305,
-      "endFrame": 308,
-      "speaker": "tatay"
-    },
-    {
-      "word": "muna",
-      "startTimeInSeconds": 10.297,
-      "endTimeInSeconds": 10.63,
-      "startFrame": 309,
-      "endFrame": 318,
-      "speaker": "tatay"
-    },
-    {
-      "word": "ang",
-      "startTimeInSeconds": 10.63,
-      "endTimeInSeconds": 10.783,
-      "startFrame": 319,
-      "endFrame": 322,
-      "speaker": "tatay"
-    },
-    {
-      "word": "bente",
-      "startTimeInSeconds": 10.783,
-      "endTimeInSeconds": 11.172,
-      "startFrame": 323,
-      "endFrame": 335,
-      "speaker": "tatay"
-    },
-    {
-      "word": "pesos",
-      "startTimeInSeconds": 11.241,
-      "endTimeInSeconds": 11.602,
-      "startFrame": 337,
-      "endFrame": 347,
-      "speaker": "tatay"
-    },
-    {
-      "word": "na",
-      "startTimeInSeconds": 11.602,
-      "endTimeInSeconds": 11.727,
-      "startFrame": 348,
-      "endFrame": 351,
-      "speaker": "tatay"
-    },
-    {
-      "word": "baon",
-      "startTimeInSeconds": 11.727,
-      "endTimeInSeconds": 12.102,
-      "startFrame": 352,
-      "endFrame": 363,
-      "speaker": "tatay"
-    },
-    {
-      "word": "Pero",
-      "startTimeInSeconds": 13.919,
-      "endTimeInSeconds": 13.972,
-      "startFrame": 418,
-      "endFrame": 419,
-      "speaker": "narrator"
-    },
-    {
-      "word": "isang",
-      "startTimeInSeconds": 14.05,
-      "endTimeInSeconds": 14.326,
-      "startFrame": 422,
-      "endFrame": 429,
-      "speaker": "narrator"
+      "word": "ikatlong",
+      "startTimeInSeconds": 0.173,
+      "endTimeInSeconds": 0.722,
+      "startFrame": 5,
+      "endFrame": 21,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
       "word": "gabi",
-      "startTimeInSeconds": 14.34,
-      "endTimeInSeconds": 14.551,
-      "startFrame": 430,
-      "endFrame": 437,
-      "speaker": "narrator"
+      "startTimeInSeconds": 0.722,
+      "endTimeInSeconds": 1.068,
+      "startFrame": 22,
+      "endFrame": 31,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
-      "word": "nakita",
-      "startTimeInSeconds": 14.866,
-      "endTimeInSeconds": 15.261,
-      "startFrame": 446,
-      "endFrame": 457,
-      "speaker": "narrator"
+      "word": "ng",
+      "startTimeInSeconds": 1.068,
+      "endTimeInSeconds": 1.218,
+      "startFrame": 32,
+      "endFrame": 36,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
-      "word": "ko",
-      "startTimeInSeconds": 15.274,
-      "endTimeInSeconds": 15.366,
-      "startFrame": 458,
-      "endFrame": 460,
-      "speaker": "narrator"
+      "word": "burol",
+      "startTimeInSeconds": 1.218,
+      "endTimeInSeconds": 1.579,
+      "startFrame": 37,
+      "endFrame": 46,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
-      "word": "siyang",
-      "startTimeInSeconds": 15.366,
-      "endTimeInSeconds": 15.603,
-      "startFrame": 461,
-      "endFrame": 468,
-      "speaker": "narrator"
+      "word": "ng",
+      "startTimeInSeconds": 1.579,
+      "endTimeInSeconds": 1.728,
+      "startFrame": 47,
+      "endFrame": 51,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
-      "word": "tuyo",
-      "startTimeInSeconds": 15.629,
-      "endTimeInSeconds": 15.84,
-      "startFrame": 469,
-      "endFrame": 474,
-      "speaker": "narrator"
+      "word": "nanay",
+      "startTimeInSeconds": 1.728,
+      "endTimeInSeconds": 2.089,
+      "startFrame": 52,
+      "endFrame": 62,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
-      "word": "lang",
-      "startTimeInSeconds": 15.84,
-      "endTimeInSeconds": 16.037,
-      "startFrame": 475,
-      "endFrame": 480,
-      "speaker": "narrator"
-    },
-    {
-      "word": "ang",
-      "startTimeInSeconds": 16.037,
-      "endTimeInSeconds": 16.169,
-      "startFrame": 481,
-      "endFrame": 484,
-      "speaker": "narrator"
-    },
-    {
-      "word": "ulam",
-      "startTimeInSeconds": 16.182,
-      "endTimeInSeconds": 16.55,
-      "startFrame": 485,
-      "endFrame": 496,
-      "speaker": "narrator"
-    },
-    {
-      "word": "para",
-      "startTimeInSeconds": 16.735,
-      "endTimeInSeconds": 16.946,
-      "startFrame": 502,
-      "endFrame": 507,
-      "speaker": "narrator"
+      "word": "ko,",
+      "startTimeInSeconds": 2.089,
+      "endTimeInSeconds": 2.262,
+      "startFrame": 63,
+      "endFrame": 67,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
       "word": "may",
-      "startTimeInSeconds": 16.945,
-      "endTimeInSeconds": 17.116,
-      "startFrame": 508,
-      "endFrame": 512,
-      "speaker": "narrator"
+      "startTimeInSeconds": 2.648,
+      "endTimeInSeconds": 2.819,
+      "startFrame": 79,
+      "endFrame": 84,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
-      "word": "baon",
-      "startTimeInSeconds": 17.116,
-      "endTimeInSeconds": 17.405,
-      "startFrame": 513,
-      "endFrame": 521,
-      "speaker": "narrator"
+      "word": "batang",
+      "startTimeInSeconds": 2.819,
+      "endTimeInSeconds": 3.16,
+      "startFrame": 85,
+      "endFrame": 94,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
-      "word": "ako",
-      "startTimeInSeconds": 17.406,
-      "endTimeInSeconds": 17.656,
-      "startFrame": 522,
-      "endFrame": 529,
-      "speaker": "narrator"
-    },
-    {
-      "word": "kinabukasan",
-      "startTimeInSeconds": 17.669,
-      "endTimeInSeconds": 18.537,
-      "startFrame": 530,
-      "endFrame": 556,
-      "speaker": "narrator"
-    },
-    {
-      "word": "Ngayon",
-      "startTimeInSeconds": 20.327,
-      "endTimeInSeconds": 20.6,
-      "startFrame": 610,
-      "endFrame": 618,
-      "speaker": "narrator"
-    },
-    {
-      "word": "Tatay",
-      "startTimeInSeconds": 20.796,
-      "endTimeInSeconds": 21.043,
-      "startFrame": 624,
-      "endFrame": 631,
-      "speaker": "narrator"
-    },
-    {
-      "word": "ako",
-      "startTimeInSeconds": 21.069,
-      "endTimeInSeconds": 21.225,
-      "startFrame": 632,
-      "endFrame": 636,
-      "speaker": "narrator"
-    },
-    {
-      "word": "naman",
-      "startTimeInSeconds": 21.226,
-      "endTimeInSeconds": 21.512,
-      "startFrame": 637,
-      "endFrame": 644,
-      "speaker": "narrator"
-    },
-    {
-      "word": "ang",
-      "startTimeInSeconds": 21.512,
-      "endTimeInSeconds": 21.642,
-      "startFrame": 645,
-      "endFrame": 648,
-      "speaker": "narrator"
-    },
-    {
-      "word": "babawi",
-      "startTimeInSeconds": 21.642,
-      "endTimeInSeconds": 22.046,
-      "startFrame": 649,
-      "endFrame": 660,
-      "speaker": "narrator"
+      "word": "humila",
+      "startTimeInSeconds": 3.16,
+      "endTimeInSeconds": 3.631,
+      "startFrame": 95,
+      "endFrame": 108,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
       "word": "sa",
-      "startTimeInSeconds": 22.046,
-      "endTimeInSeconds": 22.189,
-      "startFrame": 661,
-      "endFrame": 665,
-      "speaker": "narrator"
+      "startTimeInSeconds": 3.631,
+      "endTimeInSeconds": 3.788,
+      "startFrame": 109,
+      "endFrame": 113,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
     },
     {
-      "word": "inyo",
-      "startTimeInSeconds": 22.189,
-      "endTimeInSeconds": 22.528,
-      "startFrame": 666,
-      "endFrame": 676,
-      "speaker": "narrator"
+      "word": "pantalon",
+      "startTimeInSeconds": 3.788,
+      "endTimeInSeconds": 4.287,
+      "startFrame": 114,
+      "endFrame": 128,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 4.287,
+      "endTimeInSeconds": 4.444,
+      "startFrame": 129,
+      "endFrame": 132,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
+    },
+    {
+      "word": "mula",
+      "startTimeInSeconds": 4.444,
+      "endTimeInSeconds": 4.758,
+      "startFrame": 133,
+      "endFrame": 142,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 4.758,
+      "endTimeInSeconds": 4.915,
+      "startFrame": 143,
+      "endFrame": 146,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
+    },
+    {
+      "word": "ilalim",
+      "startTimeInSeconds": 4.915,
+      "endTimeInSeconds": 5.386,
+      "startFrame": 147,
+      "endFrame": 161,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 5.386,
+      "endTimeInSeconds": 5.522,
+      "startFrame": 162,
+      "endFrame": 165,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
+    },
+    {
+      "word": "mesa.",
+      "startTimeInSeconds": 5.522,
+      "endTimeInSeconds": 5.836,
+      "startFrame": 166,
+      "endFrame": 174,
+      "speaker": "kuya",
+      "sceneId": "s01_burol_wide"
+    },
+    {
+      "word": "Kuya,",
+      "startTimeInSeconds": 6.716,
+      "endTimeInSeconds": 7.081,
+      "startFrame": 201,
+      "endFrame": 211,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "bakit",
+      "startTimeInSeconds": 7.695,
+      "endTimeInSeconds": 7.971,
+      "startFrame": 231,
+      "endFrame": 238,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "nilagay",
+      "startTimeInSeconds": 7.971,
+      "endTimeInSeconds": 8.38,
+      "startFrame": 239,
+      "endFrame": 250,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "niyo",
+      "startTimeInSeconds": 8.38,
+      "endTimeInSeconds": 8.645,
+      "startFrame": 251,
+      "endFrame": 258,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "si",
+      "startTimeInSeconds": 8.645,
+      "endTimeInSeconds": 8.777,
+      "startFrame": 259,
+      "endFrame": 262,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "Nanay",
+      "startTimeInSeconds": 8.777,
+      "endTimeInSeconds": 9.053,
+      "startFrame": 263,
+      "endFrame": 271,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 9.053,
+      "endTimeInSeconds": 9.186,
+      "startFrame": 272,
+      "endFrame": 275,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "kahon?",
+      "startTimeInSeconds": 9.186,
+      "endTimeInSeconds": 9.462,
+      "startFrame": 276,
+      "endFrame": 283,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "Eh",
+      "startTimeInSeconds": 10.071,
+      "endTimeInSeconds": 10.212,
+      "startFrame": 302,
+      "endFrame": 305,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "nagbibilang",
+      "startTimeInSeconds": 10.212,
+      "endTimeInSeconds": 10.81,
+      "startFrame": 306,
+      "endFrame": 323,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "pa",
+      "startTimeInSeconds": 10.81,
+      "endTimeInSeconds": 10.951,
+      "startFrame": 324,
+      "endFrame": 328,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "siya",
+      "startTimeInSeconds": 10.951,
+      "endTimeInSeconds": 11.232,
+      "startFrame": 329,
+      "endFrame": 336,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 11.232,
+      "endTimeInSeconds": 11.373,
+      "startFrame": 337,
+      "endFrame": 340,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "labas.",
+      "startTimeInSeconds": 11.373,
+      "endTimeInSeconds": 11.666,
+      "startFrame": 341,
+      "endFrame": 349,
+      "speaker": "nico",
+      "sceneId": "s02_under_table"
+    },
+    {
+      "word": "Nang",
+      "startTimeInSeconds": 12.571,
+      "endTimeInSeconds": 12.744,
+      "startFrame": 377,
+      "endFrame": 381,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "yumuko",
+      "startTimeInSeconds": 12.744,
+      "endTimeInSeconds": 13.186,
+      "startFrame": 382,
+      "endFrame": 395,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "ako",
+      "startTimeInSeconds": 13.186,
+      "endTimeInSeconds": 13.468,
+      "startFrame": 396,
+      "endFrame": 403,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "para",
+      "startTimeInSeconds": 13.468,
+      "endTimeInSeconds": 13.762,
+      "startFrame": 404,
+      "endFrame": 412,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "tingnan",
+      "startTimeInSeconds": 13.762,
+      "endTimeInSeconds": 14.095,
+      "startFrame": 413,
+      "endFrame": 422,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 14.095,
+      "endTimeInSeconds": 14.255,
+      "startFrame": 423,
+      "endFrame": 427,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "bata,",
+      "startTimeInSeconds": 14.255,
+      "endTimeInSeconds": 14.55,
+      "startFrame": 428,
+      "endFrame": 435,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "biglang",
+      "startTimeInSeconds": 15.059,
+      "endTimeInSeconds": 15.436,
+      "startFrame": 452,
+      "endFrame": 462,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "nanlamig",
+      "startTimeInSeconds": 15.436,
+      "endTimeInSeconds": 15.965,
+      "startFrame": 463,
+      "endFrame": 478,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 15.965,
+      "endTimeInSeconds": 16.146,
+      "startFrame": 479,
+      "endFrame": 483,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "buong",
+      "startTimeInSeconds": 16.146,
+      "endTimeInSeconds": 16.494,
+      "startFrame": 484,
+      "endFrame": 494,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "katawan",
+      "startTimeInSeconds": 16.494,
+      "endTimeInSeconds": 17.008,
+      "startFrame": 495,
+      "endFrame": 509,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "ko.",
+      "startTimeInSeconds": 17.008,
+      "endTimeInSeconds": 17.175,
+      "startFrame": 510,
+      "endFrame": 514,
+      "speaker": "kuya",
+      "sceneId": "s03_kuya_shock"
+    },
+    {
+      "word": "Kilala",
+      "startTimeInSeconds": 18.076,
+      "endTimeInSeconds": 18.457,
+      "startFrame": 542,
+      "endFrame": 553,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 18.457,
+      "endTimeInSeconds": 18.584,
+      "startFrame": 554,
+      "endFrame": 557,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "siya.",
+      "startTimeInSeconds": 18.584,
+      "endTimeInSeconds": 18.838,
+      "startFrame": 558,
+      "endFrame": 564,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "Si",
+      "startTimeInSeconds": 19.581,
+      "endTimeInSeconds": 19.812,
+      "startFrame": 587,
+      "endFrame": 593,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "Nico.",
+      "startTimeInSeconds": 19.812,
+      "endTimeInSeconds": 20.273,
+      "startFrame": 594,
+      "endFrame": 607,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "Ang",
+      "startTimeInSeconds": 20.965,
+      "endTimeInSeconds": 21.119,
+      "startFrame": 629,
+      "endFrame": 633,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "bunso",
+      "startTimeInSeconds": 21.119,
+      "endTimeInSeconds": 21.415,
+      "startFrame": 634,
+      "endFrame": 641,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "naming",
+      "startTimeInSeconds": 21.415,
+      "endTimeInSeconds": 21.723,
+      "startFrame": 642,
+      "endFrame": 651,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "kapatid",
+      "startTimeInSeconds": 21.723,
+      "endTimeInSeconds": 22.161,
+      "startFrame": 652,
+      "endFrame": 664,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 22.161,
+      "endTimeInSeconds": 22.303,
+      "startFrame": 665,
+      "endFrame": 668,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "dalawampu't",
+      "startTimeInSeconds": 22.303,
+      "endTimeInSeconds": 22.895,
+      "startFrame": 669,
+      "endFrame": 686,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "dalawang",
+      "startTimeInSeconds": 22.895,
+      "endTimeInSeconds": 23.345,
+      "startFrame": 687,
+      "endFrame": 699,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "taon",
+      "startTimeInSeconds": 23.345,
+      "endTimeInSeconds": 23.628,
+      "startFrame": 700,
+      "endFrame": 708,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "nang",
+      "startTimeInSeconds": 23.628,
+      "endTimeInSeconds": 23.795,
+      "startFrame": 709,
+      "endFrame": 713,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "nawawala.",
+      "startTimeInSeconds": 23.795,
+      "endTimeInSeconds": 24.362,
+      "startFrame": 714,
+      "endFrame": 730,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "At",
+      "startTimeInSeconds": 25.203,
+      "endTimeInSeconds": 25.356,
+      "startFrame": 756,
+      "endFrame": 760,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 25.356,
+      "endTimeInSeconds": 25.522,
+      "startFrame": 761,
+      "endFrame": 765,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "pinakanakakatakot,",
+      "startTimeInSeconds": 25.522,
+      "endTimeInSeconds": 26.758,
+      "startFrame": 766,
+      "endFrame": 802,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "pitong",
+      "startTimeInSeconds": 27.557,
+      "endTimeInSeconds": 27.876,
+      "startFrame": 827,
+      "endFrame": 835,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "taong",
+      "startTimeInSeconds": 27.876,
+      "endTimeInSeconds": 28.182,
+      "startFrame": 836,
+      "endFrame": 844,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "gulang",
+      "startTimeInSeconds": 28.182,
+      "endTimeInSeconds": 28.501,
+      "startFrame": 845,
+      "endFrame": 854,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "pa",
+      "startTimeInSeconds": 28.501,
+      "endTimeInSeconds": 28.647,
+      "startFrame": 855,
+      "endFrame": 858,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "rin",
+      "startTimeInSeconds": 28.647,
+      "endTimeInSeconds": 28.807,
+      "startFrame": 859,
+      "endFrame": 863,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "siya.",
+      "startTimeInSeconds": 28.807,
+      "endTimeInSeconds": 29.1,
+      "startFrame": 864,
+      "endFrame": 872,
+      "speaker": "kuya",
+      "sceneId": "s04_nico_reveal"
+    },
+    {
+      "word": "Taong",
+      "startTimeInSeconds": 30.127,
+      "endTimeInSeconds": 30.458,
+      "startFrame": 904,
+      "endFrame": 913,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "dalawang",
+      "startTimeInSeconds": 30.458,
+      "endTimeInSeconds": 30.962,
+      "startFrame": 914,
+      "endFrame": 928,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "libo",
+      "startTimeInSeconds": 30.962,
+      "endTimeInSeconds": 31.279,
+      "startFrame": 929,
+      "endFrame": 937,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "at",
+      "startTimeInSeconds": 31.279,
+      "endTimeInSeconds": 31.438,
+      "startFrame": 938,
+      "endFrame": 942,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "apat",
+      "startTimeInSeconds": 31.438,
+      "endTimeInSeconds": 31.755,
+      "startFrame": 943,
+      "endFrame": 952,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "nang",
+      "startTimeInSeconds": 31.755,
+      "endTimeInSeconds": 31.941,
+      "startFrame": 953,
+      "endFrame": 957,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "huli",
+      "startTimeInSeconds": 31.941,
+      "endTimeInSeconds": 32.259,
+      "startFrame": 958,
+      "endFrame": 967,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "kong",
+      "startTimeInSeconds": 32.259,
+      "endTimeInSeconds": 32.445,
+      "startFrame": 968,
+      "endFrame": 972,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "makita",
+      "startTimeInSeconds": 32.445,
+      "endTimeInSeconds": 32.921,
+      "startFrame": 973,
+      "endFrame": 987,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 32.921,
+      "endTimeInSeconds": 33.093,
+      "startFrame": 988,
+      "endFrame": 992,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "kapatid",
+      "startTimeInSeconds": 33.093,
+      "endTimeInSeconds": 33.583,
+      "startFrame": 993,
+      "endFrame": 1006,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "ko.",
+      "startTimeInSeconds": 33.583,
+      "endTimeInSeconds": 33.742,
+      "startFrame": 1007,
+      "endFrame": 1011,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "Nakatira",
+      "startTimeInSeconds": 34.517,
+      "endTimeInSeconds": 35.057,
+      "startFrame": 1036,
+      "endFrame": 1051,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "kami",
+      "startTimeInSeconds": 35.057,
+      "endTimeInSeconds": 35.327,
+      "startFrame": 1052,
+      "endFrame": 1059,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "noon",
+      "startTimeInSeconds": 35.327,
+      "endTimeInSeconds": 35.598,
+      "startFrame": 1060,
+      "endFrame": 1067,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 35.598,
+      "endTimeInSeconds": 35.733,
+      "startFrame": 1068,
+      "endFrame": 1071,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "isang",
+      "startTimeInSeconds": 35.733,
+      "endTimeInSeconds": 36.015,
+      "startFrame": 1072,
+      "endFrame": 1079,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "liblib",
+      "startTimeInSeconds": 36.015,
+      "endTimeInSeconds": 36.308,
+      "startFrame": 1080,
+      "endFrame": 1088,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 36.308,
+      "endTimeInSeconds": 36.443,
+      "startFrame": 1089,
+      "endFrame": 1092,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "barangay",
+      "startTimeInSeconds": 36.443,
+      "endTimeInSeconds": 36.872,
+      "startFrame": 1093,
+      "endFrame": 1105,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 36.872,
+      "endTimeInSeconds": 37.007,
+      "startFrame": 1106,
+      "endFrame": 1109,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "Quezon.",
+      "startTimeInSeconds": 37.007,
+      "endTimeInSeconds": 37.412,
+      "startFrame": 1110,
+      "endFrame": 1121,
+      "speaker": "kuya",
+      "sceneId": "s05_quezon_2004"
+    },
+    {
+      "word": "Sa",
+      "startTimeInSeconds": 38.066,
+      "endTimeInSeconds": 38.236,
+      "startFrame": 1142,
+      "endFrame": 1146,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "likod",
+      "startTimeInSeconds": 38.236,
+      "endTimeInSeconds": 38.59,
+      "startFrame": 1147,
+      "endFrame": 1157,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 38.59,
+      "endTimeInSeconds": 38.736,
+      "startFrame": 1158,
+      "endFrame": 1161,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "bahay",
+      "startTimeInSeconds": 38.736,
+      "endTimeInSeconds": 39.09,
+      "startFrame": 1162,
+      "endFrame": 1172,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "namin,",
+      "startTimeInSeconds": 39.09,
+      "endTimeInSeconds": 39.444,
+      "startFrame": 1173,
+      "endFrame": 1182,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "may",
+      "startTimeInSeconds": 39.444,
+      "endTimeInSeconds": 39.628,
+      "startFrame": 1183,
+      "endFrame": 1188,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "napakalaking",
+      "startTimeInSeconds": 39.628,
+      "endTimeInSeconds": 40.506,
+      "startFrame": 1189,
+      "endFrame": 1214,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "puno",
+      "startTimeInSeconds": 40.506,
+      "endTimeInSeconds": 40.845,
+      "startFrame": 1215,
+      "endFrame": 1224,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 40.845,
+      "endTimeInSeconds": 40.992,
+      "startFrame": 1225,
+      "endFrame": 1229,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "balete.",
+      "startTimeInSeconds": 40.992,
+      "endTimeInSeconds": 41.501,
+      "startFrame": 1230,
+      "endFrame": 1244,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "Mahigpit",
+      "startTimeInSeconds": 42.2,
+      "endTimeInSeconds": 42.657,
+      "startFrame": 1266,
+      "endFrame": 1279,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "kaming",
+      "startTimeInSeconds": 42.657,
+      "endTimeInSeconds": 42.97,
+      "startFrame": 1280,
+      "endFrame": 1288,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "pinagbabawalan",
+      "startTimeInSeconds": 42.97,
+      "endTimeInSeconds": 43.859,
+      "startFrame": 1289,
+      "endFrame": 1315,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "ni",
+      "startTimeInSeconds": 43.859,
+      "endTimeInSeconds": 44.003,
+      "startFrame": 1316,
+      "endFrame": 1319,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "Nanay",
+      "startTimeInSeconds": 44.003,
+      "endTimeInSeconds": 44.304,
+      "startFrame": 1320,
+      "endFrame": 1328,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 44.304,
+      "endTimeInSeconds": 44.448,
+      "startFrame": 1329,
+      "endFrame": 1332,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "maglaro",
+      "startTimeInSeconds": 44.448,
+      "endTimeInSeconds": 44.892,
+      "startFrame": 1333,
+      "endFrame": 1346,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "malapit",
+      "startTimeInSeconds": 44.892,
+      "endTimeInSeconds": 45.337,
+      "startFrame": 1347,
+      "endFrame": 1359,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "doon,",
+      "startTimeInSeconds": 45.337,
+      "endTimeInSeconds": 45.625,
+      "startFrame": 1360,
+      "endFrame": 1368,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "lalo",
+      "startTimeInSeconds": 45.917,
+      "endTimeInSeconds": 46.214,
+      "startFrame": 1378,
+      "endFrame": 1385,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 46.214,
+      "endTimeInSeconds": 46.363,
+      "startFrame": 1386,
+      "endFrame": 1390,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "kapag",
+      "startTimeInSeconds": 46.363,
+      "endTimeInSeconds": 46.673,
+      "startFrame": 1391,
+      "endFrame": 1399,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "nagdidilim",
+      "startTimeInSeconds": 46.673,
+      "endTimeInSeconds": 47.292,
+      "startFrame": 1400,
+      "endFrame": 1418,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "na.",
+      "startTimeInSeconds": 47.292,
+      "endTimeInSeconds": 47.441,
+      "startFrame": 1419,
+      "endFrame": 1422,
+      "speaker": "kuya",
+      "sceneId": "s06_balete_tree"
+    },
+    {
+      "word": "Pero",
+      "startTimeInSeconds": 48.275,
+      "endTimeInSeconds": 48.579,
+      "startFrame": 1448,
+      "endFrame": 1456,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "isang",
+      "startTimeInSeconds": 48.579,
+      "endTimeInSeconds": 48.897,
+      "startFrame": 1457,
+      "endFrame": 1466,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "hapon,",
+      "startTimeInSeconds": 48.897,
+      "endTimeInSeconds": 49.214,
+      "startFrame": 1467,
+      "endFrame": 1475,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "habang",
+      "startTimeInSeconds": 49.604,
+      "endTimeInSeconds": 49.883,
+      "startFrame": 1488,
+      "endFrame": 1496,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "abala",
+      "startTimeInSeconds": 49.883,
+      "endTimeInSeconds": 50.258,
+      "startFrame": 1497,
+      "endFrame": 1507,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "siyang",
+      "startTimeInSeconds": 50.258,
+      "endTimeInSeconds": 50.538,
+      "startFrame": 1508,
+      "endFrame": 1515,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "naglalaba,",
+      "startTimeInSeconds": 50.538,
+      "endTimeInSeconds": 51.063,
+      "startFrame": 1516,
+      "endFrame": 1531,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "niyaya",
+      "startTimeInSeconds": 51.436,
+      "endTimeInSeconds": 51.867,
+      "startFrame": 1543,
+      "endFrame": 1555,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "ako",
+      "startTimeInSeconds": 51.867,
+      "endTimeInSeconds": 52.141,
+      "startFrame": 1556,
+      "endFrame": 1563,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "ni",
+      "startTimeInSeconds": 52.141,
+      "endTimeInSeconds": 52.285,
+      "startFrame": 1564,
+      "endFrame": 1568,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "Nico",
+      "startTimeInSeconds": 52.285,
+      "endTimeInSeconds": 52.572,
+      "startFrame": 1569,
+      "endFrame": 1576,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 52.572,
+      "endTimeInSeconds": 52.715,
+      "startFrame": 1577,
+      "endFrame": 1580,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "magtaguan.",
+      "startTimeInSeconds": 52.715,
+      "endTimeInSeconds": 53.302,
+      "startFrame": 1581,
+      "endFrame": 1598,
+      "speaker": "kuya",
+      "sceneId": "s07_laundry_taguan"
+    },
+    {
+      "word": "Ako",
+      "startTimeInSeconds": 53.871,
+      "endTimeInSeconds": 54.114,
+      "startFrame": 1616,
+      "endFrame": 1622,
+      "speaker": "kuya",
+      "sceneId": "s08_counting_100"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 54.114,
+      "endTimeInSeconds": 54.251,
+      "startFrame": 1623,
+      "endFrame": 1627,
+      "speaker": "kuya",
+      "sceneId": "s08_counting_100"
+    },
+    {
+      "word": "taya.",
+      "startTimeInSeconds": 54.251,
+      "endTimeInSeconds": 54.505,
+      "startFrame": 1628,
+      "endFrame": 1634,
+      "speaker": "kuya",
+      "sceneId": "s08_counting_100"
+    },
+    {
+      "word": "Pumikit",
+      "startTimeInSeconds": 55.205,
+      "endTimeInSeconds": 55.677,
+      "startFrame": 1656,
+      "endFrame": 1669,
+      "speaker": "kuya",
+      "sceneId": "s08_counting_100"
+    },
+    {
+      "word": "ako",
+      "startTimeInSeconds": 55.677,
+      "endTimeInSeconds": 55.97,
+      "startFrame": 1670,
+      "endFrame": 1678,
+      "speaker": "kuya",
+      "sceneId": "s08_counting_100"
+    },
+    {
+      "word": "at",
+      "startTimeInSeconds": 55.97,
+      "endTimeInSeconds": 56.123,
+      "startFrame": 1679,
+      "endFrame": 1683,
+      "speaker": "kuya",
+      "sceneId": "s08_counting_100"
+    },
+    {
+      "word": "nagbilang",
+      "startTimeInSeconds": 56.123,
+      "endTimeInSeconds": 56.622,
+      "startFrame": 1684,
+      "endFrame": 1698,
+      "speaker": "kuya",
+      "sceneId": "s08_counting_100"
+    },
+    {
+      "word": "hanggang",
+      "startTimeInSeconds": 56.622,
+      "endTimeInSeconds": 56.981,
+      "startFrame": 1699,
+      "endFrame": 1708,
+      "speaker": "kuya",
+      "sceneId": "s08_counting_100"
+    },
+    {
+      "word": "isandaan.",
+      "startTimeInSeconds": 56.981,
+      "endTimeInSeconds": 57.593,
+      "startFrame": 1709,
+      "endFrame": 1727,
+      "speaker": "kuya",
+      "sceneId": "s08_counting_100"
+    },
+    {
+      "word": "Pagmulat",
+      "startTimeInSeconds": 58.279,
+      "endTimeInSeconds": 58.832,
+      "startFrame": 1748,
+      "endFrame": 1764,
+      "speaker": "kuya",
+      "sceneId": "s09_nico_gone"
+    },
+    {
+      "word": "ko,",
+      "startTimeInSeconds": 58.832,
+      "endTimeInSeconds": 59.006,
+      "startFrame": 1765,
+      "endFrame": 1769,
+      "speaker": "kuya",
+      "sceneId": "s09_nico_gone"
+    },
+    {
+      "word": "wala",
+      "startTimeInSeconds": 59.894,
+      "endTimeInSeconds": 60.212,
+      "startFrame": 1797,
+      "endFrame": 1805,
+      "speaker": "kuya",
+      "sceneId": "s09_nico_gone"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 60.212,
+      "endTimeInSeconds": 60.371,
+      "startFrame": 1806,
+      "endFrame": 1810,
+      "speaker": "kuya",
+      "sceneId": "s09_nico_gone"
+    },
+    {
+      "word": "si",
+      "startTimeInSeconds": 60.371,
+      "endTimeInSeconds": 60.531,
+      "startFrame": 1811,
+      "endFrame": 1815,
+      "speaker": "kuya",
+      "sceneId": "s09_nico_gone"
+    },
+    {
+      "word": "Nico.",
+      "startTimeInSeconds": 60.531,
+      "endTimeInSeconds": 60.849,
+      "startFrame": 1816,
+      "endFrame": 1824,
+      "speaker": "kuya",
+      "sceneId": "s09_nico_gone"
+    },
+    {
+      "word": "Hinahanap",
+      "startTimeInSeconds": 61.842,
+      "endTimeInSeconds": 62.448,
+      "startFrame": 1855,
+      "endFrame": 1872,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "namin",
+      "startTimeInSeconds": 62.448,
+      "endTimeInSeconds": 62.757,
+      "startFrame": 1873,
+      "endFrame": 1882,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "siya",
+      "startTimeInSeconds": 62.757,
+      "endTimeInSeconds": 63.054,
+      "startFrame": 1883,
+      "endFrame": 1891,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "buong",
+      "startTimeInSeconds": 63.054,
+      "endTimeInSeconds": 63.363,
+      "startFrame": 1892,
+      "endFrame": 1900,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "magdamag.",
+      "startTimeInSeconds": 63.363,
+      "endTimeInSeconds": 63.834,
+      "startFrame": 1901,
+      "endFrame": 1914,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "Pati",
+      "startTimeInSeconds": 64.337,
+      "endTimeInSeconds": 64.68,
+      "startFrame": 1930,
+      "endFrame": 1939,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "mga",
+      "startTimeInSeconds": 64.68,
+      "endTimeInSeconds": 64.866,
+      "startFrame": 1940,
+      "endFrame": 1945,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "tanod",
+      "startTimeInSeconds": 64.866,
+      "endTimeInSeconds": 65.224,
+      "startFrame": 1946,
+      "endFrame": 1956,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "at",
+      "startTimeInSeconds": 65.224,
+      "endTimeInSeconds": 65.396,
+      "startFrame": 1957,
+      "endFrame": 1961,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "kapitbahay,",
+      "startTimeInSeconds": 65.396,
+      "endTimeInSeconds": 66.112,
+      "startFrame": 1962,
+      "endFrame": 1982,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "tumulong",
+      "startTimeInSeconds": 66.112,
+      "endTimeInSeconds": 66.656,
+      "startFrame": 1983,
+      "endFrame": 1999,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 66.656,
+      "endTimeInSeconds": 66.828,
+      "startFrame": 2000,
+      "endFrame": 2004,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "rin.",
+      "startTimeInSeconds": 66.828,
+      "endTimeInSeconds": 67.014,
+      "startFrame": 2005,
+      "endFrame": 2009,
+      "speaker": "kuya",
+      "sceneId": "s10_search_night"
+    },
+    {
+      "word": "Pero",
+      "startTimeInSeconds": 67.543,
+      "endTimeInSeconds": 67.841,
+      "startFrame": 2026,
+      "endFrame": 2034,
+      "speaker": "kuya",
+      "sceneId": "s11_no_slippers"
+    },
+    {
+      "word": "kahit",
+      "startTimeInSeconds": 67.841,
+      "endTimeInSeconds": 68.152,
+      "startFrame": 2035,
+      "endFrame": 2044,
+      "speaker": "kuya",
+      "sceneId": "s11_no_slippers"
+    },
+    {
+      "word": "isang",
+      "startTimeInSeconds": 68.152,
+      "endTimeInSeconds": 68.463,
+      "startFrame": 2045,
+      "endFrame": 2053,
+      "speaker": "kuya",
+      "sceneId": "s11_no_slippers"
+    },
+    {
+      "word": "tsinelas",
+      "startTimeInSeconds": 68.463,
+      "endTimeInSeconds": 68.936,
+      "startFrame": 2054,
+      "endFrame": 2067,
+      "speaker": "kuya",
+      "sceneId": "s11_no_slippers"
+    },
+    {
+      "word": "niya,",
+      "startTimeInSeconds": 68.936,
+      "endTimeInSeconds": 69.234,
+      "startFrame": 2068,
+      "endFrame": 2076,
+      "speaker": "kuya",
+      "sceneId": "s11_no_slippers"
+    },
+    {
+      "word": "walang",
+      "startTimeInSeconds": 69.578,
+      "endTimeInSeconds": 69.944,
+      "startFrame": 2087,
+      "endFrame": 2097,
+      "speaker": "kuya",
+      "sceneId": "s11_no_slippers"
+    },
+    {
+      "word": "nakita.",
+      "startTimeInSeconds": 69.944,
+      "endTimeInSeconds": 70.45,
+      "startFrame": 2098,
+      "endFrame": 2113,
+      "speaker": "kuya",
+      "sceneId": "s11_no_slippers"
+    },
+    {
+      "word": "Isang",
+      "startTimeInSeconds": 71.373,
+      "endTimeInSeconds": 71.683,
+      "startFrame": 2141,
+      "endFrame": 2149,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "matandang",
+      "startTimeInSeconds": 71.683,
+      "endTimeInSeconds": 72.168,
+      "startFrame": 2150,
+      "endFrame": 2164,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "albularyo",
+      "startTimeInSeconds": 72.168,
+      "endTimeInSeconds": 72.776,
+      "startFrame": 2165,
+      "endFrame": 2182,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 72.776,
+      "endTimeInSeconds": 72.937,
+      "startFrame": 2183,
+      "endFrame": 2187,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "lumapit",
+      "startTimeInSeconds": 72.937,
+      "endTimeInSeconds": 73.396,
+      "startFrame": 2188,
+      "endFrame": 2201,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "kay",
+      "startTimeInSeconds": 73.396,
+      "endTimeInSeconds": 73.558,
+      "startFrame": 2202,
+      "endFrame": 2206,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "Nanay.",
+      "startTimeInSeconds": 73.558,
+      "endTimeInSeconds": 73.868,
+      "startFrame": 2207,
+      "endFrame": 2215,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "May",
+      "startTimeInSeconds": 74.407,
+      "endTimeInSeconds": 74.555,
+      "startFrame": 2232,
+      "endFrame": 2236,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "ibinulong",
+      "startTimeInSeconds": 74.555,
+      "endTimeInSeconds": 75.111,
+      "startFrame": 2237,
+      "endFrame": 2252,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "ito",
+      "startTimeInSeconds": 75.111,
+      "endTimeInSeconds": 75.371,
+      "startFrame": 2253,
+      "endFrame": 2260,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 75.371,
+      "endTimeInSeconds": 75.507,
+      "startFrame": 2261,
+      "endFrame": 2264,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "kanya.",
+      "startTimeInSeconds": 75.507,
+      "endTimeInSeconds": 75.791,
+      "startFrame": 2265,
+      "endFrame": 2273,
+      "speaker": "kuya",
+      "sceneId": "s12_albularyo"
+    },
+    {
+      "word": "Hindi",
+      "startTimeInSeconds": 76.514,
+      "endTimeInSeconds": 76.785,
+      "startFrame": 2295,
+      "endFrame": 2303,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 76.785,
+      "endTimeInSeconds": 76.915,
+      "startFrame": 2304,
+      "endFrame": 2306,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "narinig",
+      "startTimeInSeconds": 76.915,
+      "endTimeInSeconds": 77.316,
+      "startFrame": 2307,
+      "endFrame": 2318,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 77.316,
+      "endTimeInSeconds": 77.457,
+      "startFrame": 2319,
+      "endFrame": 2323,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "sinabi,",
+      "startTimeInSeconds": 77.457,
+      "endTimeInSeconds": 77.847,
+      "startFrame": 2324,
+      "endFrame": 2334,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "pero",
+      "startTimeInSeconds": 78.176,
+      "endTimeInSeconds": 78.446,
+      "startFrame": 2345,
+      "endFrame": 2352,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "pagkatapos",
+      "startTimeInSeconds": 78.446,
+      "endTimeInSeconds": 79.01,
+      "startFrame": 2353,
+      "endFrame": 2369,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "noon,",
+      "startTimeInSeconds": 79.01,
+      "endTimeInSeconds": 79.28,
+      "startFrame": 2370,
+      "endFrame": 2377,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "gabi-gabi",
+      "startTimeInSeconds": 79.676,
+      "endTimeInSeconds": 80.279,
+      "startFrame": 2390,
+      "endFrame": 2407,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "nang",
+      "startTimeInSeconds": 80.279,
+      "endTimeInSeconds": 80.456,
+      "startFrame": 2408,
+      "endFrame": 2413,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "pumupunta",
+      "startTimeInSeconds": 80.456,
+      "endTimeInSeconds": 81.072,
+      "startFrame": 2414,
+      "endFrame": 2431,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "si",
+      "startTimeInSeconds": 81.072,
+      "endTimeInSeconds": 81.223,
+      "startFrame": 2432,
+      "endFrame": 2436,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "Nanay",
+      "startTimeInSeconds": 81.223,
+      "endTimeInSeconds": 81.538,
+      "startFrame": 2437,
+      "endFrame": 2445,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 81.538,
+      "endTimeInSeconds": 81.689,
+      "startFrame": 2446,
+      "endFrame": 2450,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "harap",
+      "startTimeInSeconds": 81.689,
+      "endTimeInSeconds": 82.003,
+      "startFrame": 2451,
+      "endFrame": 2459,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 82.003,
+      "endTimeInSeconds": 82.134,
+      "startFrame": 2460,
+      "endFrame": 2463,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "puno",
+      "startTimeInSeconds": 82.134,
+      "endTimeInSeconds": 82.435,
+      "startFrame": 2464,
+      "endFrame": 2472,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 82.435,
+      "endTimeInSeconds": 82.566,
+      "startFrame": 2473,
+      "endFrame": 2476,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "balete.",
+      "startTimeInSeconds": 82.566,
+      "endTimeInSeconds": 83.018,
+      "startFrame": 2477,
+      "endFrame": 2490,
+      "speaker": "kuya",
+      "sceneId": "s13_nanay_ritual"
+    },
+    {
+      "word": "Mag-isa",
+      "startTimeInSeconds": 83.753,
+      "endTimeInSeconds": 84.143,
+      "startFrame": 2513,
+      "endFrame": 2523,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "siyang",
+      "startTimeInSeconds": 84.143,
+      "endTimeInSeconds": 84.426,
+      "startFrame": 2524,
+      "endFrame": 2532,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "nakatayo",
+      "startTimeInSeconds": 84.426,
+      "endTimeInSeconds": 84.946,
+      "startFrame": 2533,
+      "endFrame": 2547,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "roon,",
+      "startTimeInSeconds": 84.946,
+      "endTimeInSeconds": 85.206,
+      "startFrame": 2548,
+      "endFrame": 2555,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "may",
+      "startTimeInSeconds": 85.53,
+      "endTimeInSeconds": 85.702,
+      "startFrame": 2566,
+      "endFrame": 2570,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "dalang",
+      "startTimeInSeconds": 85.702,
+      "endTimeInSeconds": 86.045,
+      "startFrame": 2571,
+      "endFrame": 2580,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "kandila",
+      "startTimeInSeconds": 86.045,
+      "endTimeInSeconds": 86.532,
+      "startFrame": 2581,
+      "endFrame": 2595,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "at",
+      "startTimeInSeconds": 86.806,
+      "endTimeInSeconds": 86.963,
+      "startFrame": 2604,
+      "endFrame": 2608,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "isang",
+      "startTimeInSeconds": 86.963,
+      "endTimeInSeconds": 87.291,
+      "startFrame": 2609,
+      "endFrame": 2618,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "maliit",
+      "startTimeInSeconds": 87.291,
+      "endTimeInSeconds": 87.763,
+      "startFrame": 2619,
+      "endFrame": 2632,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 87.763,
+      "endTimeInSeconds": 87.921,
+      "startFrame": 2633,
+      "endFrame": 2637,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "pulang",
+      "startTimeInSeconds": 87.921,
+      "endTimeInSeconds": 88.263,
+      "startFrame": 2638,
+      "endFrame": 2647,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "sapatos.",
+      "startTimeInSeconds": 88.263,
+      "endTimeInSeconds": 88.748,
+      "startFrame": 2648,
+      "endFrame": 2661,
+      "speaker": "kuya",
+      "sceneId": "s14_red_shoe_closeup"
+    },
+    {
+      "word": "Minsan,",
+      "startTimeInSeconds": 89.466,
+      "endTimeInSeconds": 89.836,
+      "startFrame": 2684,
+      "endFrame": 2694,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "tinanong",
+      "startTimeInSeconds": 89.836,
+      "endTimeInSeconds": 90.377,
+      "startFrame": 2695,
+      "endFrame": 2710,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 90.377,
+      "endTimeInSeconds": 90.547,
+      "startFrame": 2711,
+      "endFrame": 2715,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "siya.",
+      "startTimeInSeconds": 90.547,
+      "endTimeInSeconds": 90.888,
+      "startFrame": 2716,
+      "endFrame": 2726,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "Nay,",
+      "startTimeInSeconds": 91.582,
+      "endTimeInSeconds": 91.887,
+      "startFrame": 2747,
+      "endFrame": 2756,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "bakit",
+      "startTimeInSeconds": 92.374,
+      "endTimeInSeconds": 92.661,
+      "startFrame": 2771,
+      "endFrame": 2779,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "sapatos",
+      "startTimeInSeconds": 92.661,
+      "endTimeInSeconds": 93.085,
+      "startFrame": 2780,
+      "endFrame": 2792,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 93.085,
+      "endTimeInSeconds": 93.203,
+      "startFrame": 2793,
+      "endFrame": 2795,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "babae",
+      "startTimeInSeconds": 93.203,
+      "endTimeInSeconds": 93.604,
+      "startFrame": 2796,
+      "endFrame": 2807,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 93.604,
+      "endTimeInSeconds": 93.753,
+      "startFrame": 2808,
+      "endFrame": 2812,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "dala",
+      "startTimeInSeconds": 93.753,
+      "endTimeInSeconds": 94.028,
+      "startFrame": 2813,
+      "endFrame": 2820,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "mo?",
+      "startTimeInSeconds": 94.028,
+      "endTimeInSeconds": 94.165,
+      "startFrame": 2821,
+      "endFrame": 2824,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "Lalaki",
+      "startTimeInSeconds": 94.573,
+      "endTimeInSeconds": 94.982,
+      "startFrame": 2837,
+      "endFrame": 2848,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "naman",
+      "startTimeInSeconds": 94.982,
+      "endTimeInSeconds": 95.266,
+      "startFrame": 2849,
+      "endFrame": 2857,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "si",
+      "startTimeInSeconds": 95.266,
+      "endTimeInSeconds": 95.402,
+      "startFrame": 2858,
+      "endFrame": 2861,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "Nico.",
+      "startTimeInSeconds": 95.402,
+      "endTimeInSeconds": 95.675,
+      "startFrame": 2862,
+      "endFrame": 2869,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "Pero",
+      "startTimeInSeconds": 96.364,
+      "endTimeInSeconds": 96.605,
+      "startFrame": 2891,
+      "endFrame": 2897,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 96.605,
+      "endTimeInSeconds": 96.736,
+      "startFrame": 2898,
+      "endFrame": 2901,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "sagot",
+      "startTimeInSeconds": 96.736,
+      "endTimeInSeconds": 96.988,
+      "startFrame": 2902,
+      "endFrame": 2909,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "niya",
+      "startTimeInSeconds": 96.988,
+      "endTimeInSeconds": 97.229,
+      "startFrame": 2910,
+      "endFrame": 2916,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "lang,",
+      "startTimeInSeconds": 97.229,
+      "endTimeInSeconds": 97.37,
+      "startFrame": 2917,
+      "endFrame": 2920,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "hindi",
+      "startTimeInSeconds": 98.103,
+      "endTimeInSeconds": 98.394,
+      "startFrame": 2943,
+      "endFrame": 2951,
+      "speaker": "nanay",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "lang",
+      "startTimeInSeconds": 98.394,
+      "endTimeInSeconds": 98.558,
+      "startFrame": 2952,
+      "endFrame": 2956,
+      "speaker": "nanay",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "naman",
+      "startTimeInSeconds": 98.558,
+      "endTimeInSeconds": 98.85,
+      "startFrame": 2957,
+      "endFrame": 2964,
+      "speaker": "nanay",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 98.85,
+      "endTimeInSeconds": 99.001,
+      "startFrame": 2965,
+      "endFrame": 2969,
+      "speaker": "nanay",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "kapatid",
+      "startTimeInSeconds": 99.001,
+      "endTimeInSeconds": 99.432,
+      "startFrame": 2970,
+      "endFrame": 2982,
+      "speaker": "nanay",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "mo",
+      "startTimeInSeconds": 99.432,
+      "endTimeInSeconds": 99.572,
+      "startFrame": 2983,
+      "endFrame": 2986,
+      "speaker": "nanay",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 99.572,
+      "endTimeInSeconds": 99.724,
+      "startFrame": 2987,
+      "endFrame": 2991,
+      "speaker": "nanay",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "hinihintay",
+      "startTimeInSeconds": 99.724,
+      "endTimeInSeconds": 100.307,
+      "startFrame": 2992,
+      "endFrame": 3008,
+      "speaker": "nanay",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "kong",
+      "startTimeInSeconds": 100.307,
+      "endTimeInSeconds": 100.47,
+      "startFrame": 3009,
+      "endFrame": 3013,
+      "speaker": "nanay",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "makauwi.",
+      "startTimeInSeconds": 100.47,
+      "endTimeInSeconds": 101.017,
+      "startFrame": 3014,
+      "endFrame": 3030,
+      "speaker": "nanay",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "Hindi",
+      "startTimeInSeconds": 102.103,
+      "endTimeInSeconds": 102.379,
+      "startFrame": 3063,
+      "endFrame": 3070,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 102.379,
+      "endTimeInSeconds": 102.512,
+      "startFrame": 3071,
+      "endFrame": 3074,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "naintindihan",
+      "startTimeInSeconds": 102.512,
+      "endTimeInSeconds": 103.197,
+      "startFrame": 3075,
+      "endFrame": 3095,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 103.197,
+      "endTimeInSeconds": 103.341,
+      "startFrame": 3096,
+      "endFrame": 3099,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "ibig",
+      "startTimeInSeconds": 103.341,
+      "endTimeInSeconds": 103.606,
+      "startFrame": 3100,
+      "endFrame": 3107,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "niyang",
+      "startTimeInSeconds": 103.606,
+      "endTimeInSeconds": 103.894,
+      "startFrame": 3108,
+      "endFrame": 3116,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "sabihin.",
+      "startTimeInSeconds": 103.894,
+      "endTimeInSeconds": 104.303,
+      "startFrame": 3117,
+      "endFrame": 3128,
+      "speaker": "kuya",
+      "sceneId": "s15_nanay_dialogue"
+    },
+    {
+      "word": "Lumipas",
+      "startTimeInSeconds": 105.288,
+      "endTimeInSeconds": 105.803,
+      "startFrame": 3159,
+      "endFrame": 3173,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 105.803,
+      "endTimeInSeconds": 105.984,
+      "startFrame": 3174,
+      "endFrame": 3179,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "dalawampu't",
+      "startTimeInSeconds": 105.984,
+      "endTimeInSeconds": 106.68,
+      "startFrame": 3180,
+      "endFrame": 3199,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "dalawang",
+      "startTimeInSeconds": 106.68,
+      "endTimeInSeconds": 107.209,
+      "startFrame": 3200,
+      "endFrame": 3215,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "taon,",
+      "startTimeInSeconds": 107.209,
+      "endTimeInSeconds": 107.543,
+      "startFrame": 3216,
+      "endFrame": 3225,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "hanggang",
+      "startTimeInSeconds": 108.087,
+      "endTimeInSeconds": 108.471,
+      "startFrame": 3243,
+      "endFrame": 3253,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 108.471,
+      "endTimeInSeconds": 108.635,
+      "startFrame": 3254,
+      "endFrame": 3258,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "tuluyan",
+      "startTimeInSeconds": 108.635,
+      "endTimeInSeconds": 109.14,
+      "startFrame": 3259,
+      "endFrame": 3273,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "nang",
+      "startTimeInSeconds": 109.14,
+      "endTimeInSeconds": 109.332,
+      "startFrame": 3274,
+      "endFrame": 3279,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "pumanaw",
+      "startTimeInSeconds": 109.332,
+      "endTimeInSeconds": 109.837,
+      "startFrame": 3280,
+      "endFrame": 3294,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "si",
+      "startTimeInSeconds": 109.837,
+      "endTimeInSeconds": 110.001,
+      "startFrame": 3295,
+      "endFrame": 3299,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "Nanay.",
+      "startTimeInSeconds": 110.001,
+      "endTimeInSeconds": 110.342,
+      "startFrame": 3300,
+      "endFrame": 3309,
+      "speaker": "kuya",
+      "sceneId": "s16_22_years_pass"
+    },
+    {
+      "word": "At",
+      "startTimeInSeconds": 111.1,
+      "endTimeInSeconds": 111.275,
+      "startFrame": 3333,
+      "endFrame": 3337,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "ngayon,",
+      "startTimeInSeconds": 111.275,
+      "endTimeInSeconds": 111.655,
+      "startFrame": 3338,
+      "endFrame": 3349,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "nasa",
+      "startTimeInSeconds": 112.164,
+      "endTimeInSeconds": 112.453,
+      "startFrame": 3365,
+      "endFrame": 3373,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "harapan",
+      "startTimeInSeconds": 112.453,
+      "endTimeInSeconds": 112.898,
+      "startFrame": 3374,
+      "endFrame": 3386,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 112.898,
+      "endTimeInSeconds": 113.043,
+      "startFrame": 3387,
+      "endFrame": 3390,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 113.043,
+      "endTimeInSeconds": 113.2,
+      "startFrame": 3391,
+      "endFrame": 3395,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "kapatid",
+      "startTimeInSeconds": 113.2,
+      "endTimeInSeconds": 113.645,
+      "startFrame": 3396,
+      "endFrame": 3408,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "kong",
+      "startTimeInSeconds": 113.645,
+      "endTimeInSeconds": 113.815,
+      "startFrame": 3409,
+      "endFrame": 3413,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "matagal",
+      "startTimeInSeconds": 113.815,
+      "endTimeInSeconds": 114.26,
+      "startFrame": 3414,
+      "endFrame": 3427,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 114.26,
+      "endTimeInSeconds": 114.405,
+      "startFrame": 3428,
+      "endFrame": 3431,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "nang",
+      "startTimeInSeconds": 114.405,
+      "endTimeInSeconds": 114.574,
+      "startFrame": 3432,
+      "endFrame": 3436,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "hinahanap.",
+      "startTimeInSeconds": 114.574,
+      "endTimeInSeconds": 115.164,
+      "startFrame": 3437,
+      "endFrame": 3454,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "Dahan-dahan",
+      "startTimeInSeconds": 116.181,
+      "endTimeInSeconds": 116.78,
+      "startFrame": 3485,
+      "endFrame": 3502,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 116.78,
+      "endTimeInSeconds": 116.924,
+      "startFrame": 3503,
+      "endFrame": 3507,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "siyang",
+      "startTimeInSeconds": 116.924,
+      "endTimeInSeconds": 117.236,
+      "startFrame": 3508,
+      "endFrame": 3516,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "hinawakan.",
+      "startTimeInSeconds": 117.236,
+      "endTimeInSeconds": 117.823,
+      "startFrame": 3517,
+      "endFrame": 3534,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "Mainit",
+      "startTimeInSeconds": 118.496,
+      "endTimeInSeconds": 118.908,
+      "startFrame": 3555,
+      "endFrame": 3566,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 118.908,
+      "endTimeInSeconds": 119.057,
+      "startFrame": 3567,
+      "endFrame": 3571,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "balat",
+      "startTimeInSeconds": 119.057,
+      "endTimeInSeconds": 119.343,
+      "startFrame": 3572,
+      "endFrame": 3579,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "niya.",
+      "startTimeInSeconds": 119.343,
+      "endTimeInSeconds": 119.618,
+      "startFrame": 3580,
+      "endFrame": 3588,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "May",
+      "startTimeInSeconds": 120.162,
+      "endTimeInSeconds": 120.396,
+      "startFrame": 3605,
+      "endFrame": 3611,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "pulso.",
+      "startTimeInSeconds": 120.396,
+      "endTimeInSeconds": 120.846,
+      "startFrame": 3612,
+      "endFrame": 3624,
+      "speaker": "kuya",
+      "sceneId": "s17_touch_nico"
+    },
+    {
+      "word": "At",
+      "startTimeInSeconds": 121.443,
+      "endTimeInSeconds": 121.587,
+      "startFrame": 3643,
+      "endFrame": 3647,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "nandoon",
+      "startTimeInSeconds": 121.587,
+      "endTimeInSeconds": 122.031,
+      "startFrame": 3648,
+      "endFrame": 3660,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "pa",
+      "startTimeInSeconds": 122.031,
+      "endTimeInSeconds": 122.175,
+      "startFrame": 3661,
+      "endFrame": 3664,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "rin",
+      "startTimeInSeconds": 122.175,
+      "endTimeInSeconds": 122.331,
+      "startFrame": 3665,
+      "endFrame": 3669,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 122.331,
+      "endTimeInSeconds": 122.487,
+      "startFrame": 3670,
+      "endFrame": 3674,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "maliit",
+      "startTimeInSeconds": 122.487,
+      "endTimeInSeconds": 122.919,
+      "startFrame": 3675,
+      "endFrame": 3687,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 122.919,
+      "endTimeInSeconds": 123.063,
+      "startFrame": 3688,
+      "endFrame": 3691,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "peklat",
+      "startTimeInSeconds": 123.063,
+      "endTimeInSeconds": 123.375,
+      "startFrame": 3692,
+      "endFrame": 3700,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 123.375,
+      "endTimeInSeconds": 123.519,
+      "startFrame": 3701,
+      "endFrame": 3705,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "kaliwang",
+      "startTimeInSeconds": 123.519,
+      "endTimeInSeconds": 123.975,
+      "startFrame": 3706,
+      "endFrame": 3718,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "kilay",
+      "startTimeInSeconds": 123.975,
+      "endTimeInSeconds": 124.275,
+      "startFrame": 3719,
+      "endFrame": 3727,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "niya.",
+      "startTimeInSeconds": 124.275,
+      "endTimeInSeconds": 124.563,
+      "startFrame": 3728,
+      "endFrame": 3736,
+      "speaker": "kuya",
+      "sceneId": "s18_scar_closeup"
+    },
+    {
+      "word": "Nico,",
+      "startTimeInSeconds": 125.516,
+      "endTimeInSeconds": 125.933,
+      "startFrame": 3765,
+      "endFrame": 3777,
+      "speaker": "kuya",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "saan",
+      "startTimeInSeconds": 126.565,
+      "endTimeInSeconds": 126.861,
+      "startFrame": 3797,
+      "endFrame": 3805,
+      "speaker": "kuya",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "ka",
+      "startTimeInSeconds": 126.861,
+      "endTimeInSeconds": 127.008,
+      "startFrame": 3806,
+      "endFrame": 3809,
+      "speaker": "kuya",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "nanggaling?",
+      "startTimeInSeconds": 127.008,
+      "endTimeInSeconds": 127.503,
+      "startFrame": 3810,
+      "endFrame": 3824,
+      "speaker": "kuya",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "Itinuro",
+      "startTimeInSeconds": 128.431,
+      "endTimeInSeconds": 129.012,
+      "startFrame": 3853,
+      "endFrame": 3869,
+      "speaker": "kuya",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "niya",
+      "startTimeInSeconds": 129.012,
+      "endTimeInSeconds": 129.31,
+      "startFrame": 3870,
+      "endFrame": 3878,
+      "speaker": "kuya",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 129.31,
+      "endTimeInSeconds": 129.471,
+      "startFrame": 3879,
+      "endFrame": 3883,
+      "speaker": "kuya",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "puno",
+      "startTimeInSeconds": 129.471,
+      "endTimeInSeconds": 129.768,
+      "startFrame": 3884,
+      "endFrame": 3892,
+      "speaker": "kuya",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 129.768,
+      "endTimeInSeconds": 129.896,
+      "startFrame": 3893,
+      "endFrame": 3896,
+      "speaker": "kuya",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "balete.",
+      "startTimeInSeconds": 129.896,
+      "endTimeInSeconds": 130.342,
+      "startFrame": 3897,
+      "endFrame": 3909,
+      "speaker": "kuya",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "Doon,",
+      "startTimeInSeconds": 131.083,
+      "endTimeInSeconds": 131.447,
+      "startFrame": 3932,
+      "endFrame": 3942,
+      "speaker": "nico",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "kuya.",
+      "startTimeInSeconds": 131.447,
+      "endTimeInSeconds": 131.81,
+      "startFrame": 3943,
+      "endFrame": 3953,
+      "speaker": "nico",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "Naglaro",
+      "startTimeInSeconds": 132.244,
+      "endTimeInSeconds": 132.65,
+      "startFrame": 3967,
+      "endFrame": 3978,
+      "speaker": "nico",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "lang",
+      "startTimeInSeconds": 132.65,
+      "endTimeInSeconds": 132.804,
+      "startFrame": 3979,
+      "endFrame": 3983,
+      "speaker": "nico",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "naman",
+      "startTimeInSeconds": 132.804,
+      "endTimeInSeconds": 133.078,
+      "startFrame": 3984,
+      "endFrame": 3991,
+      "speaker": "nico",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "kami.",
+      "startTimeInSeconds": 133.078,
+      "endTimeInSeconds": 133.341,
+      "startFrame": 3992,
+      "endFrame": 3999,
+      "speaker": "nico",
+      "sceneId": "s19_nico_story"
+    },
+    {
+      "word": "Sinong",
+      "startTimeInSeconds": 134.142,
+      "endTimeInSeconds": 134.452,
+      "startFrame": 4024,
+      "endFrame": 4033,
+      "speaker": "kuya",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "kasama",
+      "startTimeInSeconds": 134.452,
+      "endTimeInSeconds": 134.881,
+      "startFrame": 4034,
+      "endFrame": 4045,
+      "speaker": "kuya",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "mo?",
+      "startTimeInSeconds": 134.881,
+      "endTimeInSeconds": 135.024,
+      "startFrame": 4046,
+      "endFrame": 4050,
+      "speaker": "kuya",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "Marami",
+      "startTimeInSeconds": 135.748,
+      "endTimeInSeconds": 136.177,
+      "startFrame": 4072,
+      "endFrame": 4084,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "kami.",
+      "startTimeInSeconds": 136.177,
+      "endTimeInSeconds": 136.463,
+      "startFrame": 4085,
+      "endFrame": 4093,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "May",
+      "startTimeInSeconds": 136.918,
+      "endTimeInSeconds": 137.067,
+      "startFrame": 4108,
+      "endFrame": 4111,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "matandang",
+      "startTimeInSeconds": 137.067,
+      "endTimeInSeconds": 137.512,
+      "startFrame": 4112,
+      "endFrame": 4124,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "babae",
+      "startTimeInSeconds": 137.512,
+      "endTimeInSeconds": 137.911,
+      "startFrame": 4125,
+      "endFrame": 4136,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "roon,",
+      "startTimeInSeconds": 137.911,
+      "endTimeInSeconds": 138.184,
+      "startFrame": 4137,
+      "endFrame": 4145,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "mahaba",
+      "startTimeInSeconds": 138.457,
+      "endTimeInSeconds": 138.854,
+      "startFrame": 4154,
+      "endFrame": 4165,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "yung",
+      "startTimeInSeconds": 138.854,
+      "endTimeInSeconds": 139.009,
+      "startFrame": 4166,
+      "endFrame": 4169,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "buhok",
+      "startTimeInSeconds": 139.009,
+      "endTimeInSeconds": 139.285,
+      "startFrame": 4170,
+      "endFrame": 4178,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "niya.",
+      "startTimeInSeconds": 139.285,
+      "endTimeInSeconds": 139.55,
+      "startFrame": 4179,
+      "endFrame": 4185,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "Siya",
+      "startTimeInSeconds": 139.969,
+      "endTimeInSeconds": 140.222,
+      "startFrame": 4199,
+      "endFrame": 4206,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "lagi",
+      "startTimeInSeconds": 140.222,
+      "endTimeInSeconds": 140.474,
+      "startFrame": 4207,
+      "endFrame": 4213,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 140.474,
+      "endTimeInSeconds": 140.611,
+      "startFrame": 4214,
+      "endFrame": 4217,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "taya.",
+      "startTimeInSeconds": 140.611,
+      "endTimeInSeconds": 140.864,
+      "startFrame": 4218,
+      "endFrame": 4225,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "Kaso",
+      "startTimeInSeconds": 141.749,
+      "endTimeInSeconds": 142.016,
+      "startFrame": 4252,
+      "endFrame": 4259,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "ayaw",
+      "startTimeInSeconds": 142.016,
+      "endTimeInSeconds": 142.283,
+      "startFrame": 4260,
+      "endFrame": 4267,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "niya",
+      "startTimeInSeconds": 142.283,
+      "endTimeInSeconds": 142.55,
+      "startFrame": 4268,
+      "endFrame": 4275,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "kaming",
+      "startTimeInSeconds": 142.55,
+      "endTimeInSeconds": 142.84,
+      "startFrame": 4276,
+      "endFrame": 4284,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "pauwiin",
+      "startTimeInSeconds": 142.84,
+      "endTimeInSeconds": 143.362,
+      "startFrame": 4285,
+      "endFrame": 4300,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "hangga't",
+      "startTimeInSeconds": 143.362,
+      "endTimeInSeconds": 143.664,
+      "startFrame": 4301,
+      "endFrame": 4309,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "walang",
+      "startTimeInSeconds": 143.664,
+      "endTimeInSeconds": 143.954,
+      "startFrame": 4310,
+      "endFrame": 4318,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "pumapalit",
+      "startTimeInSeconds": 143.954,
+      "endTimeInSeconds": 144.499,
+      "startFrame": 4319,
+      "endFrame": 4334,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 144.499,
+      "endTimeInSeconds": 144.633,
+      "startFrame": 4335,
+      "endFrame": 4338,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "kanya.",
+      "startTimeInSeconds": 144.633,
+      "endTimeInSeconds": 144.911,
+      "startFrame": 4339,
+      "endFrame": 4346,
+      "speaker": "nico",
+      "sceneId": "s20_old_woman_flash"
+    },
+    {
+      "word": "Biglang",
+      "startTimeInSeconds": 145.773,
+      "endTimeInSeconds": 146.123,
+      "startFrame": 4373,
+      "endFrame": 4383,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "tumayo",
+      "startTimeInSeconds": 146.123,
+      "endTimeInSeconds": 146.587,
+      "startFrame": 4384,
+      "endFrame": 4397,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 146.587,
+      "endTimeInSeconds": 146.755,
+      "startFrame": 4398,
+      "endFrame": 4402,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "mga",
+      "startTimeInSeconds": 146.755,
+      "endTimeInSeconds": 146.923,
+      "startFrame": 4403,
+      "endFrame": 4407,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "balahibo",
+      "startTimeInSeconds": 146.923,
+      "endTimeInSeconds": 147.542,
+      "startFrame": 4408,
+      "endFrame": 4425,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "ko.",
+      "startTimeInSeconds": 147.542,
+      "endTimeInSeconds": 147.697,
+      "startFrame": 4426,
+      "endFrame": 4430,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "Eh",
+      "startTimeInSeconds": 148.414,
+      "endTimeInSeconds": 148.532,
+      "startFrame": 4452,
+      "endFrame": 4455,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "paano",
+      "startTimeInSeconds": 148.532,
+      "endTimeInSeconds": 148.874,
+      "startFrame": 4456,
+      "endFrame": 4465,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "ka",
+      "startTimeInSeconds": 148.874,
+      "endTimeInSeconds": 148.992,
+      "startFrame": 4466,
+      "endFrame": 4469,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "nakalabas?",
+      "startTimeInSeconds": 148.992,
+      "endTimeInSeconds": 149.472,
+      "startFrame": 4470,
+      "endFrame": 4483,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "Ngumiti",
+      "startTimeInSeconds": 150.223,
+      "endTimeInSeconds": 150.702,
+      "startFrame": 4507,
+      "endFrame": 4520,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "si",
+      "startTimeInSeconds": 150.702,
+      "endTimeInSeconds": 150.857,
+      "startFrame": 4521,
+      "endFrame": 4525,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "Nico.",
+      "startTimeInSeconds": 150.857,
+      "endTimeInSeconds": 151.168,
+      "startFrame": 4526,
+      "endFrame": 4534,
+      "speaker": "kuya",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "Dumating",
+      "startTimeInSeconds": 151.843,
+      "endTimeInSeconds": 152.297,
+      "startFrame": 4555,
+      "endFrame": 4568,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "si",
+      "startTimeInSeconds": 152.297,
+      "endTimeInSeconds": 152.44,
+      "startFrame": 4569,
+      "endFrame": 4572,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "Nanay",
+      "startTimeInSeconds": 152.44,
+      "endTimeInSeconds": 152.738,
+      "startFrame": 4573,
+      "endFrame": 4581,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "kanina.",
+      "startTimeInSeconds": 152.738,
+      "endTimeInSeconds": 153.167,
+      "startFrame": 4582,
+      "endFrame": 4594,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "Sabi",
+      "startTimeInSeconds": 153.506,
+      "endTimeInSeconds": 153.799,
+      "startFrame": 4605,
+      "endFrame": 4613,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "niya,",
+      "startTimeInSeconds": 153.799,
+      "endTimeInSeconds": 154.092,
+      "startFrame": 4614,
+      "endFrame": 4622,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "siya",
+      "startTimeInSeconds": 154.092,
+      "endTimeInSeconds": 154.386,
+      "startFrame": 4623,
+      "endFrame": 4631,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 154.386,
+      "endTimeInSeconds": 154.532,
+      "startFrame": 4632,
+      "endFrame": 4635,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "raw",
+      "startTimeInSeconds": 154.532,
+      "endTimeInSeconds": 154.692,
+      "startFrame": 4636,
+      "endFrame": 4640,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 154.692,
+      "endTimeInSeconds": 154.851,
+      "startFrame": 4641,
+      "endFrame": 4645,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "taya.",
+      "startTimeInSeconds": 154.851,
+      "endTimeInSeconds": 155.144,
+      "startFrame": 4646,
+      "endFrame": 4653,
+      "speaker": "nico",
+      "sceneId": "s21_goosebumps"
+    },
+    {
+      "word": "Biglang",
+      "startTimeInSeconds": 156.116,
+      "endTimeInSeconds": 156.493,
+      "startFrame": 4683,
+      "endFrame": 4694,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "namatay",
+      "startTimeInSeconds": 156.493,
+      "endTimeInSeconds": 157.007,
+      "startFrame": 4695,
+      "endFrame": 4709,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 157.007,
+      "endTimeInSeconds": 157.188,
+      "startFrame": 4710,
+      "endFrame": 4715,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "lahat",
+      "startTimeInSeconds": 157.188,
+      "endTimeInSeconds": 157.536,
+      "startFrame": 4716,
+      "endFrame": 4725,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 157.536,
+      "endTimeInSeconds": 157.68,
+      "startFrame": 4726,
+      "endFrame": 4729,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "ilaw",
+      "startTimeInSeconds": 157.68,
+      "endTimeInSeconds": 158.013,
+      "startFrame": 4730,
+      "endFrame": 4739,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 158.013,
+      "endTimeInSeconds": 158.18,
+      "startFrame": 4740,
+      "endFrame": 4744,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "bahay,",
+      "startTimeInSeconds": 158.18,
+      "endTimeInSeconds": 158.528,
+      "startFrame": 4745,
+      "endFrame": 4755,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "at",
+      "startTimeInSeconds": 159.041,
+      "endTimeInSeconds": 159.187,
+      "startFrame": 4771,
+      "endFrame": 4775,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "mula",
+      "startTimeInSeconds": 159.187,
+      "endTimeInSeconds": 159.48,
+      "startFrame": 4776,
+      "endFrame": 4783,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 159.48,
+      "endTimeInSeconds": 159.627,
+      "startFrame": 4784,
+      "endFrame": 4788,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "likod",
+      "startTimeInSeconds": 159.627,
+      "endTimeInSeconds": 159.932,
+      "startFrame": 4789,
+      "endFrame": 4797,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 159.932,
+      "endTimeInSeconds": 160.059,
+      "startFrame": 4798,
+      "endFrame": 4801,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "kusina,",
+      "startTimeInSeconds": 160.059,
+      "endTimeInSeconds": 160.498,
+      "startFrame": 4802,
+      "endFrame": 4814,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "may",
+      "startTimeInSeconds": 160.873,
+      "endTimeInSeconds": 161.055,
+      "startFrame": 4826,
+      "endFrame": 4831,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "narinig",
+      "startTimeInSeconds": 161.055,
+      "endTimeInSeconds": 161.571,
+      "startFrame": 4832,
+      "endFrame": 4846,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "kaming",
+      "startTimeInSeconds": 161.571,
+      "endTimeInSeconds": 161.934,
+      "startFrame": 4847,
+      "endFrame": 4857,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "boses.",
+      "startTimeInSeconds": 161.934,
+      "endTimeInSeconds": 162.283,
+      "startFrame": 4858,
+      "endFrame": 4867,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "Walumpu't",
+      "startTimeInSeconds": 163.051,
+      "endTimeInSeconds": 163.799,
+      "startFrame": 4892,
+      "endFrame": 4913,
+      "speaker": "nanay",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "pito,",
+      "startTimeInSeconds": 163.799,
+      "endTimeInSeconds": 164.271,
+      "startFrame": 4914,
+      "endFrame": 4927,
+      "speaker": "nanay",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "walumpu't",
+      "startTimeInSeconds": 165.078,
+      "endTimeInSeconds": 165.698,
+      "startFrame": 4952,
+      "endFrame": 4970,
+      "speaker": "nanay",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "walo,",
+      "startTimeInSeconds": 165.698,
+      "endTimeInSeconds": 166.089,
+      "startFrame": 4971,
+      "endFrame": 4982,
+      "speaker": "nanay",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "walumpu't",
+      "startTimeInSeconds": 166.884,
+      "endTimeInSeconds": 167.533,
+      "startFrame": 5007,
+      "endFrame": 5025,
+      "speaker": "nanay",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "siyam...",
+      "startTimeInSeconds": 167.533,
+      "endTimeInSeconds": 167.96,
+      "startFrame": 5026,
+      "endFrame": 5038,
+      "speaker": "nanay",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "Boses",
+      "startTimeInSeconds": 168.865,
+      "endTimeInSeconds": 169.294,
+      "startFrame": 5066,
+      "endFrame": 5078,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "ni",
+      "startTimeInSeconds": 169.294,
+      "endTimeInSeconds": 169.5,
+      "startFrame": 5079,
+      "endFrame": 5084,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "Nanay.",
+      "startTimeInSeconds": 169.5,
+      "endTimeInSeconds": 169.929,
+      "startFrame": 5085,
+      "endFrame": 5097,
+      "speaker": "kuya",
+      "sceneId": "s22_blackout"
+    },
+    {
+      "word": "Dali-dali",
+      "startTimeInSeconds": 170.63,
+      "endTimeInSeconds": 171.202,
+      "startFrame": 5119,
+      "endFrame": 5135,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "akong",
+      "startTimeInSeconds": 171.202,
+      "endTimeInSeconds": 171.501,
+      "startFrame": 5136,
+      "endFrame": 5144,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "tumakbo",
+      "startTimeInSeconds": 171.501,
+      "endTimeInSeconds": 171.942,
+      "startFrame": 5145,
+      "endFrame": 5157,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "papunta",
+      "startTimeInSeconds": 171.942,
+      "endTimeInSeconds": 172.384,
+      "startFrame": 5158,
+      "endFrame": 5171,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 172.384,
+      "endTimeInSeconds": 172.527,
+      "startFrame": 5172,
+      "endFrame": 5175,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "bintana.",
+      "startTimeInSeconds": 172.527,
+      "endTimeInSeconds": 172.968,
+      "startFrame": 5176,
+      "endFrame": 5188,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "Sa",
+      "startTimeInSeconds": 173.592,
+      "endTimeInSeconds": 173.751,
+      "startFrame": 5208,
+      "endFrame": 5212,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "ilalim",
+      "startTimeInSeconds": 173.751,
+      "endTimeInSeconds": 174.229,
+      "startFrame": 5213,
+      "endFrame": 5226,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 174.229,
+      "endTimeInSeconds": 174.366,
+      "startFrame": 5227,
+      "endFrame": 5230,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "puno",
+      "startTimeInSeconds": 174.366,
+      "endTimeInSeconds": 174.685,
+      "startFrame": 5231,
+      "endFrame": 5240,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 174.685,
+      "endTimeInSeconds": 174.822,
+      "startFrame": 5241,
+      "endFrame": 5244,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "balete,",
+      "startTimeInSeconds": 174.822,
+      "endTimeInSeconds": 175.3,
+      "startFrame": 5245,
+      "endFrame": 5258,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "nakita",
+      "startTimeInSeconds": 175.69,
+      "endTimeInSeconds": 176.07,
+      "startFrame": 5271,
+      "endFrame": 5281,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 176.07,
+      "endTimeInSeconds": 176.196,
+      "startFrame": 5282,
+      "endFrame": 5285,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "siya.",
+      "startTimeInSeconds": 176.196,
+      "endTimeInSeconds": 176.449,
+      "startFrame": 5286,
+      "endFrame": 5292,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "Nakatalikod,",
+      "startTimeInSeconds": 177.033,
+      "endTimeInSeconds": 177.864,
+      "startFrame": 5311,
+      "endFrame": 5335,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "nakapikit,",
+      "startTimeInSeconds": 178.314,
+      "endTimeInSeconds": 178.987,
+      "startFrame": 5349,
+      "endFrame": 5369,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "nakaharap",
+      "startTimeInSeconds": 179.441,
+      "endTimeInSeconds": 180.093,
+      "startFrame": 5383,
+      "endFrame": 5402,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 180.093,
+      "endTimeInSeconds": 180.252,
+      "startFrame": 5403,
+      "endFrame": 5407,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "puno.",
+      "startTimeInSeconds": 180.252,
+      "endTimeInSeconds": 180.571,
+      "startFrame": 5408,
+      "endFrame": 5416,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "Suot",
+      "startTimeInSeconds": 180.86,
+      "endTimeInSeconds": 181.185,
+      "startFrame": 5426,
+      "endFrame": 5435,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 181.185,
+      "endTimeInSeconds": 181.361,
+      "startFrame": 5436,
+      "endFrame": 5440,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "parehong",
+      "startTimeInSeconds": 181.361,
+      "endTimeInSeconds": 181.877,
+      "startFrame": 5441,
+      "endFrame": 5455,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "puting",
+      "startTimeInSeconds": 181.877,
+      "endTimeInSeconds": 182.23,
+      "startFrame": 5456,
+      "endFrame": 5466,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "damit",
+      "startTimeInSeconds": 182.23,
+      "endTimeInSeconds": 182.569,
+      "startFrame": 5467,
+      "endFrame": 5476,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 182.569,
+      "endTimeInSeconds": 182.731,
+      "startFrame": 5477,
+      "endFrame": 5481,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "suot",
+      "startTimeInSeconds": 182.731,
+      "endTimeInSeconds": 183.056,
+      "startFrame": 5482,
+      "endFrame": 5491,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 183.056,
+      "endTimeInSeconds": 183.196,
+      "startFrame": 5492,
+      "endFrame": 5495,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "bangkay",
+      "startTimeInSeconds": 183.196,
+      "endTimeInSeconds": 183.563,
+      "startFrame": 5496,
+      "endFrame": 5506,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "niya",
+      "startTimeInSeconds": 183.563,
+      "endTimeInSeconds": 183.888,
+      "startFrame": 5507,
+      "endFrame": 5516,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 183.888,
+      "endTimeInSeconds": 184.051,
+      "startFrame": 5517,
+      "endFrame": 5521,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "loob",
+      "startTimeInSeconds": 184.051,
+      "endTimeInSeconds": 184.375,
+      "startFrame": 5522,
+      "endFrame": 5530,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 184.375,
+      "endTimeInSeconds": 184.516,
+      "startFrame": 5531,
+      "endFrame": 5534,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "kabaong.",
+      "startTimeInSeconds": 184.516,
+      "endTimeInSeconds": 185.017,
+      "startFrame": 5535,
+      "endFrame": 5550,
+      "speaker": "kuya",
+      "sceneId": "s23_window_nanay"
+    },
+    {
+      "word": "At",
+      "startTimeInSeconds": 185.61,
+      "endTimeInSeconds": 185.754,
+      "startFrame": 5568,
+      "endFrame": 5572,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "habang",
+      "startTimeInSeconds": 185.754,
+      "endTimeInSeconds": 186.066,
+      "startFrame": 5573,
+      "endFrame": 5581,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "papalapit",
+      "startTimeInSeconds": 186.066,
+      "endTimeInSeconds": 186.654,
+      "startFrame": 5582,
+      "endFrame": 5599,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 186.654,
+      "endTimeInSeconds": 186.798,
+      "startFrame": 5600,
+      "endFrame": 5603,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "isandaan",
+      "startTimeInSeconds": 186.798,
+      "endTimeInSeconds": 187.373,
+      "startFrame": 5604,
+      "endFrame": 5620,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 187.373,
+      "endTimeInSeconds": 187.53,
+      "startFrame": 5621,
+      "endFrame": 5625,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "bilang",
+      "startTimeInSeconds": 187.53,
+      "endTimeInSeconds": 187.842,
+      "startFrame": 5626,
+      "endFrame": 5634,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "niya,",
+      "startTimeInSeconds": 187.842,
+      "endTimeInSeconds": 188.13,
+      "startFrame": 5635,
+      "endFrame": 5643,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "isa-isang",
+      "startTimeInSeconds": 188.596,
+      "endTimeInSeconds": 189.203,
+      "startFrame": 5658,
+      "endFrame": 5675,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "nagsilabasan",
+      "startTimeInSeconds": 189.203,
+      "endTimeInSeconds": 189.989,
+      "startFrame": 5676,
+      "endFrame": 5699,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 189.989,
+      "endTimeInSeconds": 190.154,
+      "startFrame": 5700,
+      "endFrame": 5704,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "mga",
+      "startTimeInSeconds": 190.154,
+      "endTimeInSeconds": 190.319,
+      "startFrame": 5705,
+      "endFrame": 5709,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "bata",
+      "startTimeInSeconds": 190.319,
+      "endTimeInSeconds": 190.623,
+      "startFrame": 5710,
+      "endFrame": 5718,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "mula",
+      "startTimeInSeconds": 190.623,
+      "endTimeInSeconds": 190.926,
+      "startFrame": 5719,
+      "endFrame": 5727,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 190.926,
+      "endTimeInSeconds": 191.078,
+      "startFrame": 5728,
+      "endFrame": 5731,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "likod",
+      "startTimeInSeconds": 191.078,
+      "endTimeInSeconds": 191.395,
+      "startFrame": 5732,
+      "endFrame": 5741,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 191.395,
+      "endTimeInSeconds": 191.526,
+      "startFrame": 5742,
+      "endFrame": 5745,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "puno.",
+      "startTimeInSeconds": 191.526,
+      "endTimeInSeconds": 191.83,
+      "startFrame": 5746,
+      "endFrame": 5754,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "May",
+      "startTimeInSeconds": 192.358,
+      "endTimeInSeconds": 192.523,
+      "startFrame": 5771,
+      "endFrame": 5775,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "nakasuot",
+      "startTimeInSeconds": 192.523,
+      "endTimeInSeconds": 193.133,
+      "startFrame": 5776,
+      "endFrame": 5793,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 193.133,
+      "endTimeInSeconds": 193.264,
+      "startFrame": 5794,
+      "endFrame": 5797,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "lumang",
+      "startTimeInSeconds": 193.264,
+      "endTimeInSeconds": 193.595,
+      "startFrame": 5798,
+      "endFrame": 5807,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "uniporme,",
+      "startTimeInSeconds": 193.595,
+      "endTimeInSeconds": 194.204,
+      "startFrame": 5808,
+      "endFrame": 5825,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "may",
+      "startTimeInSeconds": 194.66,
+      "endTimeInSeconds": 194.81,
+      "startFrame": 5840,
+      "endFrame": 5843,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "nakapaa,",
+      "startTimeInSeconds": 194.81,
+      "endTimeInSeconds": 195.352,
+      "startFrame": 5844,
+      "endFrame": 5860,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "may",
+      "startTimeInSeconds": 195.802,
+      "endTimeInSeconds": 195.964,
+      "startFrame": 5874,
+      "endFrame": 5878,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "isang",
+      "startTimeInSeconds": 195.964,
+      "endTimeInSeconds": 196.275,
+      "startFrame": 5879,
+      "endFrame": 5887,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "batang",
+      "startTimeInSeconds": 196.275,
+      "endTimeInSeconds": 196.599,
+      "startFrame": 5888,
+      "endFrame": 5897,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "hawak",
+      "startTimeInSeconds": 196.599,
+      "endTimeInSeconds": 196.911,
+      "startFrame": 5898,
+      "endFrame": 5906,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "pa",
+      "startTimeInSeconds": 196.911,
+      "endTimeInSeconds": 197.06,
+      "startFrame": 5907,
+      "endFrame": 5911,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 197.06,
+      "endTimeInSeconds": 197.222,
+      "startFrame": 5912,
+      "endFrame": 5916,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "kalawangin",
+      "startTimeInSeconds": 197.222,
+      "endTimeInSeconds": 197.844,
+      "startFrame": 5917,
+      "endFrame": 5934,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "niyang",
+      "startTimeInSeconds": 197.844,
+      "endTimeInSeconds": 198.168,
+      "startFrame": 5935,
+      "endFrame": 5944,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "laruang",
+      "startTimeInSeconds": 198.168,
+      "endTimeInSeconds": 198.629,
+      "startFrame": 5945,
+      "endFrame": 5958,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "kotse.",
+      "startTimeInSeconds": 198.629,
+      "endTimeInSeconds": 198.94,
+      "startFrame": 5959,
+      "endFrame": 5967,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "Lahat",
+      "startTimeInSeconds": 199.427,
+      "endTimeInSeconds": 199.764,
+      "startFrame": 5983,
+      "endFrame": 5992,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "sila,",
+      "startTimeInSeconds": 199.764,
+      "endTimeInSeconds": 200.087,
+      "startFrame": 5993,
+      "endFrame": 6002,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "tumatakbo",
+      "startTimeInSeconds": 200.447,
+      "endTimeInSeconds": 201.075,
+      "startFrame": 6013,
+      "endFrame": 6031,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "palabas",
+      "startTimeInSeconds": 201.075,
+      "endTimeInSeconds": 201.55,
+      "startFrame": 6032,
+      "endFrame": 6045,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 201.55,
+      "endTimeInSeconds": 201.682,
+      "startFrame": 6046,
+      "endFrame": 6049,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "bakuran.",
+      "startTimeInSeconds": 201.682,
+      "endTimeInSeconds": 202.157,
+      "startFrame": 6050,
+      "endFrame": 6064,
+      "speaker": "kuya",
+      "sceneId": "s24_kids_running"
+    },
+    {
+      "word": "Hanggang",
+      "startTimeInSeconds": 202.65,
+      "endTimeInSeconds": 203.01,
+      "startFrame": 6080,
+      "endFrame": 6089,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 203.01,
+      "endTimeInSeconds": 203.163,
+      "startFrame": 6090,
+      "endFrame": 6094,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "may",
+      "startTimeInSeconds": 203.163,
+      "endTimeInSeconds": 203.329,
+      "startFrame": 6095,
+      "endFrame": 6099,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "isang",
+      "startTimeInSeconds": 203.329,
+      "endTimeInSeconds": 203.649,
+      "startFrame": 6100,
+      "endFrame": 6108,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "maliit",
+      "startTimeInSeconds": 203.649,
+      "endTimeInSeconds": 204.109,
+      "startFrame": 6109,
+      "endFrame": 6122,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 204.109,
+      "endTimeInSeconds": 204.263,
+      "startFrame": 6123,
+      "endFrame": 6127,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "batang",
+      "startTimeInSeconds": 204.263,
+      "endTimeInSeconds": 204.596,
+      "startFrame": 6128,
+      "endFrame": 6137,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "babae",
+      "startTimeInSeconds": 204.596,
+      "endTimeInSeconds": 205.043,
+      "startFrame": 6138,
+      "endFrame": 6150,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 205.043,
+      "endTimeInSeconds": 205.196,
+      "startFrame": 6151,
+      "endFrame": 6155,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "lumapit",
+      "startTimeInSeconds": 205.196,
+      "endTimeInSeconds": 205.669,
+      "startFrame": 6156,
+      "endFrame": 6169,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 205.669,
+      "endTimeInSeconds": 205.822,
+      "startFrame": 6170,
+      "endFrame": 6174,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "akin.",
+      "startTimeInSeconds": 205.822,
+      "endTimeInSeconds": 206.129,
+      "startFrame": 6175,
+      "endFrame": 6183,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "Pula",
+      "startTimeInSeconds": 206.556,
+      "endTimeInSeconds": 206.837,
+      "startFrame": 6197,
+      "endFrame": 6204,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 206.837,
+      "endTimeInSeconds": 206.99,
+      "startFrame": 6205,
+      "endFrame": 6209,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "damit",
+      "startTimeInSeconds": 206.99,
+      "endTimeInSeconds": 207.283,
+      "startFrame": 6210,
+      "endFrame": 6217,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "niya,",
+      "startTimeInSeconds": 207.283,
+      "endTimeInSeconds": 207.564,
+      "startFrame": 6218,
+      "endFrame": 6226,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "at",
+      "startTimeInSeconds": 207.918,
+      "endTimeInSeconds": 208.064,
+      "startFrame": 6238,
+      "endFrame": 6241,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "isang",
+      "startTimeInSeconds": 208.064,
+      "endTimeInSeconds": 208.368,
+      "startFrame": 6242,
+      "endFrame": 6250,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "sapatos",
+      "startTimeInSeconds": 208.368,
+      "endTimeInSeconds": 208.818,
+      "startFrame": 6251,
+      "endFrame": 6264,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "lang",
+      "startTimeInSeconds": 208.818,
+      "endTimeInSeconds": 208.989,
+      "startFrame": 6265,
+      "endFrame": 6269,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 208.989,
+      "endTimeInSeconds": 209.147,
+      "startFrame": 6270,
+      "endFrame": 6273,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "suot",
+      "startTimeInSeconds": 209.147,
+      "endTimeInSeconds": 209.438,
+      "startFrame": 6274,
+      "endFrame": 6282,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "niya.",
+      "startTimeInSeconds": 209.438,
+      "endTimeInSeconds": 209.73,
+      "startFrame": 6283,
+      "endFrame": 6291,
+      "speaker": "kuya",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "Kuya,",
+      "startTimeInSeconds": 210.319,
+      "endTimeInSeconds": 210.715,
+      "startFrame": 6310,
+      "endFrame": 6320,
+      "speaker": "elena",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "nakita",
+      "startTimeInSeconds": 211.256,
+      "endTimeInSeconds": 211.706,
+      "startFrame": 6338,
+      "endFrame": 6350,
+      "speaker": "elena",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "mo",
+      "startTimeInSeconds": 211.706,
+      "endTimeInSeconds": 211.856,
+      "startFrame": 6351,
+      "endFrame": 6355,
+      "speaker": "elena",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "po",
+      "startTimeInSeconds": 211.856,
+      "endTimeInSeconds": 212.006,
+      "startFrame": 6356,
+      "endFrame": 6359,
+      "speaker": "elena",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "ba",
+      "startTimeInSeconds": 212.006,
+      "endTimeInSeconds": 212.156,
+      "startFrame": 6360,
+      "endFrame": 6364,
+      "speaker": "elena",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "yung",
+      "startTimeInSeconds": 212.156,
+      "endTimeInSeconds": 212.331,
+      "startFrame": 6365,
+      "endFrame": 6369,
+      "speaker": "elena",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "isa",
+      "startTimeInSeconds": 212.331,
+      "endTimeInSeconds": 212.618,
+      "startFrame": 6370,
+      "endFrame": 6378,
+      "speaker": "elena",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "kong",
+      "startTimeInSeconds": 212.618,
+      "endTimeInSeconds": 212.794,
+      "startFrame": 6379,
+      "endFrame": 6383,
+      "speaker": "elena",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "sapatos?",
+      "startTimeInSeconds": 212.794,
+      "endTimeInSeconds": 213.257,
+      "startFrame": 6384,
+      "endFrame": 6397,
+      "speaker": "elena",
+      "sceneId": "s25_elena_enters"
+    },
+    {
+      "word": "Naalala",
+      "startTimeInSeconds": 213.861,
+      "endTimeInSeconds": 214.446,
+      "startFrame": 6416,
+      "endFrame": 6432,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 214.446,
+      "endTimeInSeconds": 214.595,
+      "startFrame": 6433,
+      "endFrame": 6437,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "agad",
+      "startTimeInSeconds": 214.595,
+      "endTimeInSeconds": 214.894,
+      "startFrame": 6438,
+      "endFrame": 6446,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 214.894,
+      "endTimeInSeconds": 215.056,
+      "startFrame": 6447,
+      "endFrame": 6451,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "sapatos",
+      "startTimeInSeconds": 215.056,
+      "endTimeInSeconds": 215.517,
+      "startFrame": 6452,
+      "endFrame": 6465,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 215.517,
+      "endTimeInSeconds": 215.666,
+      "startFrame": 6466,
+      "endFrame": 6469,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "dalawampu't",
+      "startTimeInSeconds": 215.666,
+      "endTimeInSeconds": 216.289,
+      "startFrame": 6470,
+      "endFrame": 6488,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "dalawang",
+      "startTimeInSeconds": 216.289,
+      "endTimeInSeconds": 216.763,
+      "startFrame": 6489,
+      "endFrame": 6502,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "taon",
+      "startTimeInSeconds": 216.763,
+      "endTimeInSeconds": 217.062,
+      "startFrame": 6503,
+      "endFrame": 6511,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "nang",
+      "startTimeInSeconds": 217.062,
+      "endTimeInSeconds": 217.237,
+      "startFrame": 6512,
+      "endFrame": 6516,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "iniingatan",
+      "startTimeInSeconds": 217.237,
+      "endTimeInSeconds": 217.984,
+      "startFrame": 6517,
+      "endFrame": 6539,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "ni",
+      "startTimeInSeconds": 217.984,
+      "endTimeInSeconds": 218.133,
+      "startFrame": 6540,
+      "endFrame": 6543,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "Nanay.",
+      "startTimeInSeconds": 218.133,
+      "endTimeInSeconds": 218.445,
+      "startFrame": 6544,
+      "endFrame": 6552,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "Kinuha",
+      "startTimeInSeconds": 218.876,
+      "endTimeInSeconds": 219.283,
+      "startFrame": 6566,
+      "endFrame": 6578,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 219.283,
+      "endTimeInSeconds": 219.419,
+      "startFrame": 6579,
+      "endFrame": 6582,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "yun",
+      "startTimeInSeconds": 219.419,
+      "endTimeInSeconds": 219.567,
+      "startFrame": 6583,
+      "endFrame": 6586,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 219.567,
+      "endTimeInSeconds": 219.703,
+      "startFrame": 6587,
+      "endFrame": 6590,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "aparador.",
+      "startTimeInSeconds": 219.703,
+      "endTimeInSeconds": 220.246,
+      "startFrame": 6591,
+      "endFrame": 6606,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "Eksaktong",
+      "startTimeInSeconds": 220.705,
+      "endTimeInSeconds": 221.379,
+      "startFrame": 6621,
+      "endFrame": 6640,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "kasya",
+      "startTimeInSeconds": 221.379,
+      "endTimeInSeconds": 221.811,
+      "startFrame": 6641,
+      "endFrame": 6653,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 221.811,
+      "endTimeInSeconds": 222.018,
+      "startFrame": 6654,
+      "endFrame": 6660,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "kanya.",
+      "startTimeInSeconds": 222.018,
+      "endTimeInSeconds": 222.45,
+      "startFrame": 6661,
+      "endFrame": 6673,
+      "speaker": "kuya",
+      "sceneId": "s26_cabinet_shoe"
+    },
+    {
+      "word": "Kinabukasan,",
+      "startTimeInSeconds": 223.039,
+      "endTimeInSeconds": 223.928,
+      "startFrame": 6691,
+      "endFrame": 6717,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "dumating",
+      "startTimeInSeconds": 224.224,
+      "endTimeInSeconds": 224.674,
+      "startFrame": 6727,
+      "endFrame": 6739,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 224.674,
+      "endTimeInSeconds": 224.828,
+      "startFrame": 6740,
+      "endFrame": 6744,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "kapatid",
+      "startTimeInSeconds": 224.828,
+      "endTimeInSeconds": 225.266,
+      "startFrame": 6745,
+      "endFrame": 6757,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "ni",
+      "startTimeInSeconds": 225.266,
+      "endTimeInSeconds": 225.408,
+      "startFrame": 6758,
+      "endFrame": 6761,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "Lola",
+      "startTimeInSeconds": 225.408,
+      "endTimeInSeconds": 225.692,
+      "startFrame": 6762,
+      "endFrame": 6770,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "para",
+      "startTimeInSeconds": 225.692,
+      "endTimeInSeconds": 225.976,
+      "startFrame": 6771,
+      "endFrame": 6778,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "makiramay.",
+      "startTimeInSeconds": 225.976,
+      "endTimeInSeconds": 226.556,
+      "startFrame": 6779,
+      "endFrame": 6796,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "Nang",
+      "startTimeInSeconds": 227.061,
+      "endTimeInSeconds": 227.221,
+      "startFrame": 6812,
+      "endFrame": 6816,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "makita",
+      "startTimeInSeconds": 227.221,
+      "endTimeInSeconds": 227.63,
+      "startFrame": 6817,
+      "endFrame": 6828,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "niya",
+      "startTimeInSeconds": 227.63,
+      "endTimeInSeconds": 227.902,
+      "startFrame": 6829,
+      "endFrame": 6836,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 227.902,
+      "endTimeInSeconds": 228.05,
+      "startFrame": 6837,
+      "endFrame": 6841,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "batang",
+      "startTimeInSeconds": 228.05,
+      "endTimeInSeconds": 228.346,
+      "startFrame": 6842,
+      "endFrame": 6849,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "babae,",
+      "startTimeInSeconds": 228.346,
+      "endTimeInSeconds": 228.743,
+      "startFrame": 6850,
+      "endFrame": 6861,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "napabitaw",
+      "startTimeInSeconds": 229.137,
+      "endTimeInSeconds": 229.729,
+      "startFrame": 6874,
+      "endFrame": 6891,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "siya",
+      "startTimeInSeconds": 229.729,
+      "endTimeInSeconds": 230.019,
+      "startFrame": 6892,
+      "endFrame": 6900,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 230.019,
+      "endTimeInSeconds": 230.164,
+      "startFrame": 6901,
+      "endFrame": 6904,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "hawak",
+      "startTimeInSeconds": 230.164,
+      "endTimeInSeconds": 230.467,
+      "startFrame": 6905,
+      "endFrame": 6913,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "niyang",
+      "startTimeInSeconds": 230.467,
+      "endTimeInSeconds": 230.782,
+      "startFrame": 6914,
+      "endFrame": 6922,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "bag.",
+      "startTimeInSeconds": 230.782,
+      "endTimeInSeconds": 230.939,
+      "startFrame": 6923,
+      "endFrame": 6927,
+      "speaker": "kuya",
+      "sceneId": "s27_aunt_drops_bag"
+    },
+    {
+      "word": "Nanginginig",
+      "startTimeInSeconds": 231.367,
+      "endTimeInSeconds": 232.094,
+      "startFrame": 6941,
+      "endFrame": 6962,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "niyang",
+      "startTimeInSeconds": 232.094,
+      "endTimeInSeconds": 232.465,
+      "startFrame": 6963,
+      "endFrame": 6973,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "binuksan",
+      "startTimeInSeconds": 232.465,
+      "endTimeInSeconds": 233.006,
+      "startFrame": 6974,
+      "endFrame": 6989,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 233.006,
+      "endTimeInSeconds": 233.192,
+      "startFrame": 6990,
+      "endFrame": 6995,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "lumang",
+      "startTimeInSeconds": 233.192,
+      "endTimeInSeconds": 233.563,
+      "startFrame": 6996,
+      "endFrame": 7006,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "album",
+      "startTimeInSeconds": 233.563,
+      "endTimeInSeconds": 233.919,
+      "startFrame": 7007,
+      "endFrame": 7017,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 233.919,
+      "endTimeInSeconds": 234.066,
+      "startFrame": 7018,
+      "endFrame": 7021,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "pamilya.",
+      "startTimeInSeconds": 234.066,
+      "endTimeInSeconds": 234.593,
+      "startFrame": 7022,
+      "endFrame": 7037,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "At",
+      "startTimeInSeconds": 235.112,
+      "endTimeInSeconds": 235.263,
+      "startFrame": 7053,
+      "endFrame": 7057,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "doon",
+      "startTimeInSeconds": 235.263,
+      "endTimeInSeconds": 235.566,
+      "startFrame": 7058,
+      "endFrame": 7066,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 235.566,
+      "endTimeInSeconds": 235.718,
+      "startFrame": 7067,
+      "endFrame": 7071,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "nakita",
+      "startTimeInSeconds": 235.718,
+      "endTimeInSeconds": 236.172,
+      "startFrame": 7072,
+      "endFrame": 7084,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 236.172,
+      "endTimeInSeconds": 236.337,
+      "startFrame": 7085,
+      "endFrame": 7089,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "isang",
+      "startTimeInSeconds": 236.337,
+      "endTimeInSeconds": 236.653,
+      "startFrame": 7090,
+      "endFrame": 7099,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "litrato",
+      "startTimeInSeconds": 236.653,
+      "endTimeInSeconds": 237.12,
+      "startFrame": 7100,
+      "endFrame": 7113,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "ni",
+      "startTimeInSeconds": 237.12,
+      "endTimeInSeconds": 237.272,
+      "startFrame": 7114,
+      "endFrame": 7117,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "Nanay",
+      "startTimeInSeconds": 237.272,
+      "endTimeInSeconds": 237.588,
+      "startFrame": 7118,
+      "endFrame": 7127,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "noong",
+      "startTimeInSeconds": 237.588,
+      "endTimeInSeconds": 237.904,
+      "startFrame": 7128,
+      "endFrame": 7136,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "bata",
+      "startTimeInSeconds": 237.904,
+      "endTimeInSeconds": 238.207,
+      "startFrame": 7137,
+      "endFrame": 7145,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "pa",
+      "startTimeInSeconds": 238.207,
+      "endTimeInSeconds": 238.358,
+      "startFrame": 7146,
+      "endFrame": 7150,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "siya.",
+      "startTimeInSeconds": 238.358,
+      "endTimeInSeconds": 238.661,
+      "startFrame": 7151,
+      "endFrame": 7159,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "May",
+      "startTimeInSeconds": 239.119,
+      "endTimeInSeconds": 239.27,
+      "startFrame": 7174,
+      "endFrame": 7177,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "katabi",
+      "startTimeInSeconds": 239.27,
+      "endTimeInSeconds": 239.686,
+      "startFrame": 7178,
+      "endFrame": 7190,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "siyang",
+      "startTimeInSeconds": 239.686,
+      "endTimeInSeconds": 239.988,
+      "startFrame": 7191,
+      "endFrame": 7199,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "batang",
+      "startTimeInSeconds": 239.988,
+      "endTimeInSeconds": 240.29,
+      "startFrame": 7200,
+      "endFrame": 7208,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "nakapulang",
+      "startTimeInSeconds": 240.29,
+      "endTimeInSeconds": 240.869,
+      "startFrame": 7209,
+      "endFrame": 7225,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "damit,",
+      "startTimeInSeconds": 240.869,
+      "endTimeInSeconds": 241.159,
+      "startFrame": 7226,
+      "endFrame": 7234,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 241.617,
+      "endTimeInSeconds": 241.792,
+      "startFrame": 7249,
+      "endFrame": 7253,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "parehong",
+      "startTimeInSeconds": 241.792,
+      "endTimeInSeconds": 242.303,
+      "startFrame": 7254,
+      "endFrame": 7268,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "batang",
+      "startTimeInSeconds": 242.303,
+      "endTimeInSeconds": 242.654,
+      "startFrame": 7269,
+      "endFrame": 7279,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "nakatayo",
+      "startTimeInSeconds": 242.654,
+      "endTimeInSeconds": 243.298,
+      "startFrame": 7280,
+      "endFrame": 7298,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 243.298,
+      "endTimeInSeconds": 243.459,
+      "startFrame": 7299,
+      "endFrame": 7303,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "harapan",
+      "startTimeInSeconds": 243.459,
+      "endTimeInSeconds": 243.957,
+      "startFrame": 7304,
+      "endFrame": 7318,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "namin.",
+      "startTimeInSeconds": 243.957,
+      "endTimeInSeconds": 244.293,
+      "startFrame": 7319,
+      "endFrame": 7328,
+      "speaker": "kuya",
+      "sceneId": "s28_photo_album"
+    },
+    {
+      "word": "Diyos",
+      "startTimeInSeconds": 244.898,
+      "endTimeInSeconds": 245.322,
+      "startFrame": 7347,
+      "endFrame": 7359,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "ko,",
+      "startTimeInSeconds": 245.322,
+      "endTimeInSeconds": 245.525,
+      "startFrame": 7360,
+      "endFrame": 7365,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "si",
+      "startTimeInSeconds": 246.109,
+      "endTimeInSeconds": 246.324,
+      "startFrame": 7383,
+      "endFrame": 7389,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "Elena,",
+      "startTimeInSeconds": 246.324,
+      "endTimeInSeconds": 246.951,
+      "startFrame": 7390,
+      "endFrame": 7408,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 247.513,
+      "endTimeInSeconds": 247.681,
+      "startFrame": 7425,
+      "endFrame": 7429,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "nakababatang",
+      "startTimeInSeconds": 247.681,
+      "endTimeInSeconds": 248.482,
+      "startFrame": 7430,
+      "endFrame": 7453,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "kapatid",
+      "startTimeInSeconds": 248.482,
+      "endTimeInSeconds": 248.96,
+      "startFrame": 7454,
+      "endFrame": 7468,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 248.96,
+      "endTimeInSeconds": 249.093,
+      "startFrame": 7469,
+      "endFrame": 7472,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "nanay",
+      "startTimeInSeconds": 249.093,
+      "endTimeInSeconds": 249.416,
+      "startFrame": 7473,
+      "endFrame": 7481,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "mo.",
+      "startTimeInSeconds": 249.416,
+      "endTimeInSeconds": 249.571,
+      "startFrame": 7482,
+      "endFrame": 7486,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "Anim",
+      "startTimeInSeconds": 250.124,
+      "endTimeInSeconds": 250.425,
+      "startFrame": 7504,
+      "endFrame": 7512,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 250.425,
+      "endTimeInSeconds": 250.576,
+      "startFrame": 7513,
+      "endFrame": 7516,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "taong",
+      "startTimeInSeconds": 250.576,
+      "endTimeInSeconds": 250.89,
+      "startFrame": 7517,
+      "endFrame": 7526,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "gulang",
+      "startTimeInSeconds": 250.89,
+      "endTimeInSeconds": 251.217,
+      "startFrame": 7527,
+      "endFrame": 7536,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "siya",
+      "startTimeInSeconds": 251.217,
+      "endTimeInSeconds": 251.519,
+      "startFrame": 7537,
+      "endFrame": 7545,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "nang",
+      "startTimeInSeconds": 251.519,
+      "endTimeInSeconds": 251.695,
+      "startFrame": 7546,
+      "endFrame": 7550,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "mawala",
+      "startTimeInSeconds": 251.695,
+      "endTimeInSeconds": 252.147,
+      "startFrame": 7551,
+      "endFrame": 7563,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 252.147,
+      "endTimeInSeconds": 252.298,
+      "startFrame": 7564,
+      "endFrame": 7568,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "likod",
+      "startTimeInSeconds": 252.298,
+      "endTimeInSeconds": 252.612,
+      "startFrame": 7569,
+      "endFrame": 7577,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 252.612,
+      "endTimeInSeconds": 252.742,
+      "startFrame": 7578,
+      "endFrame": 7581,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "punong",
+      "startTimeInSeconds": 252.742,
+      "endTimeInSeconds": 253.069,
+      "startFrame": 7582,
+      "endFrame": 7591,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "yan,",
+      "startTimeInSeconds": 253.069,
+      "endTimeInSeconds": 253.233,
+      "startFrame": 7592,
+      "endFrame": 7596,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "mahigit",
+      "startTimeInSeconds": 253.701,
+      "endTimeInSeconds": 254.22,
+      "startFrame": 7611,
+      "endFrame": 7626,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "limampung",
+      "startTimeInSeconds": 254.22,
+      "endTimeInSeconds": 254.768,
+      "startFrame": 7627,
+      "endFrame": 7642,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "taon",
+      "startTimeInSeconds": 254.768,
+      "endTimeInSeconds": 255.104,
+      "startFrame": 7643,
+      "endFrame": 7652,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 255.104,
+      "endTimeInSeconds": 255.272,
+      "startFrame": 7653,
+      "endFrame": 7657,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 255.272,
+      "endTimeInSeconds": 255.455,
+      "startFrame": 7658,
+      "endFrame": 7663,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "nakalipas.",
+      "startTimeInSeconds": 255.455,
+      "endTimeInSeconds": 256.142,
+      "startFrame": 7664,
+      "endFrame": 7683,
+      "speaker": "lolaSister",
+      "sceneId": "s29_elena_reveal"
+    },
+    {
+      "word": "Doon",
+      "startTimeInSeconds": 256.674,
+      "endTimeInSeconds": 256.988,
+      "startFrame": 7700,
+      "endFrame": 7709,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 256.988,
+      "endTimeInSeconds": 257.145,
+      "startFrame": 7710,
+      "endFrame": 7713,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "naintindihan",
+      "startTimeInSeconds": 257.145,
+      "endTimeInSeconds": 257.958,
+      "startFrame": 7714,
+      "endFrame": 7738,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 257.958,
+      "endTimeInSeconds": 258.128,
+      "startFrame": 7739,
+      "endFrame": 7743,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "sinabi",
+      "startTimeInSeconds": 258.128,
+      "endTimeInSeconds": 258.599,
+      "startFrame": 7744,
+      "endFrame": 7757,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "ni",
+      "startTimeInSeconds": 258.599,
+      "endTimeInSeconds": 258.756,
+      "startFrame": 7758,
+      "endFrame": 7762,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "Nanay.",
+      "startTimeInSeconds": 258.756,
+      "endTimeInSeconds": 259.084,
+      "startFrame": 7763,
+      "endFrame": 7772,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "Hindi",
+      "startTimeInSeconds": 259.55,
+      "endTimeInSeconds": 259.826,
+      "startFrame": 7786,
+      "endFrame": 7794,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "lang",
+      "startTimeInSeconds": 259.826,
+      "endTimeInSeconds": 259.981,
+      "startFrame": 7795,
+      "endFrame": 7798,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "pala",
+      "startTimeInSeconds": 259.981,
+      "endTimeInSeconds": 260.246,
+      "startFrame": 7799,
+      "endFrame": 7806,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "anak",
+      "startTimeInSeconds": 260.246,
+      "endTimeInSeconds": 260.51,
+      "startFrame": 7807,
+      "endFrame": 7814,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "niya",
+      "startTimeInSeconds": 260.51,
+      "endTimeInSeconds": 260.775,
+      "startFrame": 7815,
+      "endFrame": 7822,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 260.775,
+      "endTimeInSeconds": 260.919,
+      "startFrame": 7823,
+      "endFrame": 7827,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "hinihintay",
+      "startTimeInSeconds": 260.919,
+      "endTimeInSeconds": 261.471,
+      "startFrame": 7828,
+      "endFrame": 7843,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "niyang",
+      "startTimeInSeconds": 261.471,
+      "endTimeInSeconds": 261.758,
+      "startFrame": 7844,
+      "endFrame": 7852,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "makauwi,",
+      "startTimeInSeconds": 261.758,
+      "endTimeInSeconds": 262.276,
+      "startFrame": 7853,
+      "endFrame": 7867,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "pati",
+      "startTimeInSeconds": 262.74,
+      "endTimeInSeconds": 263.021,
+      "startFrame": 7882,
+      "endFrame": 7890,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "pala",
+      "startTimeInSeconds": 263.021,
+      "endTimeInSeconds": 263.301,
+      "startFrame": 7891,
+      "endFrame": 7898,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 263.301,
+      "endTimeInSeconds": 263.454,
+      "startFrame": 7899,
+      "endFrame": 7903,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "kapatid",
+      "startTimeInSeconds": 263.454,
+      "endTimeInSeconds": 263.887,
+      "startFrame": 7904,
+      "endFrame": 7916,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "niyang",
+      "startTimeInSeconds": 263.887,
+      "endTimeInSeconds": 264.192,
+      "startFrame": 7917,
+      "endFrame": 7925,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "hindi",
+      "startTimeInSeconds": 264.192,
+      "endTimeInSeconds": 264.484,
+      "startFrame": 7926,
+      "endFrame": 7934,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 264.484,
+      "endTimeInSeconds": 264.625,
+      "startFrame": 7935,
+      "endFrame": 7938,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "niya",
+      "startTimeInSeconds": 264.625,
+      "endTimeInSeconds": 264.905,
+      "startFrame": 7939,
+      "endFrame": 7946,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "muling",
+      "startTimeInSeconds": 264.905,
+      "endTimeInSeconds": 265.21,
+      "startFrame": 7947,
+      "endFrame": 7955,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "nakita",
+      "startTimeInSeconds": 265.21,
+      "endTimeInSeconds": 265.631,
+      "startFrame": 7956,
+      "endFrame": 7968,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "mula",
+      "startTimeInSeconds": 265.631,
+      "endTimeInSeconds": 265.912,
+      "startFrame": 7969,
+      "endFrame": 7976,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "pagkabata.",
+      "startTimeInSeconds": 265.912,
+      "endTimeInSeconds": 266.485,
+      "startFrame": 7977,
+      "endFrame": 7994,
+      "speaker": "kuya",
+      "sceneId": "s30_realization"
+    },
+    {
+      "word": "Ngayon,",
+      "startTimeInSeconds": 267.261,
+      "endTimeInSeconds": 267.775,
+      "startFrame": 8018,
+      "endFrame": 8032,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "walong",
+      "startTimeInSeconds": 268.056,
+      "endTimeInSeconds": 268.4,
+      "startFrame": 8042,
+      "endFrame": 8051,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "taong",
+      "startTimeInSeconds": 268.4,
+      "endTimeInSeconds": 268.731,
+      "startFrame": 8052,
+      "endFrame": 8061,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "gulang",
+      "startTimeInSeconds": 268.731,
+      "endTimeInSeconds": 269.075,
+      "startFrame": 8062,
+      "endFrame": 8071,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 269.075,
+      "endTimeInSeconds": 269.234,
+      "startFrame": 8072,
+      "endFrame": 8076,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "si",
+      "startTimeInSeconds": 269.234,
+      "endTimeInSeconds": 269.392,
+      "startFrame": 8077,
+      "endFrame": 8081,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "Nico.",
+      "startTimeInSeconds": 269.392,
+      "endTimeInSeconds": 269.709,
+      "startFrame": 8082,
+      "endFrame": 8090,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "Nag-aaral",
+      "startTimeInSeconds": 270.166,
+      "endTimeInSeconds": 270.69,
+      "startFrame": 8105,
+      "endFrame": 8120,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 270.69,
+      "endTimeInSeconds": 270.822,
+      "startFrame": 8121,
+      "endFrame": 8124,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "ulit",
+      "startTimeInSeconds": 270.822,
+      "endTimeInSeconds": 271.084,
+      "startFrame": 8125,
+      "endFrame": 8132,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "siya.",
+      "startTimeInSeconds": 271.084,
+      "endTimeInSeconds": 271.346,
+      "startFrame": 8133,
+      "endFrame": 8139,
+      "speaker": "kuya",
+      "sceneId": "s31_nico_studying"
+    },
+    {
+      "word": "Pero",
+      "startTimeInSeconds": 271.814,
+      "endTimeInSeconds": 272.106,
+      "startFrame": 8154,
+      "endFrame": 8162,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "hanggang",
+      "startTimeInSeconds": 272.106,
+      "endTimeInSeconds": 272.449,
+      "startFrame": 8163,
+      "endFrame": 8172,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "ngayon,",
+      "startTimeInSeconds": 272.449,
+      "endTimeInSeconds": 272.767,
+      "startFrame": 8173,
+      "endFrame": 8182,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "tuwing",
+      "startTimeInSeconds": 273.053,
+      "endTimeInSeconds": 273.375,
+      "startFrame": 8192,
+      "endFrame": 8200,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "sasapit",
+      "startTimeInSeconds": 273.375,
+      "endTimeInSeconds": 273.833,
+      "startFrame": 8201,
+      "endFrame": 8214,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 273.833,
+      "endTimeInSeconds": 273.994,
+      "startFrame": 8215,
+      "endFrame": 8219,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "alas",
+      "startTimeInSeconds": 273.994,
+      "endTimeInSeconds": 274.291,
+      "startFrame": 8220,
+      "endFrame": 8228,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "sais",
+      "startTimeInSeconds": 274.291,
+      "endTimeInSeconds": 274.587,
+      "startFrame": 8229,
+      "endFrame": 8237,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 274.587,
+      "endTimeInSeconds": 274.715,
+      "startFrame": 8238,
+      "endFrame": 8240,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "gabi,",
+      "startTimeInSeconds": 274.715,
+      "endTimeInSeconds": 275.012,
+      "startFrame": 8241,
+      "endFrame": 8249,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "isinasara",
+      "startTimeInSeconds": 275.391,
+      "endTimeInSeconds": 276.211,
+      "startFrame": 8262,
+      "endFrame": 8285,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 276.211,
+      "endTimeInSeconds": 276.378,
+      "startFrame": 8286,
+      "endFrame": 8290,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 276.378,
+      "endTimeInSeconds": 276.56,
+      "startFrame": 8291,
+      "endFrame": 8296,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "lahat",
+      "startTimeInSeconds": 276.56,
+      "endTimeInSeconds": 276.908,
+      "startFrame": 8297,
+      "endFrame": 8306,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 276.908,
+      "endTimeInSeconds": 277.052,
+      "startFrame": 8307,
+      "endFrame": 8311,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "bintana",
+      "startTimeInSeconds": 277.052,
+      "endTimeInSeconds": 277.567,
+      "startFrame": 8312,
+      "endFrame": 8326,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 277.567,
+      "endTimeInSeconds": 277.734,
+      "startFrame": 8327,
+      "endFrame": 8331,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "likod",
+      "startTimeInSeconds": 277.734,
+      "endTimeInSeconds": 278.083,
+      "startFrame": 8332,
+      "endFrame": 8341,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 278.083,
+      "endTimeInSeconds": 278.227,
+      "startFrame": 8342,
+      "endFrame": 8346,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "bahay.",
+      "startTimeInSeconds": 278.227,
+      "endTimeInSeconds": 278.575,
+      "startFrame": 8347,
+      "endFrame": 8356,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "Dahil",
+      "startTimeInSeconds": 279.05,
+      "endTimeInSeconds": 279.485,
+      "startFrame": 8372,
+      "endFrame": 8384,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "minsan,",
+      "startTimeInSeconds": 279.485,
+      "endTimeInSeconds": 279.937,
+      "startFrame": 8385,
+      "endFrame": 8397,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "naririnig",
+      "startTimeInSeconds": 280.306,
+      "endTimeInSeconds": 280.942,
+      "startFrame": 8409,
+      "endFrame": 8427,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 280.942,
+      "endTimeInSeconds": 281.097,
+      "startFrame": 8428,
+      "endFrame": 8432,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "pa",
+      "startTimeInSeconds": 281.097,
+      "endTimeInSeconds": 281.253,
+      "startFrame": 8433,
+      "endFrame": 8437,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "rin",
+      "startTimeInSeconds": 281.253,
+      "endTimeInSeconds": 281.422,
+      "startFrame": 8438,
+      "endFrame": 8442,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 281.422,
+      "endTimeInSeconds": 281.591,
+      "startFrame": 8443,
+      "endFrame": 8447,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "boses",
+      "startTimeInSeconds": 281.591,
+      "endTimeInSeconds": 281.916,
+      "startFrame": 8448,
+      "endFrame": 8456,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "ni",
+      "startTimeInSeconds": 281.916,
+      "endTimeInSeconds": 282.071,
+      "startFrame": 8457,
+      "endFrame": 8461,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "Nanay.",
+      "startTimeInSeconds": 282.071,
+      "endTimeInSeconds": 282.396,
+      "startFrame": 8462,
+      "endFrame": 8471,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "Nagbibilang.",
+      "startTimeInSeconds": 282.878,
+      "endTimeInSeconds": 283.622,
+      "startFrame": 8486,
+      "endFrame": 8508,
+      "speaker": "kuya",
+      "sceneId": "s32_six_pm_windows"
+    },
+    {
+      "word": "Pero",
+      "startTimeInSeconds": 284.365,
+      "endTimeInSeconds": 284.65,
+      "startFrame": 8531,
+      "endFrame": 8539,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "kagabi,",
+      "startTimeInSeconds": 284.65,
+      "endTimeInSeconds": 285.078,
+      "startFrame": 8540,
+      "endFrame": 8551,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 285.642,
+      "endTimeInSeconds": 285.818,
+      "startFrame": 8569,
+      "endFrame": 8574,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "unang",
+      "startTimeInSeconds": 285.818,
+      "endTimeInSeconds": 286.185,
+      "startFrame": 8575,
+      "endFrame": 8585,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "pagkakataon,",
+      "startTimeInSeconds": 286.185,
+      "endTimeInSeconds": 287.08,
+      "startFrame": 8586,
+      "endFrame": 8611,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "umabot",
+      "startTimeInSeconds": 287.447,
+      "endTimeInSeconds": 287.923,
+      "startFrame": 8623,
+      "endFrame": 8637,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "siya",
+      "startTimeInSeconds": 287.923,
+      "endTimeInSeconds": 288.24,
+      "startFrame": 8638,
+      "endFrame": 8646,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 288.24,
+      "endTimeInSeconds": 288.399,
+      "startFrame": 8647,
+      "endFrame": 8651,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "isandaan.",
+      "startTimeInSeconds": 288.399,
+      "endTimeInSeconds": 289.033,
+      "startFrame": 8652,
+      "endFrame": 8670,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "At",
+      "startTimeInSeconds": 289.546,
+      "endTimeInSeconds": 289.7,
+      "startFrame": 8686,
+      "endFrame": 8690,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "pagkatapos",
+      "startTimeInSeconds": 289.7,
+      "endTimeInSeconds": 290.341,
+      "startFrame": 8691,
+      "endFrame": 8709,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 290.341,
+      "endTimeInSeconds": 290.473,
+      "startFrame": 8710,
+      "endFrame": 8713,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "ilang",
+      "startTimeInSeconds": 290.473,
+      "endTimeInSeconds": 290.794,
+      "startFrame": 8714,
+      "endFrame": 8723,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "segundong",
+      "startTimeInSeconds": 290.794,
+      "endTimeInSeconds": 291.295,
+      "startFrame": 8724,
+      "endFrame": 8738,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "katahimikan,",
+      "startTimeInSeconds": 291.295,
+      "endTimeInSeconds": 292.076,
+      "startFrame": 8739,
+      "endFrame": 8761,
+      "speaker": "kuya",
+      "sceneId": "s33_last_night_100"
+    },
+    {
+      "word": "may",
+      "startTimeInSeconds": 292.541,
+      "endTimeInSeconds": 292.709,
+      "startFrame": 8776,
+      "endFrame": 8780,
+      "speaker": "kuya",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "narinig",
+      "startTimeInSeconds": 292.709,
+      "endTimeInSeconds": 293.187,
+      "startFrame": 8781,
+      "endFrame": 8795,
+      "speaker": "kuya",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "akong",
+      "startTimeInSeconds": 293.187,
+      "endTimeInSeconds": 293.51,
+      "startFrame": 8796,
+      "endFrame": 8804,
+      "speaker": "kuya",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "matandang",
+      "startTimeInSeconds": 293.51,
+      "endTimeInSeconds": 294.015,
+      "startFrame": 8805,
+      "endFrame": 8819,
+      "speaker": "kuya",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "babaeng",
+      "startTimeInSeconds": 294.015,
+      "endTimeInSeconds": 294.493,
+      "startFrame": 8820,
+      "endFrame": 8834,
+      "speaker": "kuya",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "tumatawa",
+      "startTimeInSeconds": 294.493,
+      "endTimeInSeconds": 295.112,
+      "startFrame": 8835,
+      "endFrame": 8852,
+      "speaker": "kuya",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 295.112,
+      "endTimeInSeconds": 295.267,
+      "startFrame": 8853,
+      "endFrame": 8857,
+      "speaker": "kuya",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "labas",
+      "startTimeInSeconds": 295.267,
+      "endTimeInSeconds": 295.59,
+      "startFrame": 8858,
+      "endFrame": 8867,
+      "speaker": "kuya",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 295.59,
+      "endTimeInSeconds": 295.724,
+      "startFrame": 8868,
+      "endFrame": 8871,
+      "speaker": "kuya",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "bintana.",
+      "startTimeInSeconds": 295.724,
+      "endTimeInSeconds": 296.202,
+      "startFrame": 8872,
+      "endFrame": 8885,
+      "speaker": "kuya",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "Salamat",
+      "startTimeInSeconds": 296.795,
+      "endTimeInSeconds": 297.315,
+      "startFrame": 8904,
+      "endFrame": 8918,
+      "speaker": "oldWoman",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 297.315,
+      "endTimeInSeconds": 297.483,
+      "startFrame": 8919,
+      "endFrame": 8924,
+      "speaker": "oldWoman",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "pagpapalit",
+      "startTimeInSeconds": 297.483,
+      "endTimeInSeconds": 298.187,
+      "startFrame": 8925,
+      "endFrame": 8945,
+      "speaker": "oldWoman",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "ha.",
+      "startTimeInSeconds": 298.187,
+      "endTimeInSeconds": 298.355,
+      "startFrame": 8946,
+      "endFrame": 8950,
+      "speaker": "oldWoman",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "Ako",
+      "startTimeInSeconds": 298.864,
+      "endTimeInSeconds": 299.145,
+      "startFrame": 8966,
+      "endFrame": 8973,
+      "speaker": "oldWoman",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "naman",
+      "startTimeInSeconds": 299.145,
+      "endTimeInSeconds": 299.452,
+      "startFrame": 8974,
+      "endFrame": 8983,
+      "speaker": "oldWoman",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "ngayon",
+      "startTimeInSeconds": 299.452,
+      "endTimeInSeconds": 299.771,
+      "startFrame": 8984,
+      "endFrame": 8992,
+      "speaker": "oldWoman",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 299.771,
+      "endTimeInSeconds": 299.931,
+      "startFrame": 8993,
+      "endFrame": 8997,
+      "speaker": "oldWoman",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "magtatago.",
+      "startTimeInSeconds": 299.931,
+      "endTimeInSeconds": 300.531,
+      "startFrame": 8998,
+      "endFrame": 9015,
+      "speaker": "oldWoman",
+      "sceneId": "s34_old_woman_window"
+    },
+    {
+      "word": "At",
+      "startTimeInSeconds": 301.065,
+      "endTimeInSeconds": 301.226,
+      "startFrame": 9032,
+      "endFrame": 9036,
+      "speaker": "kuya",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "mula",
+      "startTimeInSeconds": 301.226,
+      "endTimeInSeconds": 301.549,
+      "startFrame": 9037,
+      "endFrame": 9045,
+      "speaker": "kuya",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 301.549,
+      "endTimeInSeconds": 301.71,
+      "startFrame": 9046,
+      "endFrame": 9050,
+      "speaker": "kuya",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "ilalim",
+      "startTimeInSeconds": 301.71,
+      "endTimeInSeconds": 302.194,
+      "startFrame": 9051,
+      "endFrame": 9065,
+      "speaker": "kuya",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "ng",
+      "startTimeInSeconds": 302.194,
+      "endTimeInSeconds": 302.333,
+      "startFrame": 9066,
+      "endFrame": 9069,
+      "speaker": "kuya",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "kama",
+      "startTimeInSeconds": 302.333,
+      "endTimeInSeconds": 302.656,
+      "startFrame": 9070,
+      "endFrame": 9079,
+      "speaker": "kuya",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "ko,",
+      "startTimeInSeconds": 302.656,
+      "endTimeInSeconds": 302.817,
+      "startFrame": 9080,
+      "endFrame": 9084,
+      "speaker": "kuya",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "may",
+      "startTimeInSeconds": 303.296,
+      "endTimeInSeconds": 303.476,
+      "startFrame": 9099,
+      "endFrame": 9103,
+      "speaker": "kuya",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "bumulong.",
+      "startTimeInSeconds": 303.476,
+      "endTimeInSeconds": 304.002,
+      "startFrame": 9104,
+      "endFrame": 9119,
+      "speaker": "kuya",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "Anak,",
+      "startTimeInSeconds": 304.705,
+      "endTimeInSeconds": 305.158,
+      "startFrame": 9141,
+      "endFrame": 9154,
+      "speaker": "nanay",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "huwag",
+      "startTimeInSeconds": 305.781,
+      "endTimeInSeconds": 306.096,
+      "startFrame": 9173,
+      "endFrame": 9182,
+      "speaker": "nanay",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "kang",
+      "startTimeInSeconds": 306.096,
+      "endTimeInSeconds": 306.273,
+      "startFrame": 9183,
+      "endFrame": 9187,
+      "speaker": "nanay",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "lilingon.",
+      "startTimeInSeconds": 306.273,
+      "endTimeInSeconds": 306.751,
+      "startFrame": 9188,
+      "endFrame": 9202,
+      "speaker": "nanay",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "Nasa",
+      "startTimeInSeconds": 307.436,
+      "endTimeInSeconds": 307.734,
+      "startFrame": 9223,
+      "endFrame": 9231,
+      "speaker": "nanay",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "likod",
+      "startTimeInSeconds": 307.734,
+      "endTimeInSeconds": 308.044,
+      "startFrame": 9232,
+      "endFrame": 9240,
+      "speaker": "nanay",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "mo",
+      "startTimeInSeconds": 308.044,
+      "endTimeInSeconds": 308.193,
+      "startFrame": 9241,
+      "endFrame": 9245,
+      "speaker": "nanay",
+      "sceneId": "s35_under_bed_ending"
+    },
+    {
+      "word": "siya.",
+      "startTimeInSeconds": 308.193,
+      "endTimeInSeconds": 308.491,
+      "startFrame": 9246,
+      "endFrame": 9254,
+      "speaker": "nanay",
+      "sceneId": "s35_under_bed_ending"
     }
   ]
 }

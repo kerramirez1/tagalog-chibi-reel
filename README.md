@@ -1,6 +1,6 @@
-# Tagalog Chibi Reel Sample (`Ang Huling Barya ni Tatay`)
+# Ang Puno ng Balete — Tagalog Horror Chibi Reel
 
-9:16 vertical storytelling Reel built with **Remotion**, **Edge-TTS** (`fil-PH-AngeloNeural`), and **FFmpeg**, ready for cloud rendering on **GitHub Actions**.
+9:16 vertical storytelling Reel (`5:11`, `1080x1920`, `30 fps`, `9345` frames) built with **Remotion**, custom ElevenLabs narration + horror ambient/SFX mix, and **FFmpeg**, ready for cloud rendering on **GitHub Actions**.
 
 ## Cloud Render via GitHub Actions
 

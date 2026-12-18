@@ -7,6 +7,7 @@ export interface WordTimecode {
   startFrame: number;
   endFrame: number;
   speaker?: string;
+  sceneId?: string;
 }
 
 export interface SceneBeat {
