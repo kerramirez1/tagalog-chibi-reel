@@ -1,19 +1,37 @@
 import React, { useMemo } from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { PEDRO_TIMELINE, PedroWordTimecode } from './pedroTimeline';
+import { PEDRO_TIMELINE } from './pedroTimeline';
 
 interface SubtitleBeat {
   startFrame: number;
   endFrame: number;
-  words: PedroWordTimecode[];
+  words: SubtitleWordLike[];
+}
+
+export interface SubtitleShotLike {
+  id: string;
+}
+
+export interface SubtitleWordLike {
+  word: string;
+  startTimeInSeconds: number;
+  endTimeInSeconds: number;
+  startFrame: number;
+  endFrame: number;
+  speaker: string;
+  sceneId: string;
 }
 
 export interface PedroSubtitleOverlayProps {
   positionBottom?: number;
+  shots?: SubtitleShotLike[];
+  wordTimecodes?: SubtitleWordLike[];
 }
 
 export const PedroSubtitleOverlay: React.FC<PedroSubtitleOverlayProps> = ({
   positionBottom = 576, // 30% from bottom of 1920px -> clear of Reels/TikTok UI
+  shots = PEDRO_TIMELINE.shots,
+  wordTimecodes = PEDRO_TIMELINE.wordTimecodes,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -21,9 +39,9 @@ export const PedroSubtitleOverlay: React.FC<PedroSubtitleOverlayProps> = ({
   // Build strict 1-3 word beats synced word-for-word per shot
   const beats = useMemo<SubtitleBeat[]>(() => {
     const out: SubtitleBeat[] = [];
-    for (const shot of PEDRO_TIMELINE.shots) {
-      const sw = PEDRO_TIMELINE.wordTimecodes.filter((w) => w.sceneId === shot.id);
-      let chunk: PedroWordTimecode[] = [];
+    for (const shot of shots) {
+      const sw = wordTimecodes.filter((w) => w.sceneId === shot.id);
+      let chunk: SubtitleWordLike[] = [];
 
       for (let i = 0; i < sw.length; i++) {
         const w = sw[i];
@@ -59,7 +77,7 @@ export const PedroSubtitleOverlay: React.FC<PedroSubtitleOverlayProps> = ({
       }
     }
     return out;
-  }, []);
+  }, [shots, wordTimecodes]);
 
   const activeBeat = beats.find((b, idx) => {
     const nextStart = beats[idx + 1]?.startFrame ?? Number.MAX_SAFE_INTEGER;

@@ -17,11 +17,11 @@ on:
       composition_id:
         description: 'Remotion composition ID to render'
         required: true
-        default: 'Pedro1844'
+        default: 'MarcoGraduation'
       output_name:
         description: 'Output MP4 filename (without .mp4)'
         required: true
-        default: 'Ang_Utang_Ni_Pedro_1844'
+        default: 'Marco_At_Aling_Nena_Graduation'
       concurrency:
         description: 'Render worker concurrency (use 2 for SwiftShader 3D renders)'
         required: true
@@ -76,7 +76,7 @@ jobs:
 
       - name: Render Remotion composition
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'Pedro1844' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'MarcoGraduation' }}
           CONCURRENCY: ${{ inputs.concurrency || '2' }}
         run: |
           mkdir -p out
@@ -90,7 +90,7 @@ jobs:
 
       - name: Normalize loudness and conform Reels specs
         env:
-          OUTPUT_NAME: ${{ inputs.output_name || 'Ang_Utang_Ni_Pedro_1844' }}
+          OUTPUT_NAME: ${{ inputs.output_name || 'Marco_At_Aling_Nena_Graduation' }}
         run: |
           SAFE_NAME=$(echo "$OUTPUT_NAME" | tr -cd 'A-Za-z0-9_-')
           if [ -z "$SAFE_NAME" ]; then SAFE_NAME="reel_output"; fi
@@ -108,6 +108,6 @@ jobs:
       - name: Upload rendered MP4 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.output_name || 'Ang_Utang_Ni_Pedro_1844' }}
+          name: ${{ inputs.output_name || 'Marco_At_Aling_Nena_Graduation' }}
           path: out/*.mp4
           retention-days: 14
