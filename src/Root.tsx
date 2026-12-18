@@ -6,6 +6,8 @@ import { Pedro1844Composition } from './Pedro1844Composition';
 import { PEDRO_TIMELINE } from './pedro/pedroTimeline';
 import { MarcoComposition } from './MarcoComposition';
 import { MARCO_TIMELINE } from './marco/marcoTimeline';
+import { RosaComposition } from './RosaComposition';
+import { ROSA_TIMELINE } from './rosa/rosaTimeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -31,6 +33,14 @@ export const RemotionRoot: React.FC = () => {
         component={MarcoComposition}
         durationInFrames={MARCO_TIMELINE.totalFrames}
         fps={MARCO_TIMELINE.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="AlingRosaMana"
+        component={RosaComposition}
+        durationInFrames={ROSA_TIMELINE.totalFrames}
+        fps={ROSA_TIMELINE.fps}
         width={1080}
         height={1920}
       />
