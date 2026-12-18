@@ -1,0 +1,110 @@
+name: Render Remotion Reel
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'remotion.config.ts'
+      - 'tsconfig.json'
+      - '.github/workflows/render.yml'
+  workflow_dispatch:
+    inputs:
+      composition_id:
+        description: 'Remotion composition ID to render'
+        required: true
+        default: 'MainComposition'
+      output_name:
+        description: 'Output MP4 filename (without .mp4)'
+        required: true
+        default: 'Ang_Huling_Barya_ni_Tatay'
+      concurrency:
+        description: 'Render worker concurrency (max 4 on ubuntu-latest)'
+        required: true
+        default: '3'
+
+jobs:
+  render-reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium Linux dependencies and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ffmpeg \
+            fonts-liberation \
+            libnss3 \
+            libdbus-1-3 \
+            libatk1.0-0 \
+            libasound2t64 \
+            libxrandr2 \
+            libxkbcommon-dev \
+            libxfixes3 \
+            libxcomposite1 \
+            libxdamage1 \
+            libgbm-dev \
+            libcups2 \
+            libcairo2 \
+            libpango-1.0-0 \
+            libatk-bridge2.0-0
+
+      - name: Ensure Remotion headless browser
+        run: npx remotion browser ensure
+
+      - name: Typecheck TypeScript
+        run: npx tsc --noEmit
+
+      - name: Render Remotion composition
+        env:
+          COMPOSITION_ID: ${{ inputs.composition_id || 'MainComposition' }}
+          CONCURRENCY: ${{ inputs.concurrency || '3' }}
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts "$COMPOSITION_ID" out/raw.mp4 \
+            --codec=h264 \
+            --crf=18 \
+            --pixel-format=yuv420p \
+            --audio-bitrate=192k \
+            --concurrency="$CONCURRENCY"
+
+      - name: Normalize loudness and conform Reels specs
+        env:
+          OUTPUT_NAME: ${{ inputs.output_name || 'Ang_Huling_Barya_ni_Tatay' }}
+        run: |
+          SAFE_NAME=$(echo "$OUTPUT_NAME" | tr -cd 'A-Za-z0-9_-')
+          if [ -z "$SAFE_NAME" ]; then SAFE_NAME="reel_output"; fi
+          ffmpeg -y -hide_banner -loglevel error -i out/raw.mp4 \
+            -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,format=yuv420p" \
+            -c:v libx264 -preset medium -crf 19 -profile:v high -pix_fmt yuv420p \
+            -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+            -af "loudnorm=I=-14:TP=-1:LRA=11" \
+            -c:a aac -b:a 192k -ar 48000 \
+            -movflags +faststart \
+            "out/${SAFE_NAME}.mp4"
+          rm -f out/raw.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,pix_fmt,r_frame_rate -of json "out/${SAFE_NAME}.mp4"
+
+      - name: Upload rendered MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.output_name || 'Ang_Huling_Barya_ni_Tatay' }}
+          path: out/*.mp4
+          retention-days: 14

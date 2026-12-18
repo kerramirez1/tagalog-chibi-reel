@@ -1,0 +1,463 @@
+{
+  "fps": 30,
+  "durationSeconds": 24.394,
+  "totalFrames": 732,
+  "audioFile": "audio/voiceover_full.mp3",
+  "scenes": [
+    {
+      "id": "scene1",
+      "speaker": "narrator",
+      "text": "Noong bata pa ako, akala ko ay kuripot si Tatay.",
+      "startSec": 0.0,
+      "endSec": 4.49,
+      "startFrame": 0,
+      "endFrame": 135
+    },
+    {
+      "id": "scene2",
+      "speaker": "narrator",
+      "text": "Lagi niyang sinasabi sa akin bago pumasok sa eskwela...",
+      "startSec": 4.49,
+      "endSec": 8.944,
+      "startFrame": 135,
+      "endFrame": 268
+    },
+    {
+      "id": "scene3",
+      "speaker": "tatay",
+      "text": "Anak, pagtiisan mo muna ang bente pesos na baon.",
+      "startSec": 8.944,
+      "endSec": 13.574,
+      "startFrame": 268,
+      "endFrame": 407
+    },
+    {
+      "id": "scene4",
+      "speaker": "narrator",
+      "text": "Pero isang gabi, nakita ko siyang tuyo lang ang ulam—para may baon ako kinabukasan.",
+      "startSec": 13.574,
+      "endSec": 19.984,
+      "startFrame": 407,
+      "endFrame": 600
+    },
+    {
+      "id": "scene5",
+      "speaker": "narrator",
+      "text": "Ngayon, Tatay... ako naman ang babawi sa inyo.",
+      "startSec": 19.984,
+      "endSec": 24.394,
+      "startFrame": 600,
+      "endFrame": 732
+    }
+  ],
+  "wordTimecodes": [
+    {
+      "word": "Noong",
+      "startTimeInSeconds": 0.54,
+      "endTimeInSeconds": 0.655,
+      "startFrame": 16,
+      "endFrame": 20,
+      "speaker": "narrator"
+    },
+    {
+      "word": "bata",
+      "startTimeInSeconds": 0.732,
+      "endTimeInSeconds": 0.962,
+      "startFrame": 22,
+      "endFrame": 29,
+      "speaker": "narrator"
+    },
+    {
+      "word": "pa",
+      "startTimeInSeconds": 0.999,
+      "endTimeInSeconds": 1.076,
+      "startFrame": 30,
+      "endFrame": 31,
+      "speaker": "narrator"
+    },
+    {
+      "word": "ako",
+      "startTimeInSeconds": 1.076,
+      "endTimeInSeconds": 1.382,
+      "startFrame": 32,
+      "endFrame": 41,
+      "speaker": "narrator"
+    },
+    {
+      "word": "akala",
+      "startTimeInSeconds": 1.522,
+      "endTimeInSeconds": 1.892,
+      "startFrame": 46,
+      "endFrame": 56,
+      "speaker": "narrator"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 1.905,
+      "endTimeInSeconds": 2.071,
+      "startFrame": 57,
+      "endFrame": 62,
+      "speaker": "narrator"
+    },
+    {
+      "word": "ay",
+      "startTimeInSeconds": 2.084,
+      "endTimeInSeconds": 2.212,
+      "startFrame": 63,
+      "endFrame": 66,
+      "speaker": "narrator"
+    },
+    {
+      "word": "kuripot",
+      "startTimeInSeconds": 2.237,
+      "endTimeInSeconds": 2.594,
+      "startFrame": 67,
+      "endFrame": 77,
+      "speaker": "narrator"
+    },
+    {
+      "word": "si",
+      "startTimeInSeconds": 2.607,
+      "endTimeInSeconds": 2.773,
+      "startFrame": 78,
+      "endFrame": 83,
+      "speaker": "narrator"
+    },
+    {
+      "word": "Tatay",
+      "startTimeInSeconds": 2.798,
+      "endTimeInSeconds": 3.168,
+      "startFrame": 84,
+      "endFrame": 95,
+      "speaker": "narrator"
+    },
+    {
+      "word": "Lagi",
+      "startTimeInSeconds": 4.818,
+      "endTimeInSeconds": 4.971,
+      "startFrame": 145,
+      "endFrame": 149,
+      "speaker": "narrator"
+    },
+    {
+      "word": "niyang",
+      "startTimeInSeconds": 5.047,
+      "endTimeInSeconds": 5.251,
+      "startFrame": 151,
+      "endFrame": 157,
+      "speaker": "narrator"
+    },
+    {
+      "word": "sinasabi",
+      "startTimeInSeconds": 5.251,
+      "endTimeInSeconds": 5.774,
+      "startFrame": 158,
+      "endFrame": 172,
+      "speaker": "narrator"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 5.774,
+      "endTimeInSeconds": 5.94,
+      "startFrame": 173,
+      "endFrame": 177,
+      "speaker": "narrator"
+    },
+    {
+      "word": "akin",
+      "startTimeInSeconds": 5.94,
+      "endTimeInSeconds": 6.399,
+      "startFrame": 178,
+      "endFrame": 192,
+      "speaker": "narrator"
+    },
+    {
+      "word": "bago",
+      "startTimeInSeconds": 6.425,
+      "endTimeInSeconds": 6.706,
+      "startFrame": 193,
+      "endFrame": 201,
+      "speaker": "narrator"
+    },
+    {
+      "word": "pumasok",
+      "startTimeInSeconds": 6.744,
+      "endTimeInSeconds": 7.178,
+      "startFrame": 202,
+      "endFrame": 214,
+      "speaker": "narrator"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 7.177,
+      "endTimeInSeconds": 7.305,
+      "startFrame": 215,
+      "endFrame": 218,
+      "speaker": "narrator"
+    },
+    {
+      "word": "eskwela",
+      "startTimeInSeconds": 7.305,
+      "endTimeInSeconds": 7.79,
+      "startFrame": 219,
+      "endFrame": 234,
+      "speaker": "narrator"
+    },
+    {
+      "word": "Anak",
+      "startTimeInSeconds": 9.325,
+      "endTimeInSeconds": 9.464,
+      "startFrame": 280,
+      "endFrame": 284,
+      "speaker": "tatay"
+    },
+    {
+      "word": "pagtiisan",
+      "startTimeInSeconds": 9.658,
+      "endTimeInSeconds": 10.172,
+      "startFrame": 290,
+      "endFrame": 304,
+      "speaker": "tatay"
+    },
+    {
+      "word": "mo",
+      "startTimeInSeconds": 10.172,
+      "endTimeInSeconds": 10.297,
+      "startFrame": 305,
+      "endFrame": 308,
+      "speaker": "tatay"
+    },
+    {
+      "word": "muna",
+      "startTimeInSeconds": 10.297,
+      "endTimeInSeconds": 10.63,
+      "startFrame": 309,
+      "endFrame": 318,
+      "speaker": "tatay"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 10.63,
+      "endTimeInSeconds": 10.783,
+      "startFrame": 319,
+      "endFrame": 322,
+      "speaker": "tatay"
+    },
+    {
+      "word": "bente",
+      "startTimeInSeconds": 10.783,
+      "endTimeInSeconds": 11.172,
+      "startFrame": 323,
+      "endFrame": 335,
+      "speaker": "tatay"
+    },
+    {
+      "word": "pesos",
+      "startTimeInSeconds": 11.241,
+      "endTimeInSeconds": 11.602,
+      "startFrame": 337,
+      "endFrame": 347,
+      "speaker": "tatay"
+    },
+    {
+      "word": "na",
+      "startTimeInSeconds": 11.602,
+      "endTimeInSeconds": 11.727,
+      "startFrame": 348,
+      "endFrame": 351,
+      "speaker": "tatay"
+    },
+    {
+      "word": "baon",
+      "startTimeInSeconds": 11.727,
+      "endTimeInSeconds": 12.102,
+      "startFrame": 352,
+      "endFrame": 363,
+      "speaker": "tatay"
+    },
+    {
+      "word": "Pero",
+      "startTimeInSeconds": 13.919,
+      "endTimeInSeconds": 13.972,
+      "startFrame": 418,
+      "endFrame": 419,
+      "speaker": "narrator"
+    },
+    {
+      "word": "isang",
+      "startTimeInSeconds": 14.05,
+      "endTimeInSeconds": 14.326,
+      "startFrame": 422,
+      "endFrame": 429,
+      "speaker": "narrator"
+    },
+    {
+      "word": "gabi",
+      "startTimeInSeconds": 14.34,
+      "endTimeInSeconds": 14.551,
+      "startFrame": 430,
+      "endFrame": 437,
+      "speaker": "narrator"
+    },
+    {
+      "word": "nakita",
+      "startTimeInSeconds": 14.866,
+      "endTimeInSeconds": 15.261,
+      "startFrame": 446,
+      "endFrame": 457,
+      "speaker": "narrator"
+    },
+    {
+      "word": "ko",
+      "startTimeInSeconds": 15.274,
+      "endTimeInSeconds": 15.366,
+      "startFrame": 458,
+      "endFrame": 460,
+      "speaker": "narrator"
+    },
+    {
+      "word": "siyang",
+      "startTimeInSeconds": 15.366,
+      "endTimeInSeconds": 15.603,
+      "startFrame": 461,
+      "endFrame": 468,
+      "speaker": "narrator"
+    },
+    {
+      "word": "tuyo",
+      "startTimeInSeconds": 15.629,
+      "endTimeInSeconds": 15.84,
+      "startFrame": 469,
+      "endFrame": 474,
+      "speaker": "narrator"
+    },
+    {
+      "word": "lang",
+      "startTimeInSeconds": 15.84,
+      "endTimeInSeconds": 16.037,
+      "startFrame": 475,
+      "endFrame": 480,
+      "speaker": "narrator"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 16.037,
+      "endTimeInSeconds": 16.169,
+      "startFrame": 481,
+      "endFrame": 484,
+      "speaker": "narrator"
+    },
+    {
+      "word": "ulam",
+      "startTimeInSeconds": 16.182,
+      "endTimeInSeconds": 16.55,
+      "startFrame": 485,
+      "endFrame": 496,
+      "speaker": "narrator"
+    },
+    {
+      "word": "para",
+      "startTimeInSeconds": 16.735,
+      "endTimeInSeconds": 16.946,
+      "startFrame": 502,
+      "endFrame": 507,
+      "speaker": "narrator"
+    },
+    {
+      "word": "may",
+      "startTimeInSeconds": 16.945,
+      "endTimeInSeconds": 17.116,
+      "startFrame": 508,
+      "endFrame": 512,
+      "speaker": "narrator"
+    },
+    {
+      "word": "baon",
+      "startTimeInSeconds": 17.116,
+      "endTimeInSeconds": 17.405,
+      "startFrame": 513,
+      "endFrame": 521,
+      "speaker": "narrator"
+    },
+    {
+      "word": "ako",
+      "startTimeInSeconds": 17.406,
+      "endTimeInSeconds": 17.656,
+      "startFrame": 522,
+      "endFrame": 529,
+      "speaker": "narrator"
+    },
+    {
+      "word": "kinabukasan",
+      "startTimeInSeconds": 17.669,
+      "endTimeInSeconds": 18.537,
+      "startFrame": 530,
+      "endFrame": 556,
+      "speaker": "narrator"
+    },
+    {
+      "word": "Ngayon",
+      "startTimeInSeconds": 20.327,
+      "endTimeInSeconds": 20.6,
+      "startFrame": 610,
+      "endFrame": 618,
+      "speaker": "narrator"
+    },
+    {
+      "word": "Tatay",
+      "startTimeInSeconds": 20.796,
+      "endTimeInSeconds": 21.043,
+      "startFrame": 624,
+      "endFrame": 631,
+      "speaker": "narrator"
+    },
+    {
+      "word": "ako",
+      "startTimeInSeconds": 21.069,
+      "endTimeInSeconds": 21.225,
+      "startFrame": 632,
+      "endFrame": 636,
+      "speaker": "narrator"
+    },
+    {
+      "word": "naman",
+      "startTimeInSeconds": 21.226,
+      "endTimeInSeconds": 21.512,
+      "startFrame": 637,
+      "endFrame": 644,
+      "speaker": "narrator"
+    },
+    {
+      "word": "ang",
+      "startTimeInSeconds": 21.512,
+      "endTimeInSeconds": 21.642,
+      "startFrame": 645,
+      "endFrame": 648,
+      "speaker": "narrator"
+    },
+    {
+      "word": "babawi",
+      "startTimeInSeconds": 21.642,
+      "endTimeInSeconds": 22.046,
+      "startFrame": 649,
+      "endFrame": 660,
+      "speaker": "narrator"
+    },
+    {
+      "word": "sa",
+      "startTimeInSeconds": 22.046,
+      "endTimeInSeconds": 22.189,
+      "startFrame": 661,
+      "endFrame": 665,
+      "speaker": "narrator"
+    },
+    {
+      "word": "inyo",
+      "startTimeInSeconds": 22.189,
+      "endTimeInSeconds": 22.528,
+      "startFrame": 666,
+      "endFrame": 676,
+      "speaker": "narrator"
+    }
+  ]
+}
