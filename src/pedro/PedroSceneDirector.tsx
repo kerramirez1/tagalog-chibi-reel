@@ -73,7 +73,6 @@ export const PedroSceneDirector: React.FC = () => {
       camera={{ fov: 46, near: 0.1, far: 240, position: [0, 1.8, 6.2] }}
       gl={{
         antialias: true,
-        powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.0,
       }}
