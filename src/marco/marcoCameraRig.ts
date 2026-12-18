@@ -110,8 +110,8 @@ export function getMarcoCameraState(frame: number, shot: MarcoShot): MarcoCamera
       lookAt = [0.0, 1.18, -0.45];
       break;
     case 'sh16_secret_tiyahin':
-      pos = lerpVec([1.4, 1.85, 4.4], [2.35, 1.75, 3.2], t);
-      lookAt = [2.15, 1.36, -0.85];
+      pos = lerpVec([-0.15, 1.88, 5.1], [0.1, 1.78, 4.4], t);
+      lookAt = [0.08, 1.45, -0.55];
       break;
 
     // ACT IV — Graduation Stage
@@ -124,12 +124,11 @@ export function getMarcoCameraState(frame: number, shot: MarcoShot): MarcoCamera
       lookAt = [0.05, 1.65, -1.1];
       break;
     case 'sh19_hug_photos':
-      // Alternate energetic photo poses -> quick glimpse of lonely Nena in last 1.2s
-      if (tRaw > 0.78) {
-        pos = lerpVec([-4.2, 1.75, 3.8], [-4.5, 1.72, 3.2], (tRaw - 0.78) / 0.22);
-        lookAt = [-4.6, 1.42, -1.2];
+      if (tRaw > 0.65) {
+        pos = lerpVec([0.2, 1.95, 4.5], [1.45, 1.8, 5.2], (tRaw - 0.65) / 0.35);
+        lookAt = lerpVec([0.0, 1.6, -1.0], [1.2, 1.3, 0.8], (tRaw - 0.65) / 0.35);
       } else {
-        pos = lerpVec([0.85, 2.05, 4.2], [-0.65, 2.15, 3.7], tRaw / 0.78);
+        pos = lerpVec([0.85, 2.05, 4.2], [-0.55, 2.1, 3.7], tRaw / 0.65);
         lookAt = [0.0, 1.68, -1.1];
       }
       break;
@@ -169,8 +168,8 @@ export function getMarcoCameraState(frame: number, shot: MarcoShot): MarcoCamera
       break;
     }
     case 'sh26_night_study':
-      pos = lerpVec([-1.6, 2.05, 4.1], [-0.35, 1.75, 2.6], t);
-      lookAt = [0.0, 1.25, -0.3];
+      pos = lerpVec([-1.35, 1.95, 3.8], [-0.15, 1.65, 2.75], t);
+      lookAt = [0.05, 1.22, -0.45];
       break;
     case 'sh27_trembling_ask':
       pos = lerpVec([0.65, 1.78, 3.1], [0.92, 1.74, 2.22], t);
@@ -187,18 +186,26 @@ export function getMarcoCameraState(frame: number, shot: MarcoShot): MarcoCamera
 
     // ACT VI — Aparador, 5:00 AM Dawn & Golden Moral Crane-Out
     case 'sh30_aparador_open':
-      pos = lerpVec([0.35, 1.95, 5.4], [0.05, 1.86, 4.15], t);
-      lookAt = [0.0, 1.42, -1.1];
+      pos = lerpVec([0.35, 1.95, 5.4], [0.08, 1.86, 4.15], t);
+      lookAt = [0.05, 1.42, -1.1];
       break;
     case 'sh31_five_am':
-      pos = lerpVec([1.2, 1.85, 4.8], [0.15, 1.78, 3.55], t);
-      lookAt = lerpVec([-0.2, 1.45, -1.0], [-0.35, 1.42, -0.35], t);
+      pos = lerpVec([0.85, 1.82, 4.9], [-0.25, 1.62, 3.55], t);
+      lookAt = lerpVec([-0.15, 1.38, -0.7], [-0.55, 1.32, -0.35], t);
       break;
-    case 'sh32_moral_outro':
+    case 'sh32_moral_embrace':
+      pos = lerpVec([0.0, 1.78, 3.65], [0.0, 1.72, 2.75], t);
+      lookAt = [0.0, 1.34, -0.22];
+      break;
+    case 'sh33_moral_pride':
+      pos = lerpVec([-0.45, 1.76, 3.15], [-0.15, 1.72, 2.85], t);
+      lookAt = [0.0, 1.38, -0.22];
+      break;
+    case 'sh34_moral_crane':
     default: {
       const slowUp = Easing.inOut(Easing.cubic)(tRaw);
-      pos = lerpVec([0.0, 1.78, 3.6], [0.1, 3.25, 7.6], slowUp);
-      lookAt = lerpVec([0.0, 1.32, -0.2], [0.0, 1.25, -0.4], slowUp);
+      pos = lerpVec([-0.1, 1.74, 3.0], [0.15, 3.25, 7.6], slowUp);
+      lookAt = lerpVec([0.0, 1.34, -0.22], [0.0, 1.25, -0.4], slowUp);
       break;
     }
   }
@@ -456,19 +463,19 @@ export function getMarcoMoodLightSpec(mood: MarcoMood, frame: number): MarcoMood
       };
     case 'shock_freeze':
       return {
-        bg: '#091426',
-        fogColor: '#0c1a30',
+        bg: '#080e1a',
+        fogColor: '#0b1322',
         fogNear: 7,
-        fogFar: 22,
-        hemiSky: '#7dd3fc',
+        fogFar: 21,
+        hemiSky: '#94a3b8',
         hemiGround: '#0f172a',
-        hemiInt: 0.7,
-        dirColor: '#38bdf8',
-        dirInt: 1.4,
-        dirPos: [-3, 5, 4],
-        pointColor: '#0ea5e9',
-        pointInt: 42,
-        pointPos: [0.85, 2.3, 0.9],
+        hemiInt: 0.45,
+        dirColor: '#bae6fd',
+        dirInt: 0.85,
+        dirPos: [-2, 6, 4],
+        pointColor: '#7dd3fc',
+        pointInt: 32,
+        pointPos: [0.85, 2.25, 0.4],
       };
     case 'night_study':
       return {

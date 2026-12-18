@@ -379,6 +379,88 @@ export function getClock5AMTexture(): THREE.CanvasTexture {
   }) as THREE.CanvasTexture;
 }
 
+export function getWarmHomePlasterTexture(): THREE.CanvasTexture {
+  return getOrCreateMarcoTex('warm_home_plaster_v1', () => {
+    const [c, ctx] = makeCanvas(512, 512);
+    const rng = mulberry32(3141);
+    const g = ctx.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0, '#efe1c9');
+    g.addColorStop(0.62, '#e2cdb0');
+    g.addColorStop(1, '#d3ba98');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle gouache brushwork clouds (warm lived-in painted wall, zero harsh grid!)
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = rng() > 0.45 ? 'rgba(255,248,235,0.14)' : 'rgba(130,92,58,0.08)';
+      ctx.beginPath();
+      ctx.ellipse(
+        rng() * 512,
+        rng() * 512,
+        24 + rng() * 64,
+        14 + rng() * 34,
+        rng() * Math.PI,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+
+    // Subtle vertical plaster seam highlight lines
+    ctx.strokeStyle = 'rgba(120, 82, 48, 0.12)';
+    ctx.lineWidth = 3;
+    for (const sx of [128, 256, 384]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx, 512);
+      ctx.stroke();
+    }
+    return finalizeSRGB(c, 2, 1);
+  }) as THREE.CanvasTexture;
+}
+
+export function getBedroomPlasterTexture(): THREE.CanvasTexture {
+  return getOrCreateMarcoTex('bedroom_plaster_v1', () => {
+    const [c, ctx] = makeCanvas(512, 512);
+    const rng = mulberry32(7219);
+    const g = ctx.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0, '#d8e0e8');
+    g.addColorStop(0.65, '#c5d0dc');
+    g.addColorStop(1, '#adbac7');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+
+    for (let i = 0; i < 140; i++) {
+      ctx.fillStyle = rng() > 0.5 ? 'rgba(255,255,255,0.13)' : 'rgba(51,65,85,0.09)';
+      ctx.beginPath();
+      ctx.ellipse(rng() * 512, rng() * 512, 22 + rng() * 58, 12 + rng() * 32, rng() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return finalizeSRGB(c, 2, 1);
+  }) as THREE.CanvasTexture;
+}
+
+export function getStudyWallTexture(): THREE.CanvasTexture {
+  return getOrCreateMarcoTex('study_wall_v1', () => {
+    const [c, ctx] = makeCanvas(512, 512);
+    const rng = mulberry32(9902);
+    const g = ctx.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0, '#1e293b');
+    g.addColorStop(0.6, '#283548');
+    g.addColorStop(1, '#1e2532');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+
+    for (let i = 0; i < 120; i++) {
+      ctx.fillStyle = rng() > 0.5 ? 'rgba(148,163,184,0.06)' : 'rgba(15,23,42,0.15)';
+      ctx.beginPath();
+      ctx.ellipse(rng() * 512, rng() * 512, 28 + rng() * 60, 14 + rng() * 30, rng() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return finalizeSRGB(c, 2, 1);
+  }) as THREE.CanvasTexture;
+}
+
 export function getSparkleGlowTexture(): THREE.CanvasTexture {
   return getOrCreateMarcoTex('sparkle_glow', () => {
     const [c, ctx] = makeCanvas(64, 64);

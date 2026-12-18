@@ -18,7 +18,6 @@ export const EntabladoWorld: React.FC<WorldProps> = ({ shot, camPos }) => {
   const bannerTex = useMemo(() => getGradBannerTexture(), []);
   const glowTex = useMemo(() => getSparkleGlowTexture(), []);
 
-  const showLonelyNena = shot.id === 'sh19_hug_photos' && frame > shot.endFrame - 40;
   const climbProgress =
     shot.id === 'sh18_climb_tiyahin'
       ? Math.min(1, Math.max(0, (frame - shot.startFrame) / Math.max(1, shot.endFrame - shot.startFrame)))
@@ -169,28 +168,6 @@ export const EntabladoWorld: React.FC<WorldProps> = ({ shot, camPos }) => {
           seed={60 + idx}
         />
       ))}
-
-      {/* Stark Emotional Cutaway Area on far left: Aling Nena left alone outside fence shadow */}
-      {showLonelyNena && (
-        <group position={[-4.6, 0, -1.2]}>
-          <mesh position={[0, 1.8, -0.7]}>
-            <planeGeometry args={[3.4, 3.8]} />
-            <meshBasicMaterial color="#0b1220" />
-          </mesh>
-          <MarcoStickmanRig
-            role="nena"
-            outfit="apron"
-            position={[0, 0, 0]}
-            camPos={camPos}
-            scale={0.92}
-            expression="sad"
-            leftArm="down"
-            rightArm="plead"
-            tears
-            seed={91}
-          />
-        </group>
-      )}
     </group>
   );
 };

@@ -31,27 +31,27 @@ export const PalengkeWorld: React.FC<WorldProps> = ({ shot, camPos }) => {
           <planeGeometry args={[28, 28]} />
           <meshLambertMaterial map={wetFloorTex} color="#b08968" />
         </mesh>
-        {/* Old woven baskets */}
-        {[-1.5, 1.3].map((bx, i) => (
+        {/* Old woven baskets & rustic wooden cart wheels (no modern store sign in child flashback!) */}
+        {[-1.45, 1.25].map((bx, i) => (
           <group key={bx} position={[bx, 0, -1.1 + i * 0.35]}>
             <GroundBlobShadow position={[0, 0.016, 0]} scale={[1.2, 0.9]} opacity={0.55} />
             <mesh position={[0, 0.28, 0]}>
               <cylinderGeometry args={[0.42, 0.32, 0.54, 10]} />
-              <meshLambertMaterial map={woodStallTex} color="#d4a373" />
+              <meshLambertMaterial map={woodStallTex} color="#c49a6c" />
             </mesh>
           </group>
         ))}
-        {/* Wooden Signboard showing reading difficulty */}
-        <group position={[1.1, 0, -1.3]}>
-          <mesh position={[0, 0.85, 0]}>
-            <boxGeometry args={[0.12, 1.7, 0.12]} />
+        {/* Rustic wooden fence posts in sepia distance */}
+        {[-2.2, -0.6, 0.9, 2.2].map((fx) => (
+          <mesh key={fx} position={[fx, 0.65, -2.4]}>
+            <boxGeometry args={[0.14, 1.3, 0.14]} />
             <meshLambertMaterial color="#5c3a21" />
           </mesh>
-          <mesh position={[0, 1.5, 0.08]}>
-            <boxGeometry args={[1.15, 0.52, 0.08]} />
-            <meshLambertMaterial map={fishSignTex} color="#d6b28f" />
-          </mesh>
-        </group>
+        ))}
+        <mesh position={[0, 0.85, -2.4]}>
+          <boxGeometry args={[5.2, 0.1, 0.08]} />
+          <meshLambertMaterial color="#5c3a21" />
+        </mesh>
 
         <MarcoStickmanRig
           role="young_nena"

@@ -81,9 +81,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "hook_dramatic",
     "text": "Sa araw ng kanyang graduation,",
     "startSec": 0.0,
-    "endSec": 1.88,
+    "endSec": 2.0,
     "startFrame": 0,
-    "endFrame": 56
+    "endFrame": 60
   },
   {
     "id": "sh02_hook_two_moms",
@@ -92,9 +92,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "hook_dramatic",
     "text": "dalawang babae ang naghanda para maging nanay ni Marco.",
     "startSec": 2.0,
-    "endSec": 5.42,
+    "endSec": 5.58,
     "startFrame": 60,
-    "endFrame": 163
+    "endFrame": 167
   },
   {
     "id": "sh03_hook_turn",
@@ -103,9 +103,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "hook_cold",
     "text": "Pero isa lang sa kanila ang gusto niyang makasama.",
     "startSec": 5.58,
-    "endSec": 8.52,
+    "endSec": 8.72,
     "startFrame": 167,
-    "endFrame": 256
+    "endFrame": 262
   },
   {
     "id": "sh04_palengke_work",
@@ -114,9 +114,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "palengke_dawn",
     "text": "Labing-anim na taon nang nagtitinda ng isda sa palengke si Aling Nena",
     "startSec": 8.72,
-    "endSec": 12.68,
+    "endSec": 12.78,
     "startFrame": 262,
-    "endFrame": 380
+    "endFrame": 383
   },
   {
     "id": "sh05_palengke_coins",
@@ -125,9 +125,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "palengke_warm",
     "text": "para mapag-aral ang kanyang nag-iisang anak.",
     "startSec": 12.78,
-    "endSec": 15.44,
+    "endSec": 15.62,
     "startFrame": 383,
-    "endFrame": 463
+    "endFrame": 469
   },
   {
     "id": "sh06_no_read",
@@ -136,9 +136,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "palengke_dim",
     "text": "Hindi siya marunong magbasa at magsulat",
     "startSec": 15.62,
-    "endSec": 17.58,
+    "endSec": 17.68,
     "startFrame": 469,
-    "endFrame": 527
+    "endFrame": 530
   },
   {
     "id": "sh07_child_flashback",
@@ -147,9 +147,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "sepia_memory",
     "text": "dahil bata pa lamang siya ay nagtatrabaho na.",
     "startSec": 17.68,
-    "endSec": 20.72,
+    "endSec": 20.88,
     "startFrame": 530,
-    "endFrame": 622
+    "endFrame": 626
   },
   {
     "id": "sh08_invite_arrives",
@@ -158,9 +158,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "home_afternoon",
     "text": "Kaya nang dumating ang imbitasyon para sa graduation ni Marco,",
     "startSec": 20.88,
-    "endSec": 24.42,
+    "endSec": 24.52,
     "startFrame": 626,
-    "endFrame": 733
+    "endFrame": 736
   },
   {
     "id": "sh09_invite_excited",
@@ -169,9 +169,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "home_warm",
     "text": "excited niyang ipinabasa ito sa anak.",
     "startSec": 24.52,
-    "endSec": 26.86,
+    "endSec": 27.0,
     "startFrame": 736,
-    "endFrame": 806
+    "endFrame": 810
   },
   {
     "id": "sh10_nena_asks",
@@ -180,9 +180,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "home_warm",
     "text": "\"Anak, anong oras daw tayo pupunta?\"",
     "startSec": 27.0,
-    "endSec": 29.18,
+    "endSec": 29.36,
     "startFrame": 810,
-    "endFrame": 875
+    "endFrame": 881
   },
   {
     "id": "sh11_marco_silence",
@@ -191,9 +191,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "home_tense",
     "text": "Saglit na natahimik si Marco.",
     "startSec": 29.36,
-    "endSec": 31.16,
+    "endSec": 31.3,
     "startFrame": 881,
-    "endFrame": 935
+    "endFrame": 939
   },
   {
     "id": "sh12_marco_lie",
@@ -202,9 +202,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "home_tense",
     "text": "\"Ma, sabi rito, bawal daw ang mga magulang. Kulang daw kasi ang upuan.\"",
     "startSec": 31.3,
-    "endSec": 36.1,
+    "endSec": 36.26,
     "startFrame": 939,
-    "endFrame": 1083
+    "endFrame": 1088
   },
   {
     "id": "sh13_nena_plead",
@@ -213,9 +213,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "home_melancholy",
     "text": "\"Ganun ba? Kahit sa labas lang ako, anak. Gusto ko lang marinig pag tinawag yung pangalan mo.\"",
     "startSec": 36.26,
-    "endSec": 41.16,
+    "endSec": 41.3,
     "startFrame": 1088,
-    "endFrame": 1235
+    "endFrame": 1239
   },
   {
     "id": "sh14_marco_snaps",
@@ -224,9 +224,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "home_cold",
     "text": "\"Ma naman! Ang kulit mo!\"",
     "startSec": 41.3,
-    "endSec": 43.28,
+    "endSec": 43.42,
     "startFrame": 1239,
-    "endFrame": 1298
+    "endFrame": 1303
   },
   {
     "id": "sh15_ashamed",
@@ -235,9 +235,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "home_cold",
     "text": "Pero ang totoo, nahihiya si Marco sa kanyang ina.",
     "startSec": 43.42,
-    "endSec": 46.48,
+    "endSec": 46.62,
     "startFrame": 1303,
-    "endFrame": 1394
+    "endFrame": 1399
   },
   {
     "id": "sh16_secret_tiyahin",
@@ -246,9 +246,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "home_shadow",
     "text": "Kaya palihim niyang inimbitahan ang kanyang mayamang tiyahin at sinabing magpanggap muna itong nanay niya.",
     "startSec": 46.62,
-    "endSec": 52.72,
+    "endSec": 52.94,
     "startFrame": 1399,
-    "endFrame": 1582
+    "endFrame": 1588
   },
   {
     "id": "sh17_grad_stage",
@@ -257,9 +257,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "stage_gold",
     "text": "Dumating ang graduation.",
     "startSec": 52.94,
-    "endSec": 54.54,
+    "endSec": 54.7,
     "startFrame": 1588,
-    "endFrame": 1636
+    "endFrame": 1641
   },
   {
     "id": "sh18_climb_tiyahin",
@@ -268,9 +268,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "stage_gold",
     "text": "Masayang umakyat si Marco sa entablado kasama ang kanyang tiyahin.",
     "startSec": 54.7,
-    "endSec": 58.56,
+    "endSec": 58.7,
     "startFrame": 1641,
-    "endFrame": 1757
+    "endFrame": 1761
   },
   {
     "id": "sh19_hug_photos",
@@ -279,9 +279,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "stage_flash",
     "text": "Nagyakapan sila, nagkuhanan ng litrato, at ipinakilala niya ito sa lahat ng kanyang mga kaklase.",
     "startSec": 58.7,
-    "endSec": 64.86,
+    "endSec": 65.06,
     "startFrame": 1761,
-    "endFrame": 1946
+    "endFrame": 1952
   },
   {
     "id": "sh20_home_feast",
@@ -290,9 +290,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "dining_warm",
     "text": "Pag-uwi niya, may nakahandang spaghetti, pritong manok, at maliit na cake sa kanilang mesa.",
     "startSec": 65.06,
-    "endSec": 70.55,
+    "endSec": 70.7,
     "startFrame": 1952,
-    "endFrame": 2116
+    "endFrame": 2121
   },
   {
     "id": "sh21_proud_mama",
@@ -301,9 +301,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "dining_warm",
     "text": "\"Congratulations, anak! Proud na proud ako sa'yo!\"",
     "startSec": 70.7,
-    "endSec": 73.84,
+    "endSec": 73.98,
     "startFrame": 2121,
-    "endFrame": 2215
+    "endFrame": 2219
   },
   {
     "id": "sh22_pull_invite",
@@ -312,9 +312,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "dining_intimate",
     "text": "Pagkatapos kumain, inilabas ng kanyang ina ang imbitasyon.",
     "startSec": 73.98,
-    "endSec": 77.6,
+    "endSec": 77.78,
     "startFrame": 2219,
-    "endFrame": 2328
+    "endFrame": 2333
   },
   {
     "id": "sh23_wear_glasses",
@@ -323,9 +323,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "dining_intimate",
     "text": "\"Anak, may sorpresa pala ako sa'yo.\" Dahan-dahan itong nagsuot ng salamin at nagsimulang magbasa.",
     "startSec": 77.78,
-    "endSec": 84.04,
+    "endSec": 84.18,
     "startFrame": 2333,
-    "endFrame": 2521
+    "endFrame": 2525
   },
   {
     "id": "sh24_reading_invite",
@@ -334,9 +334,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "reveal_glow",
     "text": "\"Malugod po naming inaanyayahan ang mga magulang na samahan ang kanilang mga anak sa entablado sa araw ng kanilang pagtatapos.\"",
     "startSec": 84.18,
-    "endSec": 92.28,
+    "endSec": 92.46,
     "startFrame": 2525,
-    "endFrame": 2768
+    "endFrame": 2774
   },
   {
     "id": "sh25_marco_freeze",
@@ -345,9 +345,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "shock_freeze",
     "text": "Nanlamig ang buong katawan ni Marco. \"Ma, marunong ka na pong magbasa?\"",
     "startSec": 92.46,
-    "endSec": 97.16,
+    "endSec": 97.3,
     "startFrame": 2774,
-    "endFrame": 2915
+    "endFrame": 2919
   },
   {
     "id": "sh26_night_study",
@@ -356,9 +356,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "night_study",
     "text": "Ngumiti ang kanyang ina. \"Isang taon na akong nag-aaral tuwing gabi, anak. Gusto sana kitang sorpresahin ngayon.\"",
     "startSec": 97.3,
-    "endSec": 103.48,
+    "endSec": 103.64,
     "startFrame": 2919,
-    "endFrame": 3104
+    "endFrame": 3109
   },
   {
     "id": "sh27_trembling_ask",
@@ -367,9 +367,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "guilt_close",
     "text": "Nanginginig ang boses ni Marco. \"Ma, kailan niyo pa po alam na nagsinungaling ako?\"",
     "startSec": 103.64,
-    "endSec": 109.26,
+    "endSec": 109.42,
     "startFrame": 3109,
-    "endFrame": 3278
+    "endFrame": 3283
   },
   {
     "id": "sh28_silent_echo",
@@ -378,9 +378,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "sepia_memory",
     "text": "\"Noong binabasa mo sa akin yung imbitasyon, sumasabay ako sa'yo ng tahimik.\"",
     "startSec": 109.42,
-    "endSec": 113.84,
+    "endSec": 114.0,
     "startFrame": 3283,
-    "endFrame": 3415
+    "endFrame": 3420
   },
   {
     "id": "sh29_marco_cry",
@@ -389,9 +389,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "tear_heavy",
     "text": "Tuluyan nang napaiyak si Marco. \"Bakit hindi niyo po ako sinita?\"",
     "startSec": 114.0,
-    "endSec": 117.96,
+    "endSec": 118.12,
     "startFrame": 3420,
-    "endFrame": 3539
+    "endFrame": 3544
   },
   {
     "id": "sh30_aparador_open",
@@ -400,9 +400,9 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "aparador_gold",
     "text": "Binuksan ng kanyang ina ang lumang aparador. Sa loob nito ay may bagong bestida, isang pares ng sapatos, at maliit na handbag.",
     "startSec": 118.12,
-    "endSec": 126.44,
+    "endSec": 126.64,
     "startFrame": 3544,
-    "endFrame": 3793
+    "endFrame": 3799
   },
   {
     "id": "sh31_five_am",
@@ -411,19 +411,41 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
     "mood": "dawn_hope",
     "text": "\"Hanggang kaninang umaga kasi, anak, umaasa akong magbabago pa ang isip mo. Alas-singko pa lang, nakabihis na ako.\"",
     "startSec": 126.64,
-    "endSec": 134.04,
+    "endSec": 134.22,
     "startFrame": 3799,
-    "endFrame": 4021
+    "endFrame": 4027
   },
   {
-    "id": "sh32_moral_outro",
+    "id": "sh32_moral_embrace",
     "speaker": "narrator",
     "world": "moral_outro",
     "mood": "golden_embrace",
-    "text": "Kaya ang aral sa kwentong ito, huwag na huwag mong ikahiya ang mga magulang mo dahil sa kanilang kahirapan. Dahil habang abala kang itago sa mundo kung sino ang nanay mo, siya naman, buong buhay niyang ipinagmamalaki sa mundo na ikaw ang anak niya.",
+    "text": "Kaya ang aral sa kwentong ito, huwag na huwag mong ikahiya ang mga magulang mo dahil sa kanilang kahirapan.",
     "startSec": 134.22,
-    "endSec": 152.0,
+    "endSec": 140.9,
     "startFrame": 4027,
+    "endFrame": 4227
+  },
+  {
+    "id": "sh33_moral_pride",
+    "speaker": "narrator",
+    "world": "moral_outro",
+    "mood": "golden_embrace",
+    "text": "Dahil habang abala kang itago sa mundo kung sino ang nanay mo,",
+    "startSec": 140.9,
+    "endSec": 144.85,
+    "startFrame": 4227,
+    "endFrame": 4346
+  },
+  {
+    "id": "sh34_moral_crane",
+    "speaker": "narrator",
+    "world": "moral_outro",
+    "mood": "golden_embrace",
+    "text": "siya naman, buong buhay niyang ipinagmamalaki sa mundo na ikaw ang anak niya.",
+    "startSec": 144.85,
+    "endSec": 152.0,
+    "startFrame": 4346,
     "endFrame": 4560
   }
 ],
@@ -3473,398 +3495,398 @@ export const MARCO_TIMELINE: MarcoTimelineData = {
   {
     "word": "Kaya",
     "startTimeInSeconds": 134.24,
-    "endTimeInSeconds": 134.661,
+    "endTimeInSeconds": 134.6,
     "startFrame": 4027,
-    "endFrame": 4040,
+    "endFrame": 4038,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "ang",
-    "startTimeInSeconds": 134.661,
-    "endTimeInSeconds": 134.904,
-    "startFrame": 4040,
-    "endFrame": 4047,
+    "startTimeInSeconds": 134.6,
+    "endTimeInSeconds": 134.808,
+    "startFrame": 4038,
+    "endFrame": 4044,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "aral",
-    "startTimeInSeconds": 134.904,
-    "endTimeInSeconds": 135.325,
-    "startFrame": 4047,
-    "endFrame": 4060,
+    "startTimeInSeconds": 134.808,
+    "endTimeInSeconds": 135.168,
+    "startFrame": 4044,
+    "endFrame": 4055,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "sa",
-    "startTimeInSeconds": 135.325,
-    "endTimeInSeconds": 135.535,
-    "startFrame": 4060,
-    "endFrame": 4066,
+    "startTimeInSeconds": 135.168,
+    "endTimeInSeconds": 135.348,
+    "startFrame": 4055,
+    "endFrame": 4060,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "kwentong",
-    "startTimeInSeconds": 135.535,
-    "endTimeInSeconds": 136.084,
-    "startFrame": 4066,
-    "endFrame": 4083,
+    "startTimeInSeconds": 135.348,
+    "endTimeInSeconds": 135.817,
+    "startFrame": 4060,
+    "endFrame": 4075,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "ito,",
-    "startTimeInSeconds": 136.084,
-    "endTimeInSeconds": 136.474,
-    "startFrame": 4083,
-    "endFrame": 4094,
+    "startTimeInSeconds": 135.817,
+    "endTimeInSeconds": 136.15,
+    "startFrame": 4075,
+    "endFrame": 4084,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "huwag",
-    "startTimeInSeconds": 136.474,
-    "endTimeInSeconds": 136.927,
-    "startFrame": 4094,
-    "endFrame": 4108,
+    "startTimeInSeconds": 136.56,
+    "endTimeInSeconds": 136.884,
+    "startFrame": 4097,
+    "endFrame": 4107,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "na",
-    "startTimeInSeconds": 136.927,
-    "endTimeInSeconds": 137.137,
-    "startFrame": 4108,
-    "endFrame": 4114,
+    "startTimeInSeconds": 136.884,
+    "endTimeInSeconds": 137.035,
+    "startFrame": 4107,
+    "endFrame": 4111,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "huwag",
-    "startTimeInSeconds": 137.137,
-    "endTimeInSeconds": 137.59,
-    "startFrame": 4114,
-    "endFrame": 4128,
+    "startTimeInSeconds": 137.035,
+    "endTimeInSeconds": 137.359,
+    "startFrame": 4111,
+    "endFrame": 4121,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "mong",
-    "startTimeInSeconds": 137.59,
-    "endTimeInSeconds": 137.865,
-    "startFrame": 4128,
-    "endFrame": 4136,
+    "startTimeInSeconds": 137.359,
+    "endTimeInSeconds": 137.556,
+    "startFrame": 4121,
+    "endFrame": 4127,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "ikahiya",
-    "startTimeInSeconds": 137.865,
-    "endTimeInSeconds": 138.675,
-    "startFrame": 4136,
-    "endFrame": 4160,
+    "startTimeInSeconds": 137.556,
+    "endTimeInSeconds": 138.136,
+    "startFrame": 4127,
+    "endFrame": 4144,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "ang",
-    "startTimeInSeconds": 138.675,
-    "endTimeInSeconds": 138.918,
-    "startFrame": 4160,
-    "endFrame": 4168,
+    "startTimeInSeconds": 138.136,
+    "endTimeInSeconds": 138.309,
+    "startFrame": 4144,
+    "endFrame": 4149,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "mga",
-    "startTimeInSeconds": 138.918,
-    "endTimeInSeconds": 139.16,
-    "startFrame": 4168,
-    "endFrame": 4175,
+    "startTimeInSeconds": 138.309,
+    "endTimeInSeconds": 138.483,
+    "startFrame": 4149,
+    "endFrame": 4154,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "magulang",
-    "startTimeInSeconds": 139.16,
-    "endTimeInSeconds": 139.856,
-    "startFrame": 4175,
-    "endFrame": 4196,
+    "startTimeInSeconds": 138.483,
+    "endTimeInSeconds": 138.981,
+    "startFrame": 4154,
+    "endFrame": 4169,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "mo",
-    "startTimeInSeconds": 139.856,
-    "endTimeInSeconds": 140.066,
-    "startFrame": 4196,
-    "endFrame": 4202,
+    "startTimeInSeconds": 138.981,
+    "endTimeInSeconds": 139.131,
+    "startFrame": 4169,
+    "endFrame": 4174,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "dahil",
-    "startTimeInSeconds": 140.066,
-    "endTimeInSeconds": 140.519,
-    "startFrame": 4202,
-    "endFrame": 4216,
+    "startTimeInSeconds": 139.131,
+    "endTimeInSeconds": 139.456,
+    "startFrame": 4174,
+    "endFrame": 4184,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "sa",
-    "startTimeInSeconds": 140.519,
-    "endTimeInSeconds": 140.73,
-    "startFrame": 4216,
-    "endFrame": 4222,
+    "startTimeInSeconds": 139.456,
+    "endTimeInSeconds": 139.606,
+    "startFrame": 4184,
+    "endFrame": 4188,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "kanilang",
-    "startTimeInSeconds": 141.04,
-    "endTimeInSeconds": 141.493,
-    "startFrame": 4231,
-    "endFrame": 4245,
+    "startTimeInSeconds": 139.606,
+    "endTimeInSeconds": 140.104,
+    "startFrame": 4188,
+    "endFrame": 4203,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "kahirapan.",
-    "startTimeInSeconds": 141.493,
-    "endTimeInSeconds": 142.063,
-    "startFrame": 4245,
-    "endFrame": 4262,
+    "startTimeInSeconds": 140.104,
+    "endTimeInSeconds": 140.73,
+    "startFrame": 4203,
+    "endFrame": 4222,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh32_moral_embrace"
   },
   {
     "word": "Dahil",
-    "startTimeInSeconds": 142.063,
-    "endTimeInSeconds": 142.359,
-    "startFrame": 4262,
-    "endFrame": 4271,
+    "startTimeInSeconds": 141.04,
+    "endTimeInSeconds": 141.393,
+    "startFrame": 4231,
+    "endFrame": 4242,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "habang",
-    "startTimeInSeconds": 142.359,
-    "endTimeInSeconds": 142.675,
-    "startFrame": 4271,
-    "endFrame": 4280,
+    "startTimeInSeconds": 141.393,
+    "endTimeInSeconds": 141.77,
+    "startFrame": 4242,
+    "endFrame": 4253,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "abala",
-    "startTimeInSeconds": 142.675,
-    "endTimeInSeconds": 143.066,
-    "startFrame": 4280,
-    "endFrame": 4292,
+    "startTimeInSeconds": 141.77,
+    "endTimeInSeconds": 142.237,
+    "startFrame": 4253,
+    "endFrame": 4267,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "kang",
-    "startTimeInSeconds": 143.066,
-    "endTimeInSeconds": 143.245,
-    "startFrame": 4292,
-    "endFrame": 4297,
+    "startTimeInSeconds": 142.237,
+    "endTimeInSeconds": 142.45,
+    "startFrame": 4267,
+    "endFrame": 4274,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "itago",
-    "startTimeInSeconds": 143.245,
-    "endTimeInSeconds": 143.636,
-    "startFrame": 4297,
-    "endFrame": 4309,
+    "startTimeInSeconds": 142.45,
+    "endTimeInSeconds": 142.917,
+    "startFrame": 4274,
+    "endFrame": 4288,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "sa",
-    "startTimeInSeconds": 143.636,
-    "endTimeInSeconds": 143.773,
-    "startFrame": 4309,
-    "endFrame": 4313,
+    "startTimeInSeconds": 142.917,
+    "endTimeInSeconds": 143.081,
+    "startFrame": 4288,
+    "endFrame": 4292,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "mundo",
-    "startTimeInSeconds": 143.773,
-    "endTimeInSeconds": 144.068,
-    "startFrame": 4313,
-    "endFrame": 4322,
+    "startTimeInSeconds": 143.081,
+    "endTimeInSeconds": 143.434,
+    "startFrame": 4292,
+    "endFrame": 4303,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "kung",
-    "startTimeInSeconds": 144.068,
-    "endTimeInSeconds": 144.247,
-    "startFrame": 4322,
-    "endFrame": 4327,
+    "startTimeInSeconds": 143.434,
+    "endTimeInSeconds": 143.647,
+    "startFrame": 4303,
+    "endFrame": 4309,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "sino",
-    "startTimeInSeconds": 144.247,
-    "endTimeInSeconds": 144.522,
-    "startFrame": 4327,
-    "endFrame": 4336,
+    "startTimeInSeconds": 143.647,
+    "endTimeInSeconds": 143.975,
+    "startFrame": 4309,
+    "endFrame": 4319,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "ang",
-    "startTimeInSeconds": 144.522,
-    "endTimeInSeconds": 144.68,
-    "startFrame": 4336,
-    "endFrame": 4340,
+    "startTimeInSeconds": 143.975,
+    "endTimeInSeconds": 144.164,
+    "startFrame": 4319,
+    "endFrame": 4325,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "nanay",
-    "startTimeInSeconds": 144.97,
-    "endTimeInSeconds": 145.291,
-    "startFrame": 4349,
-    "endFrame": 4359,
+    "startTimeInSeconds": 144.164,
+    "endTimeInSeconds": 144.516,
+    "startFrame": 4325,
+    "endFrame": 4335,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "mo,",
-    "startTimeInSeconds": 145.291,
-    "endTimeInSeconds": 145.44,
-    "startFrame": 4359,
-    "endFrame": 4363,
+    "startTimeInSeconds": 144.516,
+    "endTimeInSeconds": 144.68,
+    "startFrame": 4335,
+    "endFrame": 4340,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh33_moral_pride"
   },
   {
     "word": "siya",
-    "startTimeInSeconds": 145.44,
-    "endTimeInSeconds": 145.738,
-    "startFrame": 4363,
-    "endFrame": 4372,
+    "startTimeInSeconds": 144.97,
+    "endTimeInSeconds": 145.3,
+    "startFrame": 4349,
+    "endFrame": 4359,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "naman,",
-    "startTimeInSeconds": 145.738,
-    "endTimeInSeconds": 146.058,
-    "startFrame": 4372,
-    "endFrame": 4382,
+    "startTimeInSeconds": 145.3,
+    "endTimeInSeconds": 145.656,
+    "startFrame": 4359,
+    "endFrame": 4370,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "buong",
-    "startTimeInSeconds": 146.058,
-    "endTimeInSeconds": 146.379,
-    "startFrame": 4382,
-    "endFrame": 4391,
+    "startTimeInSeconds": 145.656,
+    "endTimeInSeconds": 146.011,
+    "startFrame": 4370,
+    "endFrame": 4380,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "buhay",
-    "startTimeInSeconds": 146.379,
-    "endTimeInSeconds": 146.699,
-    "startFrame": 4391,
-    "endFrame": 4401,
+    "startTimeInSeconds": 146.011,
+    "endTimeInSeconds": 146.366,
+    "startFrame": 4380,
+    "endFrame": 4391,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "niyang",
-    "startTimeInSeconds": 146.699,
-    "endTimeInSeconds": 147.043,
-    "startFrame": 4401,
-    "endFrame": 4411,
+    "startTimeInSeconds": 146.366,
+    "endTimeInSeconds": 146.747,
+    "startFrame": 4391,
+    "endFrame": 4402,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "ipinagmamalaki",
-    "startTimeInSeconds": 147.043,
-    "endTimeInSeconds": 148.086,
-    "startFrame": 4411,
-    "endFrame": 4443,
+    "startTimeInSeconds": 146.747,
+    "endTimeInSeconds": 147.903,
+    "startFrame": 4402,
+    "endFrame": 4437,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "sa",
-    "startTimeInSeconds": 148.086,
-    "endTimeInSeconds": 148.235,
-    "startFrame": 4443,
-    "endFrame": 4447,
+    "startTimeInSeconds": 147.903,
+    "endTimeInSeconds": 148.068,
+    "startFrame": 4437,
+    "endFrame": 4442,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "mundo",
-    "startTimeInSeconds": 148.235,
-    "endTimeInSeconds": 148.555,
-    "startFrame": 4447,
-    "endFrame": 4457,
+    "startTimeInSeconds": 148.068,
+    "endTimeInSeconds": 148.424,
+    "startFrame": 4442,
+    "endFrame": 4453,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "na",
-    "startTimeInSeconds": 148.555,
-    "endTimeInSeconds": 148.704,
-    "startFrame": 4457,
-    "endFrame": 4461,
+    "startTimeInSeconds": 148.424,
+    "endTimeInSeconds": 148.589,
+    "startFrame": 4453,
+    "endFrame": 4458,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "ikaw",
-    "startTimeInSeconds": 148.704,
-    "endTimeInSeconds": 149.002,
-    "startFrame": 4461,
-    "endFrame": 4470,
+    "startTimeInSeconds": 148.589,
+    "endTimeInSeconds": 148.919,
+    "startFrame": 4458,
+    "endFrame": 4468,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "ang",
-    "startTimeInSeconds": 149.002,
-    "endTimeInSeconds": 149.174,
-    "startFrame": 4470,
-    "endFrame": 4475,
+    "startTimeInSeconds": 148.919,
+    "endTimeInSeconds": 149.109,
+    "startFrame": 4468,
+    "endFrame": 4473,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "anak",
-    "startTimeInSeconds": 149.174,
-    "endTimeInSeconds": 149.472,
-    "startFrame": 4475,
-    "endFrame": 4484,
+    "startTimeInSeconds": 149.109,
+    "endTimeInSeconds": 149.44,
+    "startFrame": 4473,
+    "endFrame": 4483,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   },
   {
     "word": "niya.",
-    "startTimeInSeconds": 149.472,
+    "startTimeInSeconds": 149.44,
     "endTimeInSeconds": 149.77,
-    "startFrame": 4484,
+    "startFrame": 4483,
     "endFrame": 4493,
     "speaker": "narrator",
-    "sceneId": "sh32_moral_outro"
+    "sceneId": "sh34_moral_crane"
   }
 ],
 };

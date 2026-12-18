@@ -4,8 +4,8 @@ import { MARCO_TIMELINE } from './marco/marcoTimeline';
 import { MarcoSceneDirector } from './marco/MarcoSceneDirector';
 import { PedroSubtitleOverlay } from './pedro/PedroSubtitleOverlay';
 
-// Smooth 8-frame dip transitions between major story acts
-const ACT_TRANSITION_FRAMES = [262, 627, 1589, 1952, 2920, 3545, 4027] as const;
+// Smooth 8-frame dip transitions aligned to exact contiguous act boundaries
+const ACT_TRANSITION_FRAMES = [262, 626, 1588, 1952, 2919, 3544, 4027] as const;
 
 export const MarcoComposition: React.FC = () => {
   const frame = useCurrentFrame();

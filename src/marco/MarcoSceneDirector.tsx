@@ -65,7 +65,9 @@ export const MarcoSceneDirector: React.FC = () => {
   const frame = useCurrentFrame();
   const shot =
     MARCO_TIMELINE.shots.find((s) => frame >= s.startFrame && frame < s.endFrame) ||
-    MARCO_TIMELINE.shots[MARCO_TIMELINE.shots.length - 1];
+    (frame < MARCO_TIMELINE.shots[0].startFrame
+      ? MARCO_TIMELINE.shots[0]
+      : MARCO_TIMELINE.shots[MARCO_TIMELINE.shots.length - 1]);
 
   return (
     <ThreeCanvas

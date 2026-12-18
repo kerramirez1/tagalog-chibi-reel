@@ -688,9 +688,9 @@ function getArmAngles(pose: MarcoArmPose, side: -1 | 1, frame: number): { should
     case 'crossed':
       return { shoulderZ: side * 0.52, elbowZ: -side * 1.1 };
     case 'hold_paper':
-      return { shoulderZ: -side * 0.32, elbowZ: -side * 1.15 };
+      return { shoulderZ: -side * 0.44, elbowZ: -side * 1.48 };
     case 'hold_phone':
-      return { shoulderZ: side * 1.38, elbowZ: side * 1.25 };
+      return { shoulderZ: side * 1.18, elbowZ: side * 1.15 };
     case 'hold_plate':
       return { shoulderZ: -side * 0.3, elbowZ: -side * 0.9 };
     case 'shoo':
@@ -768,8 +768,8 @@ export const MarcoStickmanRig: React.FC<MarcoStickmanRigProps> = ({
   const lArm = getArmAngles(leftArm, -1, frame);
   const rArm = getArmAngles(rightArm, 1, frame);
 
-  const legSpread = sitting ? 0.24 : 0.17;
-  const legHeight = sitting ? 0.36 : 0.68;
+  const isPhone = heldProp === 'phone';
+  const bodyYOffset = sitting ? -0.22 : 0;
 
   return (
     <group position={position} scale={[scale * (flipX ? -1 : 1), scale, scale]}>
@@ -779,26 +779,46 @@ export const MarcoStickmanRig: React.FC<MarcoStickmanRigProps> = ({
       </mesh>
 
       <group rotation={[0, yaw, tiltZ]}>
-        {/* Legs */}
-        {[-1, 1].map((side) => (
-          <group
-            key={`leg_${side}`}
-            position={[side * legSpread, 0.68, 0]}
-            rotation={[sitting ? -Math.PI / 2.2 : 0, 0, side * 0.11]}
-          >
-            <mesh position={[0, -legHeight / 2, 0]}>
-              <cylinderGeometry args={[0.027, 0.027, legHeight, 8]} />
-              <meshBasicMaterial color={INK} toneMapped={false} />
-            </mesh>
-            <mesh position={[side * 0.04, -legHeight, 0.03]} rotation={[0, 0, Math.PI / 2]}>
-              <capsuleGeometry args={[0.025, 0.07, 4, 6]} />
-              <meshBasicMaterial color={INK} toneMapped={false} />
-            </mesh>
-          </group>
-        ))}
+        {/* Legs: natural standing OR seated thighs forward + shins down to floor */}
+        {[-1, 1].map((side) =>
+          sitting ? (
+            <group key={`leg_sit_${side}`} position={[side * 0.2, 0.46, 0.04]}>
+              {/* Thigh forward toward +Z */}
+              <mesh position={[0, 0, 0.16]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.027, 0.027, 0.32, 8]} />
+                <meshBasicMaterial color={INK} toneMapped={false} />
+              </mesh>
+              {/* Shin straight down from knee to floor */}
+              <mesh position={[0, -0.21, 0.32]}>
+                <cylinderGeometry args={[0.026, 0.026, 0.42, 8]} />
+                <meshBasicMaterial color={INK} toneMapped={false} />
+              </mesh>
+              {/* Foot planted flat on floor */}
+              <mesh position={[0, -0.43, 0.37]} rotation={[Math.PI / 2, 0, 0]}>
+                <capsuleGeometry args={[0.025, 0.07, 4, 6]} />
+                <meshBasicMaterial color={INK} toneMapped={false} />
+              </mesh>
+            </group>
+          ) : (
+            <group
+              key={`leg_${side}`}
+              position={[side * 0.17, 0.68, 0]}
+              rotation={[0, 0, side * 0.11]}
+            >
+              <mesh position={[0, -0.34, 0]}>
+                <cylinderGeometry args={[0.027, 0.027, 0.68, 8]} />
+                <meshBasicMaterial color={INK} toneMapped={false} />
+              </mesh>
+              <mesh position={[side * 0.04, -0.68, 0.03]} rotation={[0, 0, Math.PI / 2]}>
+                <capsuleGeometry args={[0.025, 0.07, 4, 6]} />
+                <meshBasicMaterial color={INK} toneMapped={false} />
+              </mesh>
+            </group>
+          )
+        )}
 
         {/* Torso */}
-        <mesh position={[0, 1.06 + idleBob, 0]}>
+        <mesh position={[0, 1.06 + bodyYOffset + idleBob, 0]}>
           <planeGeometry args={[0.74, 0.92]} />
           <meshBasicMaterial map={bodyTex} alphaTest={0.35} side={THREE.DoubleSide} toneMapped={false} />
         </mesh>
@@ -810,7 +830,7 @@ export const MarcoStickmanRig: React.FC<MarcoStickmanRigProps> = ({
         ].map(({ side, ang }) => (
           <group
             key={`arm_${side}`}
-            position={[side * 0.25, 1.24 + idleBob, 0.02]}
+            position={[side * 0.25, 1.24 + bodyYOffset + idleBob, 0.02]}
             rotation={[0, 0, ang.shoulderZ]}
           >
             <mesh position={[0, -0.22, 0]}>
@@ -827,8 +847,8 @@ export const MarcoStickmanRig: React.FC<MarcoStickmanRigProps> = ({
                 <meshBasicMaterial color={INK} toneMapped={false} />
               </mesh>
               {side === 1 && propTex && (
-                <mesh position={[0.08, -0.34, 0.05]}>
-                  <planeGeometry args={[0.38, 0.38]} />
+                <mesh position={[isPhone ? 0.02 : 0.04, -0.32, isPhone ? 0.04 : 0.14]}>
+                  <planeGeometry args={isPhone ? [0.22, 0.22] : [0.38, 0.38]} />
                   <meshBasicMaterial map={propTex} alphaTest={0.2} side={THREE.DoubleSide} toneMapped={false} />
                 </mesh>
               )}
@@ -837,7 +857,7 @@ export const MarcoStickmanRig: React.FC<MarcoStickmanRigProps> = ({
         ))}
 
         {/* Round 2D White Ink-Outlined Head */}
-        <mesh position={[0, 1.76 + idleBob * 1.3, 0.03]}>
+        <mesh position={[0, 1.76 + bodyYOffset + idleBob * 1.3, 0.03]}>
           <planeGeometry args={[0.98, 0.98]} />
           <meshBasicMaterial map={headTex} alphaTest={0.35} side={THREE.DoubleSide} toneMapped={false} />
         </mesh>
