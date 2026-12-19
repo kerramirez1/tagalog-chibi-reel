@@ -12,6 +12,8 @@ import { RizalLotto1892Composition } from './RizalLotto1892Composition';
 import { RIZAL_TIMELINE } from './rizal/rizalTimeline';
 import { KulasFishingFailComposition } from './KulasFishingFailComposition';
 import { KULAS_TIMELINE } from './kulas/kulasTimeline';
+import { StruckSevenTimesComposition } from './roy/StruckSevenTimesComposition';
+import { ROY_TIMELINE } from './roy/royTimeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -61,6 +63,14 @@ export const RemotionRoot: React.FC = () => {
         component={KulasFishingFailComposition}
         durationInFrames={KULAS_TIMELINE.totalFrames}
         fps={KULAS_TIMELINE.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="StruckSevenTimes"
+        component={StruckSevenTimesComposition}
+        durationInFrames={ROY_TIMELINE.totalFrames}
+        fps={ROY_TIMELINE.fps}
         width={1080}
         height={1920}
       />
