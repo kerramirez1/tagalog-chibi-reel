@@ -108,7 +108,7 @@ export const BedroomWorld: React.FC<{
       </group>
 
       {/* ---- wall clock (right, ticking second hand) ---- */}
-      <group position={[0.84, 3.06, -1.7]}>
+      <group position={[0.72, 3.06, -1.7]}>
         <Cyl pos={[0, 0, 0]} r={0.27} h={0.06} color="#e8e2d4" rot={[Math.PI / 2, 0, 0]} />
         <Cyl pos={[0, 0, -0.02]} r={0.3} h={0.045} color="#2b3040" rot={[Math.PI / 2, 0, 0]} />
         <Box pos={[0.05, 0.07, 0.045]} size={[0.035, 0.17, 0.02]} color="#2b3040" rot={[0, 0, -0.6]} />

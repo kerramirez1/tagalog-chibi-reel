@@ -145,7 +145,7 @@ const heroPoses = {
 function heroPoseAt(t: number, frame: number): CharacterPoseState {
   const B = BEATS;
   let p: CharacterPoseState;
-  if (t < B.phone) p = blend(heroPoses.lowered, heroPoses.scroll(frame), seg(t, B.open + 1.2, B.phone));
+  if (t < B.phone) p = blend(heroPoses.lowered, heroPoses.scroll(frame), seg(t, 0.1, 1.1));
   else if (t < B.likes) p = heroPoses.scroll(frame);
   else if (t < B.happy) p = blend(heroPoses.scroll(frame), heroPoses.tapLike(frame), seg(t, B.likes, B.likes + 0.5));
   else if (t < B.lower) p = blend(heroPoses.tapLike(frame), heroPoses.scroll(frame), seg(t, B.happy, B.happy + 0.6));
@@ -216,7 +216,7 @@ const SceneContent: React.FC<{ frame: number; t: number }> = ({ frame, t }) => {
 
   const dawn = seg(t, B.echo1, B.end);
   const lamp = 1 - seg(t, B.echo2, B.end) * 0.45;
-  const phoneHeld = t < B.lower ? seg(t, B.open + 1.2, B.phone) : 1 - seg(t, B.lower, B.lookLife - 0.4);
+  const phoneHeld = t < B.lower ? seg(t, 0, 0.6) : 1 - seg(t, B.lower, B.lookLife - 0.4);
   const phonePos: V3 = [
     lerp(0.28, -0.34, phoneHeld),
     lerp(0.8, 1.16 + Math.sin(frame * 0.045) * 0.012, phoneHeld),
