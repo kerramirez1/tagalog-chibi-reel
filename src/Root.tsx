@@ -18,6 +18,8 @@ import { MaritesComposition } from './marites/MaritesComposition';
 import { MARITES_TIMELINE } from './marites/maritesTimeline';
 import { MarcoRestobarComposition } from './marcorestobar/MarcoRestobarComposition';
 import { MARCO_RESTOBAR_TIMELINE } from './marcorestobar/marcoRestobarTimeline';
+import { NapagiiwananComposition } from './napagiiwanan/NapagiiwananComposition';
+import { NAPAGIIWANAN_TIMELINE } from './napagiiwanan/napagiiwananTimeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -83,6 +85,14 @@ export const RemotionRoot: React.FC = () => {
         component={MarcoRestobarComposition}
         durationInFrames={MARCO_RESTOBAR_TIMELINE.totalFrames}
         fps={MARCO_RESTOBAR_TIMELINE.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Napagiiwanan"
+        component={NapagiiwananComposition}
+        durationInFrames={NAPAGIIWANAN_TIMELINE.totalFrames}
+        fps={NAPAGIIWANAN_TIMELINE.fps}
         width={1080}
         height={1920}
       />

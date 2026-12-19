@@ -1,0 +1,1435 @@
+{
+  "durationSec": 69.71,
+  "transcript": "Bakit pakiramdam mo napag-iiwanan ka na, kahit ginagawa mo naman ang lahat ng kaya mo? Binuksan mo lang ang cellphone mo sandali. May kaklase kang nakapagtapos na. May kaibigan kang may magandang trabaho. May kakilala kang nakabili ng motor. May isa namang ikinasal na at may sariling bahay. Isa-isa mong ni-like ang mga post nila. Masaya ka para sa kanila. Pero pagbaba mo ng cellphone, bigla mong tiningnan ang sarili mong buhay. Pareho pa rin ang kuwarto mo. Pareho pa rin ang problema mo. Pareho pa rin ang perang kinukuwenta mo bago gumastos. Tapos tatanungin mo ang sarili mo: Bakit sila umuusad na? Bakit ako parang nandito pa rin? Pero hindi mo nakikita ang buong kuwento nila. Hindi mo nakikita ang utang nila. Hindi mo nakikita ang pagod nila. Hindi mo nakikita ang mga gabing umiyak din sila at nagtanong kung tama ba ang landas nila. Ang nakikita mo lang ay ang pinakamagandang bahagi ng buhay nila, at ikinukumpara mo iyon sa pinakamabigat na bahagi ng buhay mo. Kaya minsan, hindi ka naman talaga napag-iiwanan. Pagod ka lang. Kaya mas madaling maniwala na huli ka na.",
+  "phrases": [
+    {
+      "text": "Bakit pakiramdam mo napag-iiwanan ka na,",
+      "start": 0.271,
+      "end": 2.287
+    },
+    {
+      "text": "kahit ginagawa mo naman ang lahat ng kaya mo?",
+      "start": 2.838,
+      "end": 5.104
+    },
+    {
+      "text": "Binuksan mo lang ang cellphone mo sandali.",
+      "start": 5.661,
+      "end": 7.316
+    },
+    {
+      "text": "May kaklase kang nakapagtapos na.",
+      "start": 7.703,
+      "end": 9.405
+    },
+    {
+      "text": "May kaibigan kang may magandang trabaho.",
+      "start": 9.898,
+      "end": 11.802
+    },
+    {
+      "text": "May kakilala kang nakabili ng motor.",
+      "start": 12.37,
+      "end": 14.292
+    },
+    {
+      "text": "May isa namang ikinasal na at may sariling bahay.",
+      "start": 14.75,
+      "end": 17.468
+    },
+    {
+      "text": "Isa-isa mong ni-like ang mga post nila.",
+      "start": 18.348,
+      "end": 19.994
+    },
+    {
+      "text": "Masaya ka para sa kanila.",
+      "start": 20.541,
+      "end": 21.758
+    },
+    {
+      "text": "Pero pagbaba mo ng cellphone,",
+      "start": 22.401,
+      "end": 23.977
+    },
+    {
+      "text": "bigla mong tiningnan ang sarili mong buhay.",
+      "start": 24.559,
+      "end": 26.383
+    },
+    {
+      "text": "Pareho pa rin ang kuwarto mo.",
+      "start": 27.289,
+      "end": 28.347
+    },
+    {
+      "text": "Pareho pa rin ang problema mo.",
+      "start": 29.038,
+      "end": 30.199
+    },
+    {
+      "text": "Pareho pa rin ang perang kinukuwenta mo bago gumastos.",
+      "start": 30.859,
+      "end": 33.686
+    },
+    {
+      "text": "Tapos tatanungin mo ang sarili mo:",
+      "start": 34.344,
+      "end": 35.97
+    },
+    {
+      "text": "Bakit sila umuusad na?",
+      "start": 36.381,
+      "end": 38.035
+    },
+    {
+      "text": "Bakit ako",
+      "start": 38.721,
+      "end": 39.317
+    },
+    {
+      "text": "parang nandito pa rin?",
+      "start": 39.738,
+      "end": 40.708
+    },
+    {
+      "text": "Pero hindi mo nakikita ang buong kuwento nila.",
+      "start": 41.576,
+      "end": 43.87
+    },
+    {
+      "text": "Hindi mo nakikita ang utang nila.",
+      "start": 44.408,
+      "end": 45.839
+    },
+    {
+      "text": "Hindi mo nakikita ang pagod nila.",
+      "start": 46.331,
+      "end": 47.922
+    },
+    {
+      "text": "Hindi mo nakikita ang mga gabing umiyak din sila at nagtanong kung tama ba ang landas nila.",
+      "start": 48.407,
+      "end": 52.637
+    },
+    {
+      "text": "Ang nakikita mo lang ay ang pinakamagandang bahagi ng buhay nila,",
+      "start": 53.227,
+      "end": 56.966
+    },
+    {
+      "text": "at ikinukumpara mo iyon sa pinakamabigat na bahagi ng buhay mo.",
+      "start": 57.494,
+      "end": 61.739
+    },
+    {
+      "text": "Kaya minsan,",
+      "start": 62.567,
+      "end": 63.179
+    },
+    {
+      "text": "hindi ka naman talaga napag-iiwanan.",
+      "start": 63.64,
+      "end": 65.256
+    },
+    {
+      "text": "Pagod ka lang.",
+      "start": 65.894,
+      "end": 66.84
+    },
+    {
+      "text": "Kaya mas madaling maniwala na huli ka na.",
+      "start": 67.068,
+      "end": 69.451
+    }
+  ],
+  "words": [
+    {
+      "word": "Bakit",
+      "start": 0.271,
+      "end": 0.739
+    },
+    {
+      "word": "pakiramdam",
+      "start": 0.739,
+      "end": 1.207
+    },
+    {
+      "word": "mo",
+      "start": 1.207,
+      "end": 1.315
+    },
+    {
+      "word": "napag-iiwanan",
+      "start": 1.315,
+      "end": 2.035
+    },
+    {
+      "word": "ka",
+      "start": 2.035,
+      "end": 2.161
+    },
+    {
+      "word": "na,",
+      "start": 2.161,
+      "end": 2.287
+    },
+    {
+      "word": "kahit",
+      "start": 2.838,
+      "end": 3.276
+    },
+    {
+      "word": "ginagawa",
+      "start": 3.276,
+      "end": 3.847
+    },
+    {
+      "word": "mo",
+      "start": 3.847,
+      "end": 4.0
+    },
+    {
+      "word": "naman",
+      "start": 4.0,
+      "end": 4.19
+    },
+    {
+      "word": "ang",
+      "start": 4.19,
+      "end": 4.285
+    },
+    {
+      "word": "lahat",
+      "start": 4.285,
+      "end": 4.552
+    },
+    {
+      "word": "ng",
+      "start": 4.552,
+      "end": 4.666
+    },
+    {
+      "word": "kaya",
+      "start": 4.666,
+      "end": 4.895
+    },
+    {
+      "word": "mo?",
+      "start": 4.895,
+      "end": 5.104
+    },
+    {
+      "word": "Binuksan",
+      "start": 5.661,
+      "end": 6.128
+    },
+    {
+      "word": "mo",
+      "start": 6.128,
+      "end": 6.213
+    },
+    {
+      "word": "lang",
+      "start": 6.213,
+      "end": 6.319
+    },
+    {
+      "word": "ang",
+      "start": 6.319,
+      "end": 6.467
+    },
+    {
+      "word": "cellphone",
+      "start": 6.467,
+      "end": 6.764
+    },
+    {
+      "word": "mo",
+      "start": 6.764,
+      "end": 6.977
+    },
+    {
+      "word": "sandali.",
+      "start": 6.977,
+      "end": 7.316
+    },
+    {
+      "word": "May",
+      "start": 7.703,
+      "end": 7.852
+    },
+    {
+      "word": "kaklase",
+      "start": 7.852,
+      "end": 8.341
+    },
+    {
+      "word": "kang",
+      "start": 8.341,
+      "end": 8.554
+    },
+    {
+      "word": "nakapagtapos",
+      "start": 8.554,
+      "end": 9.214
+    },
+    {
+      "word": "na.",
+      "start": 9.214,
+      "end": 9.405
+    },
+    {
+      "word": "May",
+      "start": 9.898,
+      "end": 10.153
+    },
+    {
+      "word": "kaibigan",
+      "start": 10.153,
+      "end": 10.546
+    },
+    {
+      "word": "kang",
+      "start": 10.546,
+      "end": 10.781
+    },
+    {
+      "word": "may",
+      "start": 10.781,
+      "end": 11.017
+    },
+    {
+      "word": "magandang",
+      "start": 11.017,
+      "end": 11.351
+    },
+    {
+      "word": "trabaho.",
+      "start": 11.351,
+      "end": 11.802
+    },
+    {
+      "word": "May",
+      "start": 12.37,
+      "end": 12.653
+    },
+    {
+      "word": "kakilala",
+      "start": 12.653,
+      "end": 13.078
+    },
+    {
+      "word": "kang",
+      "start": 13.078,
+      "end": 13.321
+    },
+    {
+      "word": "nakabili",
+      "start": 13.321,
+      "end": 13.887
+    },
+    {
+      "word": "ng",
+      "start": 13.887,
+      "end": 14.009
+    },
+    {
+      "word": "motor.",
+      "start": 14.009,
+      "end": 14.292
+    },
+    {
+      "word": "May",
+      "start": 14.75,
+      "end": 14.872
+    },
+    {
+      "word": "isa",
+      "start": 14.872,
+      "end": 15.095
+    },
+    {
+      "word": "namang",
+      "start": 15.095,
+      "end": 15.237
+    },
+    {
+      "word": "ikinasal",
+      "start": 15.237,
+      "end": 16.028
+    },
+    {
+      "word": "na",
+      "start": 16.028,
+      "end": 16.21
+    },
+    {
+      "word": "at",
+      "start": 16.393,
+      "end": 16.555
+    },
+    {
+      "word": "may",
+      "start": 16.555,
+      "end": 16.677
+    },
+    {
+      "word": "sariling",
+      "start": 16.677,
+      "end": 17.001
+    },
+    {
+      "word": "bahay.",
+      "start": 17.001,
+      "end": 17.468
+    },
+    {
+      "word": "Isa-isa",
+      "start": 18.348,
+      "end": 18.818
+    },
+    {
+      "word": "mong",
+      "start": 18.818,
+      "end": 18.916
+    },
+    {
+      "word": "ni-like",
+      "start": 18.916,
+      "end": 19.269
+    },
+    {
+      "word": "ang",
+      "start": 19.269,
+      "end": 19.406
+    },
+    {
+      "word": "mga",
+      "start": 19.406,
+      "end": 19.524
+    },
+    {
+      "word": "post",
+      "start": 19.524,
+      "end": 19.739
+    },
+    {
+      "word": "nila.",
+      "start": 19.739,
+      "end": 19.994
+    },
+    {
+      "word": "Masaya",
+      "start": 20.541,
+      "end": 20.954
+    },
+    {
+      "word": "ka",
+      "start": 20.954,
+      "end": 21.063
+    },
+    {
+      "word": "para",
+      "start": 21.063,
+      "end": 21.323
+    },
+    {
+      "word": "sa",
+      "start": 21.323,
+      "end": 21.475
+    },
+    {
+      "word": "kanila.",
+      "start": 21.475,
+      "end": 21.758
+    },
+    {
+      "word": "Pero",
+      "start": 22.401,
+      "end": 22.686
+    },
+    {
+      "word": "pagbaba",
+      "start": 22.686,
+      "end": 23.298
+    },
+    {
+      "word": "mo",
+      "start": 23.298,
+      "end": 23.408
+    },
+    {
+      "word": "ng",
+      "start": 23.408,
+      "end": 23.517
+    },
+    {
+      "word": "cellphone,",
+      "start": 23.517,
+      "end": 23.977
+    },
+    {
+      "word": "bigla",
+      "start": 24.559,
+      "end": 24.892
+    },
+    {
+      "word": "mong",
+      "start": 24.892,
+      "end": 25.069
+    },
+    {
+      "word": "tiningnan",
+      "start": 25.069,
+      "end": 25.442
+    },
+    {
+      "word": "ang",
+      "start": 25.442,
+      "end": 25.559
+    },
+    {
+      "word": "sarili",
+      "start": 25.559,
+      "end": 25.853
+    },
+    {
+      "word": "mong",
+      "start": 25.853,
+      "end": 26.01
+    },
+    {
+      "word": "buhay.",
+      "start": 26.01,
+      "end": 26.383
+    },
+    {
+      "word": "Pareho",
+      "start": 27.289,
+      "end": 27.738
+    },
+    {
+      "word": "pa",
+      "start": 27.738,
+      "end": 27.818
+    },
+    {
+      "word": "rin",
+      "start": 27.818,
+      "end": 27.882
+    },
+    {
+      "word": "ang",
+      "start": 27.882,
+      "end": 27.962
+    },
+    {
+      "word": "kuwarto",
+      "start": 27.962,
+      "end": 28.171
+    },
+    {
+      "word": "mo.",
+      "start": 28.171,
+      "end": 28.347
+    },
+    {
+      "word": "Pareho",
+      "start": 29.038,
+      "end": 29.407
+    },
+    {
+      "word": "pa",
+      "start": 29.407,
+      "end": 29.536
+    },
+    {
+      "word": "rin",
+      "start": 29.536,
+      "end": 29.609
+    },
+    {
+      "word": "ang",
+      "start": 29.609,
+      "end": 29.683
+    },
+    {
+      "word": "problema",
+      "start": 29.683,
+      "end": 29.886
+    },
+    {
+      "word": "mo.",
+      "start": 29.886,
+      "end": 30.199
+    },
+    {
+      "word": "Pareho",
+      "start": 30.859,
+      "end": 31.268
+    },
+    {
+      "word": "pa",
+      "start": 31.268,
+      "end": 31.424
+    },
+    {
+      "word": "rin",
+      "start": 31.424,
+      "end": 31.522
+    },
+    {
+      "word": "ang",
+      "start": 31.522,
+      "end": 31.619
+    },
+    {
+      "word": "perang",
+      "start": 31.619,
+      "end": 31.951
+    },
+    {
+      "word": "kinukuwenta",
+      "start": 31.951,
+      "end": 32.633
+    },
+    {
+      "word": "mo",
+      "start": 32.633,
+      "end": 32.77
+    },
+    {
+      "word": "bago",
+      "start": 32.77,
+      "end": 33.082
+    },
+    {
+      "word": "gumastos.",
+      "start": 33.082,
+      "end": 33.686
+    },
+    {
+      "word": "Tapos",
+      "start": 34.344,
+      "end": 34.66
+    },
+    {
+      "word": "tatanungin",
+      "start": 34.773,
+      "end": 35.247
+    },
+    {
+      "word": "mo",
+      "start": 35.247,
+      "end": 35.315
+    },
+    {
+      "word": "ang",
+      "start": 35.315,
+      "end": 35.428
+    },
+    {
+      "word": "sarili",
+      "start": 35.428,
+      "end": 35.767
+    },
+    {
+      "word": "mo:",
+      "start": 35.767,
+      "end": 35.97
+    },
+    {
+      "word": "Bakit",
+      "start": 36.381,
+      "end": 36.696
+    },
+    {
+      "word": "sila",
+      "start": 36.696,
+      "end": 37.05
+    },
+    {
+      "word": "umuusad",
+      "start": 37.05,
+      "end": 37.877
+    },
+    {
+      "word": "na?",
+      "start": 37.877,
+      "end": 38.035
+    },
+    {
+      "word": "Bakit",
+      "start": 38.721,
+      "end": 39.13
+    },
+    {
+      "word": "ako",
+      "start": 39.13,
+      "end": 39.317
+    },
+    {
+      "word": "parang",
+      "start": 39.738,
+      "end": 40.26
+    },
+    {
+      "word": "nandito",
+      "start": 40.26,
+      "end": 40.48
+    },
+    {
+      "word": "pa",
+      "start": 40.48,
+      "end": 40.6
+    },
+    {
+      "word": "rin?",
+      "start": 40.6,
+      "end": 40.708
+    },
+    {
+      "word": "Pero",
+      "start": 41.576,
+      "end": 41.799
+    },
+    {
+      "word": "hindi",
+      "start": 41.799,
+      "end": 42.124
+    },
+    {
+      "word": "mo",
+      "start": 42.124,
+      "end": 42.327
+    },
+    {
+      "word": "nakikita",
+      "start": 42.327,
+      "end": 42.835
+    },
+    {
+      "word": "ang",
+      "start": 42.835,
+      "end": 42.997
+    },
+    {
+      "word": "buong",
+      "start": 42.997,
+      "end": 43.241
+    },
+    {
+      "word": "kuwento",
+      "start": 43.241,
+      "end": 43.565
+    },
+    {
+      "word": "nila.",
+      "start": 43.565,
+      "end": 43.87
+    },
+    {
+      "word": "Hindi",
+      "start": 44.408,
+      "end": 44.579
+    },
+    {
+      "word": "mo",
+      "start": 44.579,
+      "end": 44.707
+    },
+    {
+      "word": "nakikita",
+      "start": 44.707,
+      "end": 45.134
+    },
+    {
+      "word": "ang",
+      "start": 45.134,
+      "end": 45.262
+    },
+    {
+      "word": "utang",
+      "start": 45.262,
+      "end": 45.604
+    },
+    {
+      "word": "nila.",
+      "start": 45.604,
+      "end": 45.839
+    },
+    {
+      "word": "Hindi",
+      "start": 46.331,
+      "end": 46.496
+    },
+    {
+      "word": "mo",
+      "start": 46.496,
+      "end": 46.641
+    },
+    {
+      "word": "nakikita",
+      "start": 46.641,
+      "end": 47.054
+    },
+    {
+      "word": "ang",
+      "start": 47.054,
+      "end": 47.178
+    },
+    {
+      "word": "pagod",
+      "start": 47.178,
+      "end": 47.633
+    },
+    {
+      "word": "nila.",
+      "start": 47.633,
+      "end": 47.922
+    },
+    {
+      "word": "Hindi",
+      "start": 48.407,
+      "end": 48.568
+    },
+    {
+      "word": "mo",
+      "start": 48.568,
+      "end": 48.689
+    },
+    {
+      "word": "nakikita",
+      "start": 48.689,
+      "end": 49.092
+    },
+    {
+      "word": "ang",
+      "start": 49.092,
+      "end": 49.233
+    },
+    {
+      "word": "mga",
+      "start": 49.233,
+      "end": 49.354
+    },
+    {
+      "word": "gabing",
+      "start": 49.354,
+      "end": 49.736
+    },
+    {
+      "word": "umiyak",
+      "start": 49.736,
+      "end": 50.26
+    },
+    {
+      "word": "din",
+      "start": 50.26,
+      "end": 50.401
+    },
+    {
+      "word": "sila",
+      "start": 50.401,
+      "end": 50.703
+    },
+    {
+      "word": "at",
+      "start": 50.703,
+      "end": 50.804
+    },
+    {
+      "word": "nagtanong",
+      "start": 50.804,
+      "end": 51.187
+    },
+    {
+      "word": "kung",
+      "start": 51.187,
+      "end": 51.368
+    },
+    {
+      "word": "tama",
+      "start": 51.368,
+      "end": 51.67
+    },
+    {
+      "word": "ba",
+      "start": 51.67,
+      "end": 51.912
+    },
+    {
+      "word": "ang",
+      "start": 51.912,
+      "end": 52.013
+    },
+    {
+      "word": "landas",
+      "start": 52.013,
+      "end": 52.375
+    },
+    {
+      "word": "nila.",
+      "start": 52.375,
+      "end": 52.637
+    },
+    {
+      "word": "Ang",
+      "start": 53.227,
+      "end": 53.55
+    },
+    {
+      "word": "nakikita",
+      "start": 53.55,
+      "end": 53.95
+    },
+    {
+      "word": "mo",
+      "start": 53.95,
+      "end": 54.05
+    },
+    {
+      "word": "lang",
+      "start": 54.05,
+      "end": 54.203
+    },
+    {
+      "word": "ay",
+      "start": 54.421,
+      "end": 54.788
+    },
+    {
+      "word": "ang",
+      "start": 54.965,
+      "end": 55.12
+    },
+    {
+      "word": "pinakamagandang",
+      "start": 55.12,
+      "end": 56.02
+    },
+    {
+      "word": "bahagi",
+      "start": 56.02,
+      "end": 56.38
+    },
+    {
+      "word": "ng",
+      "start": 56.38,
+      "end": 56.48
+    },
+    {
+      "word": "buhay",
+      "start": 56.48,
+      "end": 56.76
+    },
+    {
+      "word": "nila,",
+      "start": 56.76,
+      "end": 56.966
+    },
+    {
+      "word": "at",
+      "start": 57.494,
+      "end": 57.64
+    },
+    {
+      "word": "ikinukumpara",
+      "start": 57.64,
+      "end": 58.38
+    },
+    {
+      "word": "mo",
+      "start": 58.38,
+      "end": 58.52
+    },
+    {
+      "word": "iyon",
+      "start": 58.52,
+      "end": 58.802
+    },
+    {
+      "word": "sa",
+      "start": 59.082,
+      "end": 59.239
+    },
+    {
+      "word": "pinakamabigat",
+      "start": 59.44,
+      "end": 60.35
+    },
+    {
+      "word": "na",
+      "start": 60.35,
+      "end": 60.44
+    },
+    {
+      "word": "bahagi",
+      "start": 60.44,
+      "end": 60.88
+    },
+    {
+      "word": "ng",
+      "start": 60.88,
+      "end": 60.98
+    },
+    {
+      "word": "buhay",
+      "start": 60.98,
+      "end": 61.42
+    },
+    {
+      "word": "mo.",
+      "start": 61.42,
+      "end": 61.739
+    },
+    {
+      "word": "Kaya",
+      "start": 62.567,
+      "end": 62.87
+    },
+    {
+      "word": "minsan,",
+      "start": 62.87,
+      "end": 63.179
+    },
+    {
+      "word": "hindi",
+      "start": 63.64,
+      "end": 63.8
+    },
+    {
+      "word": "ka",
+      "start": 63.8,
+      "end": 63.93
+    },
+    {
+      "word": "naman",
+      "start": 63.93,
+      "end": 64.08
+    },
+    {
+      "word": "talaga",
+      "start": 64.08,
+      "end": 64.32
+    },
+    {
+      "word": "napag-iiwanan.",
+      "start": 64.32,
+      "end": 65.256
+    },
+    {
+      "word": "Pagod",
+      "start": 65.894,
+      "end": 66.35
+    },
+    {
+      "word": "ka",
+      "start": 66.35,
+      "end": 66.52
+    },
+    {
+      "word": "lang.",
+      "start": 66.52,
+      "end": 66.84
+    },
+    {
+      "word": "Kaya",
+      "start": 67.068,
+      "end": 67.24
+    },
+    {
+      "word": "mas",
+      "start": 67.24,
+      "end": 67.39
+    },
+    {
+      "word": "madaling",
+      "start": 67.39,
+      "end": 67.7
+    },
+    {
+      "word": "maniwala",
+      "start": 67.7,
+      "end": 68.18
+    },
+    {
+      "word": "na",
+      "start": 68.18,
+      "end": 68.381
+    },
+    {
+      "word": "huli",
+      "start": 68.689,
+      "end": 69.04
+    },
+    {
+      "word": "ka",
+      "start": 69.04,
+      "end": 69.24
+    },
+    {
+      "word": "na.",
+      "start": 69.24,
+      "end": 69.451
+    }
+  ],
+  "captionChunks": [
+    {
+      "text": "Bakit pakiramdam mo",
+      "startSec": 0.271,
+      "endSec": 1.315
+    },
+    {
+      "text": "napag-iiwanan ka na,",
+      "startSec": 1.315,
+      "endSec": 2.287
+    },
+    {
+      "text": "kahit ginagawa mo",
+      "startSec": 2.838,
+      "endSec": 4.0
+    },
+    {
+      "text": "naman ang lahat",
+      "startSec": 4.0,
+      "endSec": 4.552
+    },
+    {
+      "text": "ng kaya mo?",
+      "startSec": 4.552,
+      "endSec": 5.104
+    },
+    {
+      "text": "Binuksan mo lang",
+      "startSec": 5.661,
+      "endSec": 6.319
+    },
+    {
+      "text": "ang cellphone",
+      "startSec": 6.319,
+      "endSec": 6.764
+    },
+    {
+      "text": "mo sandali.",
+      "startSec": 6.764,
+      "endSec": 7.316
+    },
+    {
+      "text": "May kaklase kang",
+      "startSec": 7.703,
+      "endSec": 8.554
+    },
+    {
+      "text": "nakapagtapos na.",
+      "startSec": 8.554,
+      "endSec": 9.405
+    },
+    {
+      "text": "May kaibigan kang",
+      "startSec": 9.898,
+      "endSec": 10.781
+    },
+    {
+      "text": "may magandang trabaho.",
+      "startSec": 10.781,
+      "endSec": 11.802
+    },
+    {
+      "text": "May kakilala kang",
+      "startSec": 12.37,
+      "endSec": 13.321
+    },
+    {
+      "text": "nakabili ng motor.",
+      "startSec": 13.321,
+      "endSec": 14.292
+    },
+    {
+      "text": "May isa namang",
+      "startSec": 14.75,
+      "endSec": 15.237
+    },
+    {
+      "text": "ikinasal na at",
+      "startSec": 15.237,
+      "endSec": 16.555
+    },
+    {
+      "text": "may sariling bahay.",
+      "startSec": 16.555,
+      "endSec": 17.468
+    },
+    {
+      "text": "Isa-isa mong ni-like",
+      "startSec": 18.348,
+      "endSec": 19.269
+    },
+    {
+      "text": "ang mga",
+      "startSec": 19.269,
+      "endSec": 19.524
+    },
+    {
+      "text": "post nila.",
+      "startSec": 19.524,
+      "endSec": 19.994
+    },
+    {
+      "text": "Masaya ka para",
+      "startSec": 20.541,
+      "endSec": 21.323
+    },
+    {
+      "text": "sa kanila.",
+      "startSec": 21.323,
+      "endSec": 21.758
+    },
+    {
+      "text": "Pero pagbaba mo",
+      "startSec": 22.401,
+      "endSec": 23.408
+    },
+    {
+      "text": "ng cellphone,",
+      "startSec": 23.408,
+      "endSec": 23.977
+    },
+    {
+      "text": "bigla mong tiningnan",
+      "startSec": 24.559,
+      "endSec": 25.442
+    },
+    {
+      "text": "ang sarili",
+      "startSec": 25.442,
+      "endSec": 25.853
+    },
+    {
+      "text": "mong buhay.",
+      "startSec": 25.853,
+      "endSec": 26.383
+    },
+    {
+      "text": "Pareho pa rin",
+      "startSec": 27.289,
+      "endSec": 27.882
+    },
+    {
+      "text": "ang kuwarto mo.",
+      "startSec": 27.882,
+      "endSec": 28.347
+    },
+    {
+      "text": "Pareho pa rin",
+      "startSec": 29.038,
+      "endSec": 29.609
+    },
+    {
+      "text": "ang problema mo.",
+      "startSec": 29.609,
+      "endSec": 30.199
+    },
+    {
+      "text": "Pareho pa rin",
+      "startSec": 30.859,
+      "endSec": 31.522
+    },
+    {
+      "text": "ang perang kinukuwenta",
+      "startSec": 31.522,
+      "endSec": 32.633
+    },
+    {
+      "text": "mo bago gumastos.",
+      "startSec": 32.633,
+      "endSec": 33.686
+    },
+    {
+      "text": "Tapos tatanungin mo",
+      "startSec": 34.344,
+      "endSec": 35.315
+    },
+    {
+      "text": "ang sarili mo:",
+      "startSec": 35.315,
+      "endSec": 35.97
+    },
+    {
+      "text": "Bakit sila",
+      "startSec": 36.381,
+      "endSec": 37.05
+    },
+    {
+      "text": "umuusad na?",
+      "startSec": 37.05,
+      "endSec": 38.035
+    },
+    {
+      "text": "Bakit ako",
+      "startSec": 38.721,
+      "endSec": 39.317
+    },
+    {
+      "text": "parang nandito",
+      "startSec": 39.738,
+      "endSec": 40.48
+    },
+    {
+      "text": "pa rin?",
+      "startSec": 40.48,
+      "endSec": 40.708
+    },
+    {
+      "text": "Pero hindi mo",
+      "startSec": 41.576,
+      "endSec": 42.327
+    },
+    {
+      "text": "nakikita ang buong",
+      "startSec": 42.327,
+      "endSec": 43.241
+    },
+    {
+      "text": "kuwento nila.",
+      "startSec": 43.241,
+      "endSec": 43.87
+    },
+    {
+      "text": "Hindi mo nakikita",
+      "startSec": 44.408,
+      "endSec": 45.134
+    },
+    {
+      "text": "ang utang nila.",
+      "startSec": 45.134,
+      "endSec": 45.839
+    },
+    {
+      "text": "Hindi mo nakikita",
+      "startSec": 46.331,
+      "endSec": 47.054
+    },
+    {
+      "text": "ang pagod nila.",
+      "startSec": 47.054,
+      "endSec": 47.922
+    },
+    {
+      "text": "Hindi mo nakikita",
+      "startSec": 48.407,
+      "endSec": 49.092
+    },
+    {
+      "text": "ang mga gabing",
+      "startSec": 49.092,
+      "endSec": 49.736
+    },
+    {
+      "text": "umiyak din sila",
+      "startSec": 49.736,
+      "endSec": 50.703
+    },
+    {
+      "text": "at nagtanong kung",
+      "startSec": 50.703,
+      "endSec": 51.368
+    },
+    {
+      "text": "tama ba ang",
+      "startSec": 51.368,
+      "endSec": 52.013
+    },
+    {
+      "text": "landas nila.",
+      "startSec": 52.013,
+      "endSec": 52.637
+    },
+    {
+      "text": "Ang nakikita mo",
+      "startSec": 53.227,
+      "endSec": 54.05
+    },
+    {
+      "text": "lang ay",
+      "startSec": 54.05,
+      "endSec": 54.788
+    },
+    {
+      "text": "ang pinakamagandang",
+      "startSec": 54.965,
+      "endSec": 56.02
+    },
+    {
+      "text": "bahagi ng",
+      "startSec": 56.02,
+      "endSec": 56.48
+    },
+    {
+      "text": "buhay nila,",
+      "startSec": 56.48,
+      "endSec": 56.966
+    },
+    {
+      "text": "at ikinukumpara",
+      "startSec": 57.494,
+      "endSec": 58.38
+    },
+    {
+      "text": "mo iyon",
+      "startSec": 58.38,
+      "endSec": 58.802
+    },
+    {
+      "text": "sa pinakamabigat",
+      "startSec": 59.082,
+      "endSec": 60.35
+    },
+    {
+      "text": "na bahagi ng",
+      "startSec": 60.35,
+      "endSec": 60.98
+    },
+    {
+      "text": "buhay mo.",
+      "startSec": 60.98,
+      "endSec": 61.739
+    },
+    {
+      "text": "Kaya minsan,",
+      "startSec": 62.567,
+      "endSec": 63.179
+    },
+    {
+      "text": "hindi ka naman",
+      "startSec": 63.64,
+      "endSec": 64.08
+    },
+    {
+      "text": "talaga napag-iiwanan.",
+      "startSec": 64.08,
+      "endSec": 65.256
+    },
+    {
+      "text": "Pagod ka lang.",
+      "startSec": 65.894,
+      "endSec": 66.84
+    },
+    {
+      "text": "Kaya mas madaling",
+      "startSec": 67.068,
+      "endSec": 67.7
+    },
+    {
+      "text": "maniwala na",
+      "startSec": 67.7,
+      "endSec": 68.381
+    },
+    {
+      "text": "huli ka na.",
+      "startSec": 68.689,
+      "endSec": 69.451
+    }
+  ]
+}
