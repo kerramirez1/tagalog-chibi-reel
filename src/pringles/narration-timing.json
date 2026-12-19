@@ -1,0 +1,1543 @@
+{
+ "durationSec": 66.91,
+ "words": [
+  {
+   "w": "This",
+   "start": 0.0,
+   "end": 0.24
+  },
+  {
+   "w": "man",
+   "start": 0.24,
+   "end": 0.54
+  },
+  {
+   "w": "was",
+   "start": 0.54,
+   "end": 0.8
+  },
+  {
+   "w": "so",
+   "start": 0.8,
+   "end": 1.18
+  },
+  {
+   "w": "proud",
+   "start": 1.18,
+   "end": 1.6
+  },
+  {
+   "w": "of",
+   "start": 1.6,
+   "end": 1.78
+  },
+  {
+   "w": "a",
+   "start": 1.78,
+   "end": 1.92
+  },
+  {
+   "w": "snack",
+   "start": 1.92,
+   "end": 2.14
+  },
+  {
+   "w": "can",
+   "start": 2.14,
+   "end": 2.52
+  },
+  {
+   "w": "that",
+   "start": 2.52,
+   "end": 2.82
+  },
+  {
+   "w": "he",
+   "start": 2.82,
+   "end": 2.92
+  },
+  {
+   "w": "asked",
+   "start": 2.92,
+   "end": 3.26
+  },
+  {
+   "w": "to",
+   "start": 3.26,
+   "end": 3.44
+  },
+  {
+   "w": "be",
+   "start": 3.44,
+   "end": 3.58
+  },
+  {
+   "w": "buried",
+   "start": 3.58,
+   "end": 3.94
+  },
+  {
+   "w": "inside",
+   "start": 3.94,
+   "end": 4.48
+  },
+  {
+   "w": "one.",
+   "start": 4.48,
+   "end": 4.86
+  },
+  {
+   "w": "His",
+   "start": 5.28,
+   "end": 5.42
+  },
+  {
+   "w": "name",
+   "start": 5.42,
+   "end": 5.66
+  },
+  {
+   "w": "was",
+   "start": 5.66,
+   "end": 5.86
+  },
+  {
+   "w": "Frederick",
+   "start": 5.86,
+   "end": 6.28
+  },
+  {
+   "w": "Bauer.",
+   "start": 6.28,
+   "end": 6.74
+  },
+  {
+   "w": "In",
+   "start": 7.18,
+   "end": 7.3
+  },
+  {
+   "w": "the",
+   "start": 7.3,
+   "end": 7.38
+  },
+  {
+   "w": "1960s,",
+   "start": 7.38,
+   "end": 8.18
+  },
+  {
+   "w": "potato",
+   "start": 8.2,
+   "end": 8.54
+  },
+  {
+   "w": "chips",
+   "start": 8.54,
+   "end": 8.84
+  },
+  {
+   "w": "came",
+   "start": 8.84,
+   "end": 9.14
+  },
+  {
+   "w": "in",
+   "start": 9.14,
+   "end": 9.32
+  },
+  {
+   "w": "bags.",
+   "start": 9.32,
+   "end": 9.74
+  },
+  {
+   "w": "They",
+   "start": 10.04,
+   "end": 10.14
+  },
+  {
+   "w": "broke,",
+   "start": 10.14,
+   "end": 10.62
+  },
+  {
+   "w": "they",
+   "start": 10.98,
+   "end": 11.06
+  },
+  {
+   "w": "went",
+   "start": 11.06,
+   "end": 11.22
+  },
+  {
+   "w": "stale,",
+   "start": 11.22,
+   "end": 11.7
+  },
+  {
+   "w": "and",
+   "start": 12.0,
+   "end": 12.26
+  },
+  {
+   "w": "half",
+   "start": 12.26,
+   "end": 12.48
+  },
+  {
+   "w": "the",
+   "start": 12.48,
+   "end": 12.6
+  },
+  {
+   "w": "bag",
+   "start": 12.6,
+   "end": 12.84
+  },
+  {
+   "w": "was",
+   "start": 12.84,
+   "end": 12.98
+  },
+  {
+   "w": "just",
+   "start": 12.98,
+   "end": 13.2
+  },
+  {
+   "w": "air.",
+   "start": 13.2,
+   "end": 13.52
+  },
+  {
+   "w": "So",
+   "start": 14.0,
+   "end": 14.14
+  },
+  {
+   "w": "Frederick",
+   "start": 14.14,
+   "end": 14.56
+  },
+  {
+   "w": "designed",
+   "start": 14.56,
+   "end": 15.04
+  },
+  {
+   "w": "something",
+   "start": 15.04,
+   "end": 15.36
+  },
+  {
+   "w": "completely",
+   "start": 15.36,
+   "end": 16.12
+  },
+  {
+   "w": "different.",
+   "start": 16.12,
+   "end": 16.68
+  },
+  {
+   "w": "A",
+   "start": 17.08,
+   "end": 17.22
+  },
+  {
+   "w": "tall",
+   "start": 17.22,
+   "end": 17.84
+  },
+  {
+   "w": "tube.",
+   "start": 17.84,
+   "end": 18.42
+  },
+  {
+   "w": "Inside",
+   "start": 18.96,
+   "end": 19.32
+  },
+  {
+   "w": "it,",
+   "start": 19.32,
+   "end": 19.52
+  },
+  {
+   "w": "curved",
+   "start": 19.68,
+   "end": 20.0
+  },
+  {
+   "w": "chips",
+   "start": 20.0,
+   "end": 20.38
+  },
+  {
+   "w": "stacked",
+   "start": 20.38,
+   "end": 20.74
+  },
+  {
+   "w": "neatly",
+   "start": 20.74,
+   "end": 21.14
+  },
+  {
+   "w": "on",
+   "start": 21.14,
+   "end": 21.52
+  },
+  {
+   "w": "top",
+   "start": 21.52,
+   "end": 21.7
+  },
+  {
+   "w": "of",
+   "start": 21.7,
+   "end": 21.84
+  },
+  {
+   "w": "each",
+   "start": 21.84,
+   "end": 22.02
+  },
+  {
+   "w": "other,",
+   "start": 22.02,
+   "end": 22.24
+  },
+  {
+   "w": "protected",
+   "start": 22.34,
+   "end": 22.74
+  },
+  {
+   "w": "from",
+   "start": 22.74,
+   "end": 23.02
+  },
+  {
+   "w": "crushing.",
+   "start": 23.02,
+   "end": 23.3
+  },
+  {
+   "w": "People",
+   "start": 23.82,
+   "end": 24.04
+  },
+  {
+   "w": "laughed",
+   "start": 24.04,
+   "end": 24.38
+  },
+  {
+   "w": "at",
+   "start": 24.38,
+   "end": 24.58
+  },
+  {
+   "w": "the",
+   "start": 24.58,
+   "end": 24.66
+  },
+  {
+   "w": "idea.",
+   "start": 24.66,
+   "end": 25.0
+  },
+  {
+   "w": "Chips",
+   "start": 25.28,
+   "end": 25.5
+  },
+  {
+   "w": "in",
+   "start": 25.5,
+   "end": 25.7
+  },
+  {
+   "w": "a",
+   "start": 25.7,
+   "end": 25.84
+  },
+  {
+   "w": "can?",
+   "start": 25.84,
+   "end": 26.16
+  },
+  {
+   "w": "But",
+   "start": 26.54,
+   "end": 26.8
+  },
+  {
+   "w": "the",
+   "start": 26.8,
+   "end": 26.92
+  },
+  {
+   "w": "design",
+   "start": 26.92,
+   "end": 27.32
+  },
+  {
+   "w": "worked.",
+   "start": 27.32,
+   "end": 27.78
+  },
+  {
+   "w": "It",
+   "start": 27.78,
+   "end": 28.24
+  },
+  {
+   "w": "became",
+   "start": 28.24,
+   "end": 28.62
+  },
+  {
+   "w": "Pringles,",
+   "start": 28.62,
+   "end": 29.4
+  },
+  {
+   "w": "one",
+   "start": 29.52,
+   "end": 29.68
+  },
+  {
+   "w": "of",
+   "start": 29.68,
+   "end": 29.8
+  },
+  {
+   "w": "the",
+   "start": 29.8,
+   "end": 29.88
+  },
+  {
+   "w": "most",
+   "start": 29.88,
+   "end": 30.04
+  },
+  {
+   "w": "recognizable",
+   "start": 30.04,
+   "end": 30.68
+  },
+  {
+   "w": "snacks",
+   "start": 30.68,
+   "end": 31.16
+  },
+  {
+   "w": "on",
+   "start": 31.16,
+   "end": 31.46
+  },
+  {
+   "w": "earth.",
+   "start": 31.46,
+   "end": 31.8
+  },
+  {
+   "w": "Frederick",
+   "start": 32.3,
+   "end": 32.58
+  },
+  {
+   "w": "never",
+   "start": 32.58,
+   "end": 33.08
+  },
+  {
+   "w": "stopped",
+   "start": 33.08,
+   "end": 33.44
+  },
+  {
+   "w": "being",
+   "start": 33.44,
+   "end": 33.72
+  },
+  {
+   "w": "proud",
+   "start": 33.72,
+   "end": 34.04
+  },
+  {
+   "w": "of",
+   "start": 34.04,
+   "end": 34.16
+  },
+  {
+   "w": "that",
+   "start": 34.16,
+   "end": 34.28
+  },
+  {
+   "w": "tube.",
+   "start": 34.28,
+   "end": 34.5
+  },
+  {
+   "w": "Years",
+   "start": 34.92,
+   "end": 35.16
+  },
+  {
+   "w": "later,",
+   "start": 35.16,
+   "end": 35.42
+  },
+  {
+   "w": "he",
+   "start": 35.58,
+   "end": 35.64
+  },
+  {
+   "w": "told",
+   "start": 35.64,
+   "end": 35.82
+  },
+  {
+   "w": "his",
+   "start": 35.82,
+   "end": 35.98
+  },
+  {
+   "w": "family",
+   "start": 35.98,
+   "end": 36.24
+  },
+  {
+   "w": "something",
+   "start": 36.24,
+   "end": 36.52
+  },
+  {
+   "w": "strange.",
+   "start": 36.52,
+   "end": 36.92
+  },
+  {
+   "w": "When",
+   "start": 37.38,
+   "end": 37.54
+  },
+  {
+   "w": "he",
+   "start": 37.54,
+   "end": 37.66
+  },
+  {
+   "w": "died,",
+   "start": 37.66,
+   "end": 37.94
+  },
+  {
+   "w": "he",
+   "start": 38.22,
+   "end": 38.36
+  },
+  {
+   "w": "wanted",
+   "start": 38.36,
+   "end": 38.64
+  },
+  {
+   "w": "part",
+   "start": 38.64,
+   "end": 38.92
+  },
+  {
+   "w": "of",
+   "start": 38.92,
+   "end": 39.06
+  },
+  {
+   "w": "his",
+   "start": 39.06,
+   "end": 39.18
+  },
+  {
+   "w": "ashes",
+   "start": 39.18,
+   "end": 39.44
+  },
+  {
+   "w": "buried",
+   "start": 39.44,
+   "end": 39.9
+  },
+  {
+   "w": "in",
+   "start": 39.9,
+   "end": 40.3
+  },
+  {
+   "w": "a",
+   "start": 40.3,
+   "end": 40.44
+  },
+  {
+   "w": "Pringles",
+   "start": 40.44,
+   "end": 40.92
+  },
+  {
+   "w": "can.",
+   "start": 40.92,
+   "end": 41.2
+  },
+  {
+   "w": "They",
+   "start": 41.68,
+   "end": 41.84
+  },
+  {
+   "w": "thought",
+   "start": 41.84,
+   "end": 42.1
+  },
+  {
+   "w": "he",
+   "start": 42.1,
+   "end": 42.22
+  },
+  {
+   "w": "was",
+   "start": 42.22,
+   "end": 42.32
+  },
+  {
+   "w": "joking.",
+   "start": 42.32,
+   "end": 42.58
+  },
+  {
+   "w": "He",
+   "start": 43.08,
+   "end": 43.3
+  },
+  {
+   "w": "was",
+   "start": 43.3,
+   "end": 43.62
+  },
+  {
+   "w": "not.",
+   "start": 43.62,
+   "end": 44.02
+  },
+  {
+   "w": "In",
+   "start": 44.54,
+   "end": 44.66
+  },
+  {
+   "w": "2008,",
+   "start": 44.66,
+   "end": 45.24
+  },
+  {
+   "w": "Frederick",
+   "start": 45.46,
+   "end": 45.72
+  },
+  {
+   "w": "died",
+   "start": 45.72,
+   "end": 46.02
+  },
+  {
+   "w": "at",
+   "start": 46.02,
+   "end": 46.22
+  },
+  {
+   "w": "89.",
+   "start": 46.22,
+   "end": 46.68
+  },
+  {
+   "w": "On",
+   "start": 47.12,
+   "end": 47.32
+  },
+  {
+   "w": "their",
+   "start": 47.32,
+   "end": 47.44
+  },
+  {
+   "w": "way",
+   "start": 47.44,
+   "end": 47.56
+  },
+  {
+   "w": "to",
+   "start": 47.56,
+   "end": 47.68
+  },
+  {
+   "w": "the",
+   "start": 47.68,
+   "end": 47.76
+  },
+  {
+   "w": "funeral",
+   "start": 47.76,
+   "end": 47.98
+  },
+  {
+   "w": "home,",
+   "start": 47.98,
+   "end": 48.4
+  },
+  {
+   "w": "his",
+   "start": 48.62,
+   "end": 48.74
+  },
+  {
+   "w": "children",
+   "start": 48.74,
+   "end": 49.1
+  },
+  {
+   "w": "stopped",
+   "start": 49.1,
+   "end": 49.5
+  },
+  {
+   "w": "at",
+   "start": 49.5,
+   "end": 49.7
+  },
+  {
+   "w": "Walgreens.",
+   "start": 49.7,
+   "end": 50.28
+  },
+  {
+   "w": "They",
+   "start": 50.68,
+   "end": 50.82
+  },
+  {
+   "w": "stood",
+   "start": 50.82,
+   "end": 51.04
+  },
+  {
+   "w": "in",
+   "start": 51.04,
+   "end": 51.26
+  },
+  {
+   "w": "the",
+   "start": 51.26,
+   "end": 51.36
+  },
+  {
+   "w": "snack",
+   "start": 51.36,
+   "end": 51.6
+  },
+  {
+   "w": "aisle",
+   "start": 51.6,
+   "end": 51.94
+  },
+  {
+   "w": "and",
+   "start": 51.94,
+   "end": 52.16
+  },
+  {
+   "w": "debated",
+   "start": 52.16,
+   "end": 52.44
+  },
+  {
+   "w": "the",
+   "start": 52.44,
+   "end": 52.66
+  },
+  {
+   "w": "most",
+   "start": 52.66,
+   "end": 52.82
+  },
+  {
+   "w": "important",
+   "start": 52.82,
+   "end": 53.42
+  },
+  {
+   "w": "question",
+   "start": 53.42,
+   "end": 53.74
+  },
+  {
+   "w": "of",
+   "start": 53.74,
+   "end": 54.04
+  },
+  {
+   "w": "the",
+   "start": 54.04,
+   "end": 54.1
+  },
+  {
+   "w": "day.",
+   "start": 54.1,
+   "end": 54.32
+  },
+  {
+   "w": "Which",
+   "start": 54.76,
+   "end": 55.1
+  },
+  {
+   "w": "flavor",
+   "start": 55.1,
+   "end": 55.6
+  },
+  {
+   "w": "should",
+   "start": 55.6,
+   "end": 56.0
+  },
+  {
+   "w": "hold",
+   "start": 56.0,
+   "end": 56.3
+  },
+  {
+   "w": "dad?",
+   "start": 56.3,
+   "end": 56.74
+  },
+  {
+   "w": "They",
+   "start": 56.74,
+   "end": 57.34
+  },
+  {
+   "w": "chose",
+   "start": 57.34,
+   "end": 57.74
+  },
+  {
+   "w": "original.",
+   "start": 57.74,
+   "end": 58.46
+  },
+  {
+   "w": "Part",
+   "start": 59.12,
+   "end": 59.28
+  },
+  {
+   "w": "of",
+   "start": 59.28,
+   "end": 59.42
+  },
+  {
+   "w": "Frederick",
+   "start": 59.42,
+   "end": 59.62
+  },
+  {
+   "w": "was",
+   "start": 59.62,
+   "end": 59.94
+  },
+  {
+   "w": "placed",
+   "start": 59.94,
+   "end": 60.2
+  },
+  {
+   "w": "inside",
+   "start": 60.2,
+   "end": 60.66
+  },
+  {
+   "w": "the",
+   "start": 60.66,
+   "end": 60.84
+  },
+  {
+   "w": "can",
+   "start": 60.84,
+   "end": 61.06
+  },
+  {
+   "w": "and",
+   "start": 61.06,
+   "end": 61.34
+  },
+  {
+   "w": "buried",
+   "start": 61.34,
+   "end": 61.6
+  },
+  {
+   "w": "with",
+   "start": 61.6,
+   "end": 61.88
+  },
+  {
+   "w": "him.",
+   "start": 61.88,
+   "end": 62.06
+  },
+  {
+   "w": "You",
+   "start": 62.48,
+   "end": 62.54
+  },
+  {
+   "w": "see,",
+   "start": 62.54,
+   "end": 62.68
+  },
+  {
+   "w": "most",
+   "start": 62.8,
+   "end": 62.94
+  },
+  {
+   "w": "inventors",
+   "start": 62.94,
+   "end": 63.46
+  },
+  {
+   "w": "leave",
+   "start": 63.46,
+   "end": 63.68
+  },
+  {
+   "w": "their",
+   "start": 63.68,
+   "end": 63.86
+  },
+  {
+   "w": "work",
+   "start": 63.86,
+   "end": 64.1
+  },
+  {
+   "w": "behind.",
+   "start": 64.1,
+   "end": 64.54
+  },
+  {
+   "w": "Frederick",
+   "start": 64.92,
+   "end": 65.26
+  },
+  {
+   "w": "Bauer",
+   "start": 65.26,
+   "end": 65.66
+  },
+  {
+   "w": "took",
+   "start": 65.66,
+   "end": 66.0
+  },
+  {
+   "w": "his",
+   "start": 66.0,
+   "end": 66.32
+  },
+  {
+   "w": "with",
+   "start": 66.32,
+   "end": 66.66
+  },
+  {
+   "w": "him.",
+   "start": 66.66,
+   "end": 66.88
+  }
+ ],
+ "phrases": [
+  {
+   "text": "This man was so proud of a snack can that he asked to be buried inside one.",
+   "startSec": 0.0,
+   "endSec": 4.86
+  },
+  {
+   "text": "His name was Frederick Bauer.",
+   "startSec": 5.28,
+   "endSec": 6.74
+  },
+  {
+   "text": "In the 1960s, potato chips came in bags.",
+   "startSec": 7.18,
+   "endSec": 9.74
+  },
+  {
+   "text": "They broke, they went stale, and half the bag was just air.",
+   "startSec": 10.04,
+   "endSec": 13.52
+  },
+  {
+   "text": "So Frederick designed something completely different.",
+   "startSec": 14.0,
+   "endSec": 16.68
+  },
+  {
+   "text": "A tall tube.",
+   "startSec": 17.08,
+   "endSec": 18.42
+  },
+  {
+   "text": "Inside it, curved chips stacked neatly on top of each other, protected from crushing.",
+   "startSec": 18.96,
+   "endSec": 23.3
+  },
+  {
+   "text": "People laughed at the idea.",
+   "startSec": 23.82,
+   "endSec": 25.0
+  },
+  {
+   "text": "Chips in a can?",
+   "startSec": 25.28,
+   "endSec": 26.16
+  },
+  {
+   "text": "But the design worked.",
+   "startSec": 26.54,
+   "endSec": 27.78
+  },
+  {
+   "text": "It became Pringles, one of the most recognizable snacks on earth.",
+   "startSec": 27.78,
+   "endSec": 31.8
+  },
+  {
+   "text": "Frederick never stopped being proud of that tube.",
+   "startSec": 32.3,
+   "endSec": 34.5
+  },
+  {
+   "text": "Years later, he told his family something strange.",
+   "startSec": 34.92,
+   "endSec": 36.92
+  },
+  {
+   "text": "When he died, he wanted part of his ashes buried in a Pringles can.",
+   "startSec": 37.38,
+   "endSec": 41.2
+  },
+  {
+   "text": "They thought he was joking.",
+   "startSec": 41.68,
+   "endSec": 42.58
+  },
+  {
+   "text": "He was not.",
+   "startSec": 43.08,
+   "endSec": 44.02
+  },
+  {
+   "text": "In 2008, Frederick died at 89.",
+   "startSec": 44.54,
+   "endSec": 46.68
+  },
+  {
+   "text": "On their way to the funeral home, his children stopped at Walgreens.",
+   "startSec": 47.12,
+   "endSec": 50.28
+  },
+  {
+   "text": "They stood in the snack aisle and debated the most important question of the day.",
+   "startSec": 50.68,
+   "endSec": 54.32
+  },
+  {
+   "text": "Which flavor should hold dad?",
+   "startSec": 54.76,
+   "endSec": 56.74
+  },
+  {
+   "text": "They chose original.",
+   "startSec": 56.74,
+   "endSec": 58.46
+  },
+  {
+   "text": "Part of Frederick was placed inside the can and buried with him.",
+   "startSec": 59.12,
+   "endSec": 62.06
+  },
+  {
+   "text": "You see, most inventors leave their work behind.",
+   "startSec": 62.48,
+   "endSec": 64.54
+  },
+  {
+   "text": "Frederick Bauer took his with him.",
+   "startSec": 64.92,
+   "endSec": 66.88
+  }
+ ],
+ "captionChunks": [
+  {
+   "text": "This man was",
+   "startSec": 0.0,
+   "endSec": 0.8,
+   "highlight": false
+  },
+  {
+   "text": "so proud of",
+   "startSec": 0.8,
+   "endSec": 1.78,
+   "highlight": true
+  },
+  {
+   "text": "a snack can",
+   "startSec": 1.78,
+   "endSec": 2.52,
+   "highlight": true
+  },
+  {
+   "text": "that he asked",
+   "startSec": 2.52,
+   "endSec": 3.26,
+   "highlight": false
+  },
+  {
+   "text": "to be",
+   "startSec": 3.26,
+   "endSec": 3.58,
+   "highlight": false
+  },
+  {
+   "text": "buried inside one.",
+   "startSec": 3.58,
+   "endSec": 4.98,
+   "highlight": true
+  },
+  {
+   "text": "His name was",
+   "startSec": 5.28,
+   "endSec": 5.86,
+   "highlight": false
+  },
+  {
+   "text": "Frederick Bauer.",
+   "startSec": 5.86,
+   "endSec": 6.86,
+   "highlight": true
+  },
+  {
+   "text": "In the 1960s,",
+   "startSec": 7.18,
+   "endSec": 8.2,
+   "highlight": false
+  },
+  {
+   "text": "potato chips came",
+   "startSec": 8.2,
+   "endSec": 9.14,
+   "highlight": false
+  },
+  {
+   "text": "in bags.",
+   "startSec": 9.14,
+   "endSec": 9.86,
+   "highlight": false
+  },
+  {
+   "text": "They broke,",
+   "startSec": 10.04,
+   "endSec": 10.74,
+   "highlight": false
+  },
+  {
+   "text": "they went stale,",
+   "startSec": 10.98,
+   "endSec": 11.82,
+   "highlight": false
+  },
+  {
+   "text": "and half",
+   "startSec": 12.0,
+   "endSec": 12.48,
+   "highlight": false
+  },
+  {
+   "text": "the bag was",
+   "startSec": 12.48,
+   "endSec": 12.98,
+   "highlight": false
+  },
+  {
+   "text": "just air.",
+   "startSec": 12.98,
+   "endSec": 13.64,
+   "highlight": true
+  },
+  {
+   "text": "So Frederick designed",
+   "startSec": 14.0,
+   "endSec": 15.04,
+   "highlight": false
+  },
+  {
+   "text": "something completely different.",
+   "startSec": 15.04,
+   "endSec": 16.8,
+   "highlight": false
+  },
+  {
+   "text": "A tall tube.",
+   "startSec": 17.08,
+   "endSec": 18.54,
+   "highlight": true
+  },
+  {
+   "text": "Inside it,",
+   "startSec": 18.96,
+   "endSec": 19.64,
+   "highlight": false
+  },
+  {
+   "text": "curved chips stacked",
+   "startSec": 19.68,
+   "endSec": 20.74,
+   "highlight": true
+  },
+  {
+   "text": "neatly on top",
+   "startSec": 20.74,
+   "endSec": 21.7,
+   "highlight": false
+  },
+  {
+   "text": "of each other,",
+   "startSec": 21.7,
+   "endSec": 22.34,
+   "highlight": false
+  },
+  {
+   "text": "protected from crushing.",
+   "startSec": 22.34,
+   "endSec": 23.42,
+   "highlight": false
+  },
+  {
+   "text": "People laughed",
+   "startSec": 23.82,
+   "endSec": 24.38,
+   "highlight": false
+  },
+  {
+   "text": "at the idea.",
+   "startSec": 24.38,
+   "endSec": 25.12,
+   "highlight": false
+  },
+  {
+   "text": "Chips in a",
+   "startSec": 25.28,
+   "endSec": 25.84,
+   "highlight": true
+  },
+  {
+   "text": "can?",
+   "startSec": 25.84,
+   "endSec": 26.28,
+   "highlight": true
+  },
+  {
+   "text": "But the",
+   "startSec": 26.54,
+   "endSec": 26.92,
+   "highlight": false
+  },
+  {
+   "text": "design worked.",
+   "startSec": 26.92,
+   "endSec": 27.78,
+   "highlight": true
+  },
+  {
+   "text": "It became Pringles,",
+   "startSec": 27.78,
+   "endSec": 29.52,
+   "highlight": true
+  },
+  {
+   "text": "one of the",
+   "startSec": 29.52,
+   "endSec": 29.88,
+   "highlight": false
+  },
+  {
+   "text": "most recognizable snacks",
+   "startSec": 29.88,
+   "endSec": 31.16,
+   "highlight": true
+  },
+  {
+   "text": "on earth.",
+   "startSec": 31.16,
+   "endSec": 31.92,
+   "highlight": false
+  },
+  {
+   "text": "Frederick never",
+   "startSec": 32.3,
+   "endSec": 33.08,
+   "highlight": false
+  },
+  {
+   "text": "stopped being proud",
+   "startSec": 33.08,
+   "endSec": 34.04,
+   "highlight": false
+  },
+  {
+   "text": "of that tube.",
+   "startSec": 34.04,
+   "endSec": 34.62,
+   "highlight": false
+  },
+  {
+   "text": "Years later, he",
+   "startSec": 34.92,
+   "endSec": 35.64,
+   "highlight": false
+  },
+  {
+   "text": "told his family",
+   "startSec": 35.64,
+   "endSec": 36.24,
+   "highlight": false
+  },
+  {
+   "text": "something strange.",
+   "startSec": 36.24,
+   "endSec": 37.04,
+   "highlight": false
+  },
+  {
+   "text": "When he died,",
+   "startSec": 37.38,
+   "endSec": 38.06,
+   "highlight": false
+  },
+  {
+   "text": "he wanted part",
+   "startSec": 38.22,
+   "endSec": 38.92,
+   "highlight": false
+  },
+  {
+   "text": "of his",
+   "startSec": 38.92,
+   "endSec": 39.18,
+   "highlight": false
+  },
+  {
+   "text": "ashes buried",
+   "startSec": 39.18,
+   "endSec": 39.9,
+   "highlight": true
+  },
+  {
+   "text": "in a Pringles",
+   "startSec": 39.9,
+   "endSec": 40.92,
+   "highlight": false
+  },
+  {
+   "text": "can.",
+   "startSec": 40.92,
+   "endSec": 41.32,
+   "highlight": false
+  },
+  {
+   "text": "They thought he",
+   "startSec": 41.68,
+   "endSec": 42.22,
+   "highlight": false
+  },
+  {
+   "text": "was joking.",
+   "startSec": 42.22,
+   "endSec": 42.7,
+   "highlight": false
+  },
+  {
+   "text": "He was not.",
+   "startSec": 43.08,
+   "endSec": 44.14,
+   "highlight": true
+  },
+  {
+   "text": "In 2008,",
+   "startSec": 44.54,
+   "endSec": 45.36,
+   "highlight": false
+  },
+  {
+   "text": "Frederick died at",
+   "startSec": 45.46,
+   "endSec": 46.22,
+   "highlight": false
+  },
+  {
+   "text": "89.",
+   "startSec": 46.22,
+   "endSec": 46.8,
+   "highlight": false
+  },
+  {
+   "text": "On their way",
+   "startSec": 47.12,
+   "endSec": 47.56,
+   "highlight": false
+  },
+  {
+   "text": "to the funeral",
+   "startSec": 47.56,
+   "endSec": 47.98,
+   "highlight": false
+  },
+  {
+   "text": "home, his children",
+   "startSec": 47.98,
+   "endSec": 49.1,
+   "highlight": false
+  },
+  {
+   "text": "stopped at Walgreens.",
+   "startSec": 49.1,
+   "endSec": 50.4,
+   "highlight": true
+  },
+  {
+   "text": "They stood in",
+   "startSec": 50.68,
+   "endSec": 51.26,
+   "highlight": false
+  },
+  {
+   "text": "the snack aisle",
+   "startSec": 51.26,
+   "endSec": 51.94,
+   "highlight": false
+  },
+  {
+   "text": "and debated the",
+   "startSec": 51.94,
+   "endSec": 52.66,
+   "highlight": false
+  },
+  {
+   "text": "most important question",
+   "startSec": 52.66,
+   "endSec": 53.74,
+   "highlight": false
+  },
+  {
+   "text": "of the day.",
+   "startSec": 53.74,
+   "endSec": 54.44,
+   "highlight": false
+  },
+  {
+   "text": "Which flavor",
+   "startSec": 54.76,
+   "endSec": 55.6,
+   "highlight": false
+  },
+  {
+   "text": "should hold dad?",
+   "startSec": 55.6,
+   "endSec": 56.74,
+   "highlight": true
+  },
+  {
+   "text": "They chose original.",
+   "startSec": 56.74,
+   "endSec": 58.58,
+   "highlight": true
+  },
+  {
+   "text": "Part of Frederick",
+   "startSec": 59.12,
+   "endSec": 59.62,
+   "highlight": false
+  },
+  {
+   "text": "was placed inside",
+   "startSec": 59.62,
+   "endSec": 60.66,
+   "highlight": false
+  },
+  {
+   "text": "the can and",
+   "startSec": 60.66,
+   "endSec": 61.34,
+   "highlight": false
+  },
+  {
+   "text": "buried with him.",
+   "startSec": 61.34,
+   "endSec": 62.18,
+   "highlight": true
+  },
+  {
+   "text": "You see, most",
+   "startSec": 62.48,
+   "endSec": 62.94,
+   "highlight": false
+  },
+  {
+   "text": "inventors leave",
+   "startSec": 62.94,
+   "endSec": 63.68,
+   "highlight": false
+  },
+  {
+   "text": "their work behind.",
+   "startSec": 63.68,
+   "endSec": 64.66,
+   "highlight": false
+  },
+  {
+   "text": "Frederick Bauer",
+   "startSec": 64.92,
+   "endSec": 65.66,
+   "highlight": false
+  },
+  {
+   "text": "took his",
+   "startSec": 65.66,
+   "endSec": 66.32,
+   "highlight": false
+  },
+  {
+   "text": "with him.",
+   "startSec": 66.32,
+   "endSec": 66.91,
+   "highlight": true
+  }
+ ]
+}

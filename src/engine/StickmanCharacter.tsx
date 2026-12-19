@@ -14,7 +14,7 @@ import { isNaturalBlink, lerp, naturalBreath, squashStretch } from './motionMath
 
 export const CHAR_INK = '#181527';
 
-export type CharacterArchetype = 'roy_ranger' | 'coworker_a' | 'coworker_b' | 'coworker_c' | 'bear' | 'marites' | 'nestor' | 'marco' | 'bert' | 'tatay' | 'guard' | 'sailor' | 'admiral' | 'king' | 'townsfolk';
+export type CharacterArchetype = 'roy_ranger' | 'coworker_a' | 'coworker_b' | 'coworker_c' | 'bear' | 'marites' | 'nestor' | 'marco' | 'bert' | 'tatay' | 'guard' | 'sailor' | 'admiral' | 'king' | 'townsfolk' | 'inventor';
 
 export type HandPropKind =
   | 'none'
@@ -31,9 +31,25 @@ export type HandPropKind =
   | 'pillow'
   | 'paper_fan';
 
+/** Which hand(s) grip a held prop. See StickmanCharacterProps.heldProp. */
+export type GripHand = 'left' | 'right' | 'both';
+
 export interface DrawCharacterOptions {
   frame: number;
   seed?: number;
+  /**
+   * Per-character phase offset (any number; use the character's index in a
+   * crowd, e.g. phase={i}). Shifts blink period/offset, breathing and facial
+   * micro-motion so characters sharing a seed/archetype do not move in sync.
+   * Additive with seed; omit for legacy behaviour.
+   */
+  phase?: number;
+  /**
+   * Hand(s) gripping a held prop: the flat cartoon hand is suppressed on that
+   * side and StickmanCharacter draws 3D wrap-around grip fingers over the
+   * prop instead. The pose's hand target for that side IS the grip point.
+   */
+  gripHand?: GripHand;
   archetype: CharacterArchetype;
   view?: CharacterView;
   flip?: 1 | -1;
@@ -70,6 +86,21 @@ function mixHex(a: string, b: string, t: number): string {
   const g = Math.round(lerp((pa >> 8) & 255, (pb >> 8) & 255, x));
   const bl = Math.round(lerp(pa & 255, pb & 255, x));
   return `#${((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1)}`;
+}
+
+/**
+ * THE hand fill for every pose (flat open/point/fist/grip + 3D grip
+ * fingers): skinShade warmed toward tan. Face skin is near-white on most
+ * archetypes, so hands filled with it read as white slabs on a label and
+ * white-vs-black against the ink-outlined fist; this tone is unmistakably
+ * skin at proof size while staying in the character's palette family.
+ */
+function handSkinColor(pal: { skinShade: string }): string {
+  // 0.55 toward a saturated tan: at 0.38 the pale archetypes (marites,
+  // inventor) rendered cream/WHITE finger stacks against the tube label,
+  // while darker archetypes read tan — same rig, two colours. This mix
+  // lands every archetype in the same unmistakable tan family.
+  return mixHex(pal.skinShade, '#cd854e', 0.55);
 }
 
 function getArchetypePalette(a: CharacterArchetype, hairGrey = 0) {
@@ -111,6 +142,9 @@ function getArchetypePalette(a: CharacterArchetype, hairGrey = 0) {
   }
   if (a === 'king') {
     return { skin: '#fff5ec', skinShade: '#dfcab8', hair: '#6b4a26', shirt: '#7a1f2b', pants: '#4a1420', hat: '#f4c542', shoe: '#33241c', badge: '#ffe135' };
+  }
+  if (a === 'inventor') {
+    return { skin: '#fff7ee', skinShade: '#e3cdb4', hair: mixHex('#3a2a1c', '#c9ccd1', hairGrey), shirt: '#f6f1e3', pants: '#3c4a63', hat: '#8d7850', shoe: '#2a201b', badge: '#c0392b' };
   }
   if (a === 'townsfolk') {
     return { skin: '#fff9f2', skinShade: '#dfd0c2', hair: '#54382a', shirt: '#8a6d4b', pants: '#4c4238', hat: '#6d5a40', shoe: '#2c221d', badge: '#d8c9a3' };
@@ -170,11 +204,14 @@ function drawCartoonHand(
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
+  // Hands render ~30px wide in proof stills: draw them oversized/chunky so
+  // fingers survive downscaling instead of collapsing into a target blob.
+  ctx.scale(1.24, 1.24);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.fillStyle = skinColor;
   ctx.strokeStyle = inkColor;
-  ctx.lineWidth = 7.5;
+  ctx.lineWidth = 5.5;
 
   if (style === 'thumbs_up') {
     // Fist palm
@@ -194,48 +231,96 @@ function drawCartoonHand(
     ctx.moveTo(-8, 6); ctx.lineTo(8, 6);
     ctx.stroke();
   } else if (style === 'open' || style === 'wave') {
-    // Clean unified 5-finger rounded open cartoon palm (zero messy inner seams!)
+    // Open hand: chunky mitten — four fat finger capsules merged into one
+    // silhouette, separated by ink grooves drawn ON TOP (gaps between skin
+    // capsules vanish at proof size; grooves do not). Prominent side thumb.
+    // (Concentric ink/skin circles read as a target/eye — do not regress.)
     const fingers: Array<[number, number, number]> = [
-      [-13, -24, 18], [-4, -29, 23], [5, -27, 21], [13, -22, 16],
+      // [baseX, length, fanAngle]
+      [-15, 24, -0.30], [-5, 30, -0.10], [5, 28, 0.11], [14.5, 21, 0.33],
     ];
-    // First pass: thick ink silhouettes
+    const drawFinger = (fx: number, len: number, fan: number, w: number, col: string) => {
+      ctx.save();
+      ctx.translate(fx, -6);
+      ctx.rotate(fan);
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.roundRect(-w / 2, -len, w, len + 10, w / 2); ctx.fill();
+      ctx.restore();
+    };
+    // Thumb, angled out on the inner side, fat enough to read at 30px
+    const drawThumb = (w: number, col: string) => {
+      ctx.save();
+      ctx.translate(-15 * side, 5);
+      ctx.rotate(0.82 * side);
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.roundRect(-w / 2, -22, w, 28, w / 2); ctx.fill();
+      ctx.restore();
+    };
+    // First pass: ink silhouettes (fingers + thumb + palm), fat outline
+    for (const [fx, len, fan] of fingers) drawFinger(fx, len + 4, fan, 16, inkColor);
+    drawThumb(16.5, inkColor);
     ctx.fillStyle = inkColor;
-    ctx.beginPath(); ctx.arc(0, 2, 22, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.rotate(-0.68 * side); ctx.beginPath(); ctx.roundRect(-11, -28, 22, 28, 11); ctx.fill(); ctx.restore();
-    for (const [fx, fy, fl] of fingers) {
-      ctx.beginPath(); ctx.roundRect(fx - 9, fy - 4, 18, fl + 12, 9); ctx.fill();
-    }
-    // Second pass: crisp inner skin fill unifying palm & fingers
+    ctx.beginPath(); ctx.roundRect(-18, -11, 36, 31, 13); ctx.fill();
+    // Second pass: skin fill, leaving a thick ink rim
+    for (const [fx, len, fan] of fingers) drawFinger(fx, len, fan, 12, skinColor);
+    drawThumb(12.5, skinColor);
     ctx.fillStyle = skinColor;
-    ctx.beginPath(); ctx.arc(0, 2, 15.5, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.rotate(-0.68 * side); ctx.beginPath(); ctx.roundRect(-5.5, -23, 11, 23, 6); ctx.fill(); ctx.restore();
-    for (const [fx, fy, fl] of fingers) {
-      ctx.beginPath(); ctx.roundRect(fx - 4.2, fy, 8.4, fl + 8, 4.5); ctx.fill();
-    }
-    // Subtle palm crease
-    ctx.strokeStyle = 'rgba(130, 95, 85, 0.42)';
+    ctx.beginPath(); ctx.roundRect(-15.5, -8.5, 31, 27, 11); ctx.fill();
+    // Ink grooves between fingers, from the fingertip valleys down the palm
+    ctx.strokeStyle = inkColor;
     ctx.lineWidth = 3.0;
+    for (const gx of [-10, 0, 9.8]) {
+      ctx.beginPath();
+      ctx.moveTo(gx, -24);
+      ctx.quadraticCurveTo(gx * 0.92, -14, gx * 0.85, -4);
+      ctx.stroke();
+    }
+    // Thumb separation groove
     ctx.beginPath();
-    ctx.arc(0, 6, 8, Math.PI * 0.2, Math.PI * 0.8);
+    ctx.moveTo(-11 * side, -2);
+    ctx.quadraticCurveTo(-14 * side, 5, -12 * side, 12);
     ctx.stroke();
   } else if (style === 'point') {
+    // Knuckle block (never a circle) + one fat pointing finger
     ctx.beginPath();
-    ctx.arc(0, 4, 15, 0, Math.PI * 2);
+    ctx.roundRect(-16, -8, 32, 26, 12);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.roundRect(-6, -34, 12, 32, 6);
+    ctx.roundRect(-7, -38, 14, 34, 7);
     ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.moveTo(-9, 2); ctx.lineTo(-9, 12);
+    ctx.moveTo(9, 2); ctx.lineTo(9, 12);
     ctx.stroke();
   } else {
-    // Curled fist / grip
+    // Curled fist / grip / clutch: wide knuckle block, four fat curled
+    // finger bumps along the top, thick segment grooves, thumb across the
+    // front. Reads as a fist at 30px; no circles/arcs anywhere.
     ctx.beginPath();
-    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.roundRect(-18, -13, 36, 31, 13);
     ctx.fill();
     ctx.stroke();
-    ctx.lineWidth = 4.2;
+    // Curled finger bumps
+    for (const fx of [-13.5, -4.5, 4.5, 13.5]) {
+      ctx.beginPath();
+      ctx.roundRect(fx - 5.5, -19, 11, 15, 5.5);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.arc(-2 * side, -2, 8, 0.2, Math.PI * 1.1);
+    for (const fx of [-9, 0, 9]) {
+      ctx.moveTo(fx, -16); ctx.quadraticCurveTo(fx + 1.5 * side, -6, fx, 2);
+    }
+    ctx.stroke();
+    // Thumb capsule across the front, fat with its own ink outline
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(side > 0 ? -19 : 2, 3, 17, 12, 6);
+    ctx.fill();
     ctx.stroke();
   }
   ctx.restore();
@@ -474,10 +559,12 @@ function drawHairBack(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: 
     // Clean shoulder-length flowing bob (stays above coral floral top & arms so props/hands stay 100% visible!)
     const puff = electrified > 0.2 ? 22 * electrified : 0;
     ctx.beginPath();
+    // Bottom edge stays just below the chin (head bottom = cy + 0.96R): a
+    // deeper bob merged with the dark open mouth into one trapezoid blob.
     ctx.moveTo(cx - R * 1.02 - puff * 0.2, cy - R * 0.25);
-    ctx.bezierCurveTo(cx - R * 1.32 - puff, cy + R * 0.3, cx - R * 1.3 - puff, cy + R * 0.95, cx - R * 1.06, cy + R * 1.24);
-    ctx.quadraticCurveTo(cx, cy + R * 1.1, cx + R * 1.06, cy + R * 1.24);
-    ctx.bezierCurveTo(cx + R * 1.3 + puff, cy + R * 0.95, cx + R * 1.32 + puff, cy + R * 0.3, cx + R * 1.02 + puff * 0.2, cy - R * 0.25);
+    ctx.bezierCurveTo(cx - R * 1.32 - puff, cy + R * 0.3, cx - R * 1.28 - puff, cy + R * 0.82, cx - R * 1.04, cy + R * 1.07);
+    ctx.quadraticCurveTo(cx, cy + R * 0.97, cx + R * 1.04, cy + R * 1.07);
+    ctx.bezierCurveTo(cx + R * 1.28 + puff, cy + R * 0.82, cx + R * 1.32 + puff, cy + R * 0.3, cx + R * 1.02 + puff * 0.2, cy - R * 0.25);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -834,7 +921,9 @@ function drawFace(
   // Mouth (detailed teeth + tongue + wave + skew!)
   const mx = fx + (view === 'side' ? 16 : 0) + f.mouthSkew * 7;
   const my = fy + (isBear ? 36 : 38);
-  const mw = (isBear ? 24 : 34) * f.mouthWidth;
+  // Clamp so interpolated/custom FaceParams can never blow the mouth up
+  // into a face-wide trapezoid (laugh presets sit at 1.05-1.24).
+  const mw = (isBear ? 24 : 34) * Math.max(0.3, Math.min(1.12, f.mouthWidth));
   ctx.save();
   ctx.translate(mx, my);
   ctx.strokeStyle = CHAR_INK;
@@ -843,14 +932,18 @@ function drawFace(
   ctx.lineJoin = 'round';
 
   if (f.mouthOpen > 0.14) {
-    const mh = 12 + f.mouthOpen * 32;
+    const mh = 12 + Math.min(1, f.mouthOpen) * 30;
     ctx.fillStyle = '#4a1728';
     ctx.beginPath();
     if (f.mouthSmile >= -0.1) {
-      ctx.moveTo(-mw, -mh * 0.25);
-      ctx.quadraticCurveTo(0, -mh * 0.3 - f.mouthSmile * 8, mw, -mh * 0.25);
-      ctx.quadraticCurveTo(mw * 0.85, mh * 0.95, 0, mh * 0.95 + f.mouthSmile * 8);
-      ctx.quadraticCurveTo(-mw * 0.85, mh * 0.95, -mw, -mh * 0.25);
+      // Rounded D-mouth: lifted corners, bulging cheeks, round bottom.
+      // (The old flat top + straight slanted sides to a bottom point read
+      // as a dark trapezoid at laugh scale — do not regress.)
+      const lift = mh * 0.16 + f.mouthSmile * 5;
+      ctx.moveTo(-mw, -lift);
+      ctx.quadraticCurveTo(0, -mh * 0.34 - f.mouthSmile * 4, mw, -lift);
+      ctx.bezierCurveTo(mw * 1.04, mh * 0.34, mw * 0.66, mh * 0.94, 0, mh * 0.94);
+      ctx.bezierCurveTo(-mw * 0.66, mh * 0.94, -mw * 1.04, mh * 0.34, -mw, -lift);
     } else {
       ctx.ellipse(0, mh * 0.2, mw * 0.82, mh * 0.65, 0, 0, Math.PI * 2);
     }
@@ -859,12 +952,19 @@ function drawFace(
     ctx.save();
     ctx.clip();
     if (f.showTeeth > 0.2) {
+      // Thick teeth band following the top edge, always readable
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-mw, -mh * 0.38, mw * 2, 13);
+      ctx.beginPath();
+      ctx.moveTo(-mw - 2, -mh * 0.42);
+      ctx.lineTo(mw + 2, -mh * 0.42);
+      ctx.lineTo(mw + 2, mh * 0.02);
+      ctx.quadraticCurveTo(0, mh * 0.14, -mw - 2, mh * 0.02);
+      ctx.closePath();
+      ctx.fill();
     }
     if (f.showTongue > 0.2) {
       ctx.fillStyle = '#f47285';
-      ctx.beginPath(); ctx.ellipse(0, mh * 0.8, mw * 0.56, mh * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, mh * 0.86, mw * 0.58, mh * 0.42, 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
     ctx.stroke();
@@ -919,7 +1019,10 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
   ctx.clearRect(0, 0, W, H);
 
   const frame = opts.frame;
-  const seed = opts.seed ?? 1;
+  // phase unsyncs blink/breath/face micro-motion between same-seed characters
+  const seed = (opts.seed ?? 1) + (opts.phase ?? 0) * 17.31;
+  const gripL = opts.gripHand === 'left' || opts.gripHand === 'both';
+  const gripR = opts.gripHand === 'right' || opts.gripHand === 'both';
   const view = opts.view ?? 'front';
   const flip = opts.flip ?? 1;
   const pose: CharacterPoseState = typeof opts.pose === 'string'
@@ -993,8 +1096,11 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
     } else {
       drawCurvedLimb(ctx, armIKL.root, armIKL.mid, armIKL.end, 16, CHAR_INK);
     }
-    drawHandProp(ctx, opts.leftHandProp ?? 'none', armIKL.end.x, armIKL.end.y, -1, frame);
-    drawCartoonHand(ctx, armIKL.end.x, armIKL.end.y, pose.leftHandStyle, -1, pal.skin);
+    // Gripping hand: flat hand suppressed; 3D grip fingers wrap the prop.
+    if (!gripL) {
+      drawHandProp(ctx, opts.leftHandProp ?? 'none', armIKL.end.x, armIKL.end.y, -1, frame);
+      drawCartoonHand(ctx, armIKL.end.x, armIKL.end.y, pose.leftHandStyle, -1, handSkinColor(pal));
+    }
   }
 
   // Legs + Grounded Shoes (bear limbs get crisp #181527 outer ink!)
@@ -1111,6 +1217,27 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
     }
     ctx.fillStyle = 'rgba(24, 21, 39, 0.14)';
     ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
+  } else if (opts.archetype === 'inventor') {
+    // Inventor: cream shirt, trousers band, red tie, pocket protector with pens
+    ctx.fillStyle = pal.pants;
+    ctx.fillRect(-tw - 14, -44, (tw + 14) * 2, 82);
+    ctx.fillStyle = 'rgba(24,21,39,0.55)';
+    ctx.fillRect(-tw - 14, -50, (tw + 14) * 2, 9);
+    if (view !== 'rear') {
+      const ox = view === 'three_quarter' ? 10 : 0;
+      ctx.fillStyle = '#c0392b';
+      ctx.beginPath();
+      ctx.moveTo(ox - 9, -th - 6); ctx.lineTo(ox + 9, -th - 6); ctx.lineTo(ox + 5, -th + 66); ctx.lineTo(ox, -th + 82); ctx.lineTo(ox - 5, -th + 66);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(24,21,39,0.35)'; ctx.lineWidth = 4;
+      ctx.strokeRect(16 + ox, -th + 40, 30, 34);
+      ctx.strokeStyle = '#27436e'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(24 + ox, -th + 40); ctx.lineTo(24 + ox, -th + 24); ctx.stroke();
+      ctx.strokeStyle = '#c0392b';
+      ctx.beginPath(); ctx.moveTo(36 + ox, -th + 40); ctx.lineTo(36 + ox, -th + 22); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(24, 21, 39, 0.14)';
+    ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
   } else {
     // Green ranger trousers lower band
     ctx.fillStyle = pal.pants;
@@ -1169,8 +1296,11 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
     } else {
       drawCurvedLimb(ctx, armIKL.root, armIKL.mid, armIKL.end, 16, CHAR_INK);
     }
-    drawHandProp(ctx, opts.leftHandProp ?? 'none', armIKL.end.x, armIKL.end.y, -1, frame);
-    drawCartoonHand(ctx, armIKL.end.x, armIKL.end.y, pose.leftHandStyle, -1, pal.skin);
+    // Gripping hand: flat hand suppressed; 3D grip fingers wrap the prop.
+    if (!gripL) {
+      drawHandProp(ctx, opts.leftHandProp ?? 'none', armIKL.end.x, armIKL.end.y, -1, frame);
+      drawCartoonHand(ctx, armIKL.end.x, armIKL.end.y, pose.leftHandStyle, -1, handSkinColor(pal));
+    }
   }
   if (isBear) {
     drawCurvedLimb(ctx, armIKR.root, armIKR.mid, armIKR.end, 52, CHAR_INK);
@@ -1178,8 +1308,10 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
   } else {
     drawCurvedLimb(ctx, armIKR.root, armIKR.mid, armIKR.end, 16, CHAR_INK);
   }
-  drawHandProp(ctx, opts.rightHandProp ?? 'none', armIKR.end.x, armIKR.end.y, 1, frame);
-  drawCartoonHand(ctx, armIKR.end.x, armIKR.end.y, pose.rightHandStyle, 1, pal.skin);
+  if (!gripR) {
+    drawHandProp(ctx, opts.rightHandProp ?? 'none', armIKR.end.x, armIKR.end.y, 1, frame);
+    drawCartoonHand(ctx, armIKR.end.x, armIKR.end.y, pose.rightHandStyle, 1, handSkinColor(pal));
+  }
 
   // --- Head + Hair + Hat + Face + Smoke/Flame ---
   ctx.save();
@@ -1336,7 +1468,7 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
   }
 
   // Wide-brim ranger hat (only for park rangers!)
-  const isHomeChar = opts.archetype === 'marites' || opts.archetype === 'nestor' || opts.archetype === 'marco' || opts.archetype === 'bert' || opts.archetype === 'tatay' || opts.archetype === 'guard' || opts.archetype === 'sailor' || opts.archetype === 'admiral' || opts.archetype === 'king' || opts.archetype === 'townsfolk' || isBear;
+  const isHomeChar = opts.archetype === 'marites' || opts.archetype === 'nestor' || opts.archetype === 'marco' || opts.archetype === 'bert' || opts.archetype === 'tatay' || opts.archetype === 'guard' || opts.archetype === 'sailor' || opts.archetype === 'admiral' || opts.archetype === 'king' || opts.archetype === 'townsfolk' || opts.archetype === 'inventor' || isBear;
   if ((opts.hatOn ?? !isHomeChar) && !isHomeChar) {
     drawRangerHat(ctx, 0, 0, headR, pal.hat, opts.hatTilt ?? 0);
   }
@@ -1365,7 +1497,178 @@ export interface StickmanCharacterProps extends DrawCharacterOptions {
   shadowScale?: number;
   heightAboveGround?: number;
   renderOrder?: number;
+  /**
+   * GRIP SOCKET: a 3D prop (e.g. <SnackTube scale={0.48} />) rendered in a
+   * group anchored at the gripping hand, so it moves with the hand every
+   * frame. Wrap-around grip fingers are drawn over the prop's front surface.
+   * The prop's local origin sits AT the hand centre; use gripOffset to shift
+   * it (e.g. a base-origin tube: gripOffset={[0, -0.25, 0]} grips mid-tube).
+   * The pose's hand target on the grip side is the grip point — animate the
+   * pose and the prop + fingers follow. With no pose supplied, a hold pose
+   * reaching to the prop is used. Assumes a roughly vertical cylinder.
+   *
+   * Example:
+   *   <StickmanCharacter {...chr} pose={debatePose} gripHand="right"
+   *     gripRadius={0.1} gripOffset={[0, -0.22, 0]}
+   *     heldProp={<SnackTube frame={frame} scale={0.48} />} />
+   */
+  heldProp?: React.ReactNode;
+  /** Radius (world units) of the held cylinder; fingers wrap this surface. Default 0.11. */
+  gripRadius?: number;
+  /** Prop offset from the hand centre, character-local [x, y, z]. Default [0,0,0]. */
+  gripOffset?: [number, number, number];
+  /** Prop rotation [x, y, z] radians about the hand centre. Z tilt also tilts the fingers. */
+  gripRotation?: [number, number, number];
 }
+
+interface GripSegment {
+  pos: [number, number, number];
+  quat: THREE.Quaternion;
+  len: number;
+  r: number;
+}
+
+/**
+ * Wrap-around grip hand for a vertical cylinder of radius `radius` centred
+ * on the local origin. Four SEPARATED finger capsules (ink/label gaps
+ * between them, never a merged slab) wrap only the front ~60% of the tube
+ * width from the palm side, fingertips varied in length and ending just
+ * past centre so the label stays mostly readable. A thumb crosses low on
+ * the OPPOSITE side, and a wrist bridge runs from the palm heel outward
+ * toward the arm so the hand visibly connects to the body. Fill is the
+ * character's skinShade (warm tan, same as every flat cartoon hand) —
+ * ink appears only as the thin halo outline/grooves.
+ */
+const GripFingers: React.FC<{
+  radius: number; palmSide: 1 | -1; skin: string; reachScale?: number;
+  /** Two-hand carry: thumbs root at the palm heel on the SAME side (the
+   *  single-grip opposite-side thumb becomes a floating stub crossing the
+   *  other hand), and the wrist bridge runs longer/thicker down-out to
+   *  where the forearm emerges beside the prop — in a carry both canvas
+   *  arm endpoints sit INSIDE the prop silhouette, so a short bridge
+   *  reads as a detached stub. */
+  bothHands?: boolean;
+}> =
+  ({ radius, palmSide, skin, reachScale = 1, bothHands = false }) => {
+  const segments = useMemo<GripSegment[]>(() => {
+    const segs: GripSegment[] = [];
+    const up = new THREE.Vector3(0, 1, 0);
+    const pushSeg = (a: THREE.Vector3, b: THREE.Vector3, r: number) => {
+      const dir = b.clone().sub(a);
+      const len = dir.length();
+      segs.push({
+        pos: a.clone().add(b).multiplyScalar(0.5).toArray() as [number, number, number],
+        quat: new THREE.Quaternion().setFromUnitVectors(up, dir.normalize()),
+        len: Math.max(0.001, len - r * 0.55),
+        r,
+      });
+    };
+    // Arc across the cylinder front. Angle 0 = front centre (+z),
+    // +/-PI/2 = silhouette edges. Radius tapers toward the fingertip.
+    const addArc = (y0: number, y1: number, a0: number, a1: number, fr: number, steps: number) => {
+      let prev: THREE.Vector3 | null = null;
+      let prevR = fr;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const a = a0 + (a1 - a0) * t;
+        const rr = fr * (t < 0.55 ? 1 + t * 0.1 : 1.055 - (t - 0.55) * 0.55);
+        const R = radius + rr * 0.42;
+        const p = new THREE.Vector3(Math.sin(a) * R, y0 + (y1 - y0) * t, Math.cos(a) * R);
+        if (prev) pushSeg(prev, p, (prevR + rr) / 2);
+        prev = p; prevR = rr;
+      }
+    };
+    // Finger radius 0.125r, pitch 0.38r: at the composition size
+    // (gripRadius 0.147, tube ~70px wide in a 540px proof) each finger is
+    // ~9px of skin with a ~2-3px gap — distinct fingers, not a slab, and
+    // not so thin they vanish. Wrap: palm-side edge (1.28 rad, x~0.96r)
+    // to just past centre (x~-0.1..-0.33r) = front ~60% of the width.
+    const fr = radius * 0.14;
+    const fingers: Array<[number, number]> = [
+      // [y in radii, fingertip reach past centre in radians] index..pinky
+      [0.60, 0.14 * reachScale], [0.20, 0.25 * reachScale],
+      [-0.20, 0.19 * reachScale], [-0.60, 0.05 * reachScale],
+    ];
+    for (const [fy, reach] of fingers) {
+      addArc(fy * radius, fy * radius - radius * 0.10,
+        palmSide * 1.28, -palmSide * reach, fr, 5);
+    }
+    if (bothHands) {
+      // Thumb: rooted in the palm heel on the palm side, sweeping across
+      // the front below the pinky toward centre — merged with the heel,
+      // never a stub floating over the other hand's fingers.
+      addArc(-radius * 0.94, -radius * 0.70,
+        palmSide * 1.18, palmSide * 0.30, fr * 1.25, 4);
+      // Wrist/forearm bridge: two tapering segments from the heel
+      // down-out past the prop silhouette to elbow space beside the
+      // torso, so the hand visibly connects to the arm line that
+      // emerges above/behind the prop.
+      pushSeg(
+        new THREE.Vector3(palmSide * radius * 0.92, -radius * 0.08, radius * 0.30),
+        new THREE.Vector3(palmSide * radius * 1.52, -radius * 0.40, radius * 0.10),
+        radius * 0.20,
+      );
+      pushSeg(
+        new THREE.Vector3(palmSide * radius * 1.52, -radius * 0.40, radius * 0.10),
+        new THREE.Vector3(palmSide * radius * 2.02, -radius * 0.74, -radius * 0.06),
+        radius * 0.14,
+      );
+    } else {
+      // Thumb: low on the opposite side, sweeping diagonally up toward
+      // centre below the pinky, slightly fatter than the fingers.
+      addArc(-radius * 0.98, -radius * 0.66,
+        -palmSide * 1.05, -palmSide * (0.38 - 0.2 * reachScale), fr * 1.3, 4);
+      // Wrist bridge: palm heel -> outward toward the arm (the arm line
+      // crosses the tube silhouette on the palm side), angled down-out so
+      // raised and low holds both read as connected, never detached.
+      pushSeg(
+        new THREE.Vector3(palmSide * radius * 0.88, -radius * 0.10, radius * 0.30),
+        new THREE.Vector3(palmSide * radius * 1.64, -radius * 0.62, radius * 0.02),
+        radius * 0.15,
+      );
+    }
+    return segs;
+  }, [radius, palmSide, reachScale, bothHands]);
+
+  return (
+    <group>
+      {/* Palm heel at the palm-side edge, smaller than the old slab heel.
+          Carry mode: bigger and further out so all four finger roots, the
+          thumb root and the wrist bridge merge into one palm mass. */}
+      <mesh position={[palmSide * radius * (bothHands ? 1.00 : 0.94), -radius * 0.06, radius * (bothHands ? 0.20 : 0.16)]}
+        scale={bothHands
+          ? [radius * 0.40, radius * 0.80, radius * 0.38]
+          : [radius * 0.36, radius * 0.66, radius * 0.36]}>
+        <sphereGeometry args={[1, 18, 14]} />
+        <meshBasicMaterial color={CHAR_INK} />
+      </mesh>
+      <mesh position={[palmSide * radius * (bothHands ? 1.03 : 0.97), -radius * 0.06, radius * (bothHands ? 0.30 : 0.26)]}
+        scale={bothHands
+          ? [radius * 0.33, radius * 0.71, radius * 0.33]
+          : [radius * 0.29, radius * 0.58, radius * 0.29]}>
+        <sphereGeometry args={[1, 18, 14]} />
+        <meshBasicMaterial color={skin} />
+      </mesh>
+      {segments.map((s, i) => (
+        <group key={i}>
+          {/* Thin ink halo behind each capsule: outline + the dark groove
+              that separates one finger from the next against the label */}
+          <mesh
+            position={[s.pos[0] * 0.97, s.pos[1], s.pos[2] - s.r * 0.6]}
+            quaternion={s.quat}
+          >
+            <capsuleGeometry args={[s.r + radius * 0.032, s.len, 4, 12]} />
+            <meshBasicMaterial color={CHAR_INK} />
+          </mesh>
+          <mesh position={s.pos} quaternion={s.quat}>
+            <capsuleGeometry args={[s.r, s.len, 4, 12]} />
+            <meshBasicMaterial color={skin} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+};
 
 /**
  * Reusable Three.js StickmanCharacter component.
@@ -1383,6 +1686,10 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
   renderOrder = 5,
   view: forcedView,
   flip: forcedFlip,
+  heldProp,
+  gripRadius = 0.11,
+  gripOffset = [0, 0, 0],
+  gripRotation = [0, 0, 0],
   ...drawOpts
 }) => {
   const { canvas, tex } = useMemo(() => {
@@ -1412,13 +1719,53 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
     flip = flip ?? (diff < 0 ? -1 : 1);
     view = abs < 0.36 ? 'front' : abs < 1.05 ? 'three_quarter' : abs < 2.08 ? 'side' : 'rear';
   }
+  const flipSign = flip ?? 1;
+
+  // Grip: default to the right hand when a prop is held; with no pose
+  // supplied, reach to a hold pose so the arm visibly connects to the prop.
+  const gripHand: GripHand | undefined = drawOpts.gripHand ?? (heldProp ? 'right' : undefined);
+  let pose = drawOpts.pose;
+  if (heldProp && !pose) {
+    const base = POSE_PRESETS.idle;
+    pose = gripHand === 'both'
+      ? { ...base, leftHandTarget: { x: -36, y: 46 }, rightHandTarget: { x: 36, y: 46 }, leftHandStyle: 'grip', rightHandStyle: 'grip' }
+      : gripHand === 'left'
+        ? { ...base, leftHandTarget: { x: -82, y: 8 }, leftHandStyle: 'grip' }
+        : { ...base, rightHandTarget: { x: 82, y: 8 }, rightHandStyle: 'grip' };
+  }
 
   const ctx = canvas.getContext('2d')!;
-  drawCharacterToCanvas(ctx, { ...drawOpts, view, flip: flip ?? 1 });
+  const hands = drawCharacterToCanvas(ctx, { ...drawOpts, pose, gripHand, view, flip: flipSign });
   tex.needsUpdate = true;
 
   const width = height * (512 / 768);
   const footAnchorY = height * (48 / 768); // canvas y=720 sits flush at position[1]!
+
+  // Hand canvas px -> character-local world (undo flip/squash about the
+  // ground anchor exactly as drawCharacterToCanvas applied them).
+  const { sx, sy } = squashStretch(drawOpts.squash ?? 0);
+  const handLocal = (h: Vec2): [number, number] => {
+    const effX = 256 + flipSign * sx * (h.x - 256);
+    const effY = 720 + sy * (h.y - 720);
+    return [((effX - 256) / 512) * width, ((720 - effY) / 768) * height];
+  };
+  const gripSides: Array<{ hand: Vec2; palmSide: 1 | -1 }> = [];
+  if (gripHand === 'left' || gripHand === 'both') gripSides.push({ hand: hands.leftHandCanvas, palmSide: -1 });
+  if (gripHand === 'right' || gripHand === 'both') gripSides.push({ hand: hands.rightHandCanvas, palmSide: 1 });
+  // Palm approaches from the body side for a single grip, from outside for a two-hand carry.
+  for (const g of gripSides) {
+    const [hx] = handLocal(g.hand);
+    g.palmSide = (gripHand === 'both' ? Math.sign(hx) || 1 : -Math.sign(hx) || 1) as 1 | -1;
+  }
+  const anchor: [number, number] = gripSides.length
+    ? [
+        gripSides.reduce((a, g) => a + handLocal(g.hand)[0], 0) / gripSides.length,
+        gripSides.reduce((a, g) => a + handLocal(g.hand)[1], 0) / gripSides.length,
+      ]
+    : [0, 0];
+  const propZ = gripRadius * 0.62 + gripOffset[2];
+  const pal = getArchetypePalette(drawOpts.archetype, drawOpts.hairGrey ?? 0);
+  const skin = handSkinColor(pal);
 
   return (
     <group position={position}>
@@ -1437,6 +1784,36 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial map={tex} transparent alphaTest={0.04} side={THREE.DoubleSide} />
       </mesh>
+      {heldProp && (
+        <group rotation={[0, cameraYaw, 0]}>
+          <group
+            position={[anchor[0] + gripOffset[0], anchor[1] + gripOffset[1], propZ]}
+            rotation={gripRotation}
+          >
+            {heldProp}
+          </group>
+          {gripSides.map((g, i) => {
+            // Fingers wrap the prop axis: at the hand for a single grip, at
+            // the shared anchor for a two-hand carry (pose hand targets
+            // should flank the prop, ~±40 canvas px from centre).
+            const [hx, hy] = gripHand === 'both' ? anchor : handLocal(g.hand);
+            return (
+              <group
+                key={i}
+                // Carry: hands stacked a full finger-span apart (±0.55r)
+                // so the two stacks read as two hands, not one interleaved
+                // 8-row slab; fingertips meet at centre (reachScale 0.25).
+                position={[hx + gripOffset[0], hy + (gripHand === 'both' ? (i === 0 ? gripRadius * 0.55 : -gripRadius * 0.55) : 0), propZ]}
+                rotation={[0, 0, gripRotation[2]]}
+              >
+                <GripFingers radius={gripRadius} palmSide={g.palmSide} skin={skin}
+                  reachScale={gripHand === 'both' ? 0.25 : 1}
+                  bothHands={gripHand === 'both'} />
+              </group>
+            );
+          })}
+        </group>
+      )}
     </group>
   );
 };

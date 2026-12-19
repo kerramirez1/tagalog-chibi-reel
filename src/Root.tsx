@@ -22,6 +22,8 @@ import { NapagiiwananComposition } from './napagiiwanan/NapagiiwananComposition'
 import { NAPAGIIWANAN_TIMELINE } from './napagiiwanan/napagiiwananTimeline';
 import { VasaComposition } from './vasa/VasaComposition';
 import { VASA_TIMELINE } from './vasa/vasaTimeline';
+import { PringlesComposition } from './pringles/PringlesComposition';
+import { PRINGLES_TIMELINE } from './pringles/pringlesTimeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -103,6 +105,14 @@ export const RemotionRoot: React.FC = () => {
         component={VasaComposition}
         durationInFrames={VASA_TIMELINE.totalFrames}
         fps={VASA_TIMELINE.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="PringlesCanBurial"
+        component={PringlesComposition}
+        durationInFrames={PRINGLES_TIMELINE.totalFrames}
+        fps={PRINGLES_TIMELINE.fps}
         width={1080}
         height={1920}
       />
