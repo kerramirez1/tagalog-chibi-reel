@@ -17,15 +17,15 @@ on:
       composition_id:
         description: 'Remotion composition ID to render'
         required: true
-        default: 'RizalLotto1892'
+        default: 'KulasFishingFail'
       output_name:
         description: 'Output MP4 filename (without .mp4)'
         required: true
-        default: 'Jose_Rizal_Lotto_Dapitan_1892'
+        default: 'Kulas_Fishing_Fail'
       audio_file:
         description: 'Mastered continuous audio file relative to repo root'
         required: true
-        default: 'public/audio/rizal1892_mix.mp3'
+        default: 'public/audio/kulas_fishing_mix.mp3'
       concurrency:
         description: 'Render worker concurrency per chunk job'
         required: true
@@ -60,19 +60,20 @@ jobs:
       - name: Determine exact composition totalFrames
         id: meta
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'RizalLotto1892' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'KulasFishingFail' }}
         run: |
           TOTAL=$(node -e '
             const fs = require("fs");
             const comp = process.env.COMPOSITION_ID;
             const map = {
+              KulasFishingFail: "src/kulas/kulasTimeline.ts",
               RizalLotto1892: "src/rizal/rizalTimeline.ts",
               AlingRosaMana: "src/rosa/rosaTimeline.ts",
               MarcoGraduation: "src/marco/marcoTimeline.ts",
               Pedro1844: "src/pedro/pedroTimeline.ts",
               MainComposition: "src/timeline.json"
             };
-            const p = map[comp] || "src/rizal/rizalTimeline.ts";
+            const p = map[comp] || "src/kulas/kulasTimeline.ts";
             const txt = fs.readFileSync(p, "utf8");
             const m = txt.match(/totalFrames["\x27]?\s*[:=]\s*(\d+)/);
             if (!m) { console.error("Could not find totalFrames in " + p); process.exit(1); }
@@ -151,7 +152,7 @@ jobs:
 
       - name: Render muted video chunk
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'RizalLotto1892' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'KulasFishingFail' }}
           CONCURRENCY: ${{ inputs.concurrency || '2' }}
           TOTAL_FRAMES: ${{ needs.prepare.outputs.total_frames }}
           CHUNK_IDX: ${{ matrix.chunk }}
@@ -208,8 +209,8 @@ jobs:
 
       - name: Concatenate chunks losslessly and mux mastered audio
         env:
-          OUTPUT_NAME: ${{ inputs.output_name || 'Jose_Rizal_Lotto_Dapitan_1892' }}
-          AUDIO_FILE: ${{ inputs.audio_file || 'public/audio/rizal1892_mix.mp3' }}
+          OUTPUT_NAME: ${{ inputs.output_name || 'Kulas_Fishing_Fail' }}
+          AUDIO_FILE: ${{ inputs.audio_file || 'public/audio/kulas_fishing_mix.mp3' }}
           EXPECTED_FRAMES: ${{ needs.prepare.outputs.total_frames }}
         run: |
           SAFE_NAME=$(echo "$OUTPUT_NAME" | tr -cd 'A-Za-z0-9_-')
@@ -251,6 +252,6 @@ jobs:
       - name: Upload final rendered MP4 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.output_name || 'Jose_Rizal_Lotto_Dapitan_1892' }}
+          name: ${{ inputs.output_name || 'Kulas_Fishing_Fail' }}
           path: out/*.mp4
           retention-days: 14

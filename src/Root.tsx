@@ -10,6 +10,8 @@ import { RosaComposition } from './RosaComposition';
 import { ROSA_TIMELINE } from './rosa/rosaTimeline';
 import { RizalLotto1892Composition } from './RizalLotto1892Composition';
 import { RIZAL_TIMELINE } from './rizal/rizalTimeline';
+import { KulasFishingFailComposition } from './KulasFishingFailComposition';
+import { KULAS_TIMELINE } from './kulas/kulasTimeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -51,6 +53,14 @@ export const RemotionRoot: React.FC = () => {
         component={RizalLotto1892Composition}
         durationInFrames={RIZAL_TIMELINE.totalFrames}
         fps={RIZAL_TIMELINE.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="KulasFishingFail"
+        component={KulasFishingFailComposition}
+        durationInFrames={KULAS_TIMELINE.totalFrames}
+        fps={KULAS_TIMELINE.fps}
         width={1080}
         height={1920}
       />
