@@ -27,7 +27,12 @@ export type ExpressionName =
   | 'sarcastic_eyeroll'
   | 'dazed'
   | 'resigned'
-  | 'wary';
+  | 'wary'
+  | 'sweet_dangerous_smile'
+  | 'jealous_interrogation'
+  | 'panicked_realization'
+  | 'relieved_laughter'
+  | 'final_stunned_suspicion';
 
 export interface FaceParams {
   eyeOpenL: number; // 0 closed .. 1 normal .. 1.35 wide
@@ -55,6 +60,7 @@ export interface FaceParams {
   sweatDrop: number; // 0..1
   eyebrowFade?: number; // 0 visible, 1 singed/missing!
   browSoot?: number; // 0..1 black smudge where brows used to be
+  angerVein?: number; // 0..1 popping anime/cartoon cross vein on forehead!
 }
 
 const BASE: FaceParams = {
@@ -220,6 +226,41 @@ export const EXPRESSION_PRESETS: Record<ExpressionName, FaceParams> = {
     browYL: -0.42, browYR: 0.28, browRotL: -0.18, browRotR: 0.22,
     mouthWidth: 0.54, mouthSmile: -0.14, mouthSkew: -0.2, blush: 0.18, headTilt: -0.06,
   },
+  sweet_dangerous_smile: {
+    ...BASE,
+    eyeOpenL: 0.42, eyeOpenR: 0.42, pupilScale: 0.68, pupilX: 0.35,
+    browYL: 0.38, browYR: 0.38, browRotL: 0.28, browRotR: -0.28,
+    mouthWidth: 1.02, mouthOpen: 0.14, mouthSmile: 0.95, showTeeth: 1.0,
+    blush: 0.2, headTilt: 0.12, angerVein: 0.85,
+  },
+  jealous_interrogation: {
+    ...BASE,
+    eyeOpenL: 0.52, eyeOpenR: 0.56, pupilX: 0.48, pupilScale: 0.72,
+    browYL: 0.72, browYR: -0.15, browRotL: 0.38, browRotR: -0.08,
+    mouthWidth: 0.68, mouthSmile: -0.28, mouthSkew: -0.45,
+    headTilt: -0.09, angerVein: 0.45,
+  },
+  panicked_realization: {
+    ...BASE,
+    eyeOpenL: 1.42, eyeOpenR: 1.42, pupilScale: 0.28, pupilY: 0.08,
+    browYL: -1.0, browYR: -1.0, browRotL: -0.4, browRotR: 0.4,
+    mouthWidth: 0.72, mouthOpen: 0.68, mouthSmile: -0.6, showTeeth: 0.9, mouthWavy: 0.9,
+    sweatDrop: 1.0, blush: 0.0,
+  },
+  relieved_laughter: {
+    ...BASE,
+    eyeArcStyle: 1.0, eyeOpenL: 0.3, eyeOpenR: 0.3,
+    browYL: -0.45, browYR: -0.45, browRotL: -0.15, browRotR: 0.15,
+    mouthWidth: 1.05, mouthOpen: 0.65, mouthSmile: 0.95, showTeeth: 0.8,
+    blush: 0.55, sweatDrop: 0.75,
+  },
+  final_stunned_suspicion: {
+    ...BASE,
+    eyeOpenL: 1.4, eyeOpenR: 1.25, pupilScale: 0.32, pupilX: -0.35,
+    browYL: -0.85, browYR: 0.42, browRotL: -0.15, browRotR: 0.32,
+    mouthWidth: 0.72, mouthOpen: 0.58, mouthSmile: -0.45, showTeeth: 0.85,
+    blush: 0.0, angerVein: 1.0,
+  },
 };
 
 export function interpolateExpression(from: ExpressionName | FaceParams, to: ExpressionName | FaceParams, t: number): FaceParams {
@@ -252,6 +293,7 @@ export function interpolateExpression(from: ExpressionName | FaceParams, to: Exp
     sweatDrop: lerp(a.sweatDrop, b.sweatDrop, x),
     eyebrowFade: lerp(a.eyebrowFade ?? 0, b.eyebrowFade ?? 0, x),
     browSoot: lerp(a.browSoot ?? 0, b.browSoot ?? 0, x),
+    angerVein: lerp(a.angerVein ?? 0, b.angerVein ?? 0, x),
   };
 }
 

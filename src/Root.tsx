@@ -14,6 +14,8 @@ import { KulasFishingFailComposition } from './KulasFishingFailComposition';
 import { KULAS_TIMELINE } from './kulas/kulasTimeline';
 import { StruckSevenTimesComposition } from './roy/StruckSevenTimesComposition';
 import { ROY_TIMELINE } from './roy/royTimeline';
+import { MaritesComposition } from './marites/MaritesComposition';
+import { MARITES_TIMELINE } from './marites/maritesTimeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -71,6 +73,14 @@ export const RemotionRoot: React.FC = () => {
         component={StruckSevenTimesComposition}
         durationInFrames={ROY_TIMELINE.totalFrames}
         fps={ROY_TIMELINE.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="MaritesAtAngTsinelas"
+        component={MaritesComposition}
+        durationInFrames={MARITES_TIMELINE.totalFrames}
+        fps={MARITES_TIMELINE.fps}
         width={1080}
         height={1920}
       />

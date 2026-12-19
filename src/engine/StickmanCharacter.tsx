@@ -14,9 +14,22 @@ import { isNaturalBlink, lerp, naturalBreath, squashStretch } from './motionMath
 
 export const CHAR_INK = '#181527';
 
-export type CharacterArchetype = 'roy_ranger' | 'coworker_a' | 'coworker_b' | 'coworker_c' | 'bear';
+export type CharacterArchetype = 'roy_ranger' | 'coworker_a' | 'coworker_b' | 'coworker_c' | 'bear' | 'marites' | 'nestor';
 
-export type HandPropKind = 'none' | 'bucket' | 'binoculars' | 'branch' | 'wet_towel' | 'fishing_rod' | 'trout' | 'coffee_mug' | 'lantern';
+export type HandPropKind =
+  | 'none'
+  | 'bucket'
+  | 'binoculars'
+  | 'branch'
+  | 'wet_towel'
+  | 'fishing_rod'
+  | 'trout'
+  | 'coffee_mug'
+  | 'lantern'
+  | 'slipper_8'
+  | 'glass_water'
+  | 'pillow'
+  | 'paper_fan';
 
 export interface DrawCharacterOptions {
   frame: number;
@@ -42,6 +55,9 @@ export interface DrawCharacterOptions {
   leftHandProp?: HandPropKind;
   rightHandProp?: HandPropKind;
   breathAmp?: number;
+  halo?: boolean;
+  angerVein?: number;
+  hideLegs?: boolean; // clean in-bed framing behind blanket!
 }
 
 function mixHex(a: string, b: string, t: number): string {
@@ -66,6 +82,12 @@ function getArchetypePalette(a: CharacterArchetype, hairGrey = 0) {
   }
   if (a === 'bear') {
     return { skin: '#744b30', skinShade: '#52321e', hair: '#643d24', shirt: '#85583a', pants: '#684128', hat: '#744b30', shoe: '#382215', badge: '#d8a878' };
+  }
+  if (a === 'marites') {
+    return { skin: '#fff7f0', skinShade: '#e5d0c0', hair: '#201822', shirt: '#e66c84', pants: '#663858', hat: '#e66c84', shoe: '#eab308', badge: '#fde047' };
+  }
+  if (a === 'nestor') {
+    return { skin: '#fff5ec', skinShade: '#dfcab8', hair: '#221c22', shirt: '#4990aa', pants: '#2c3d59', hat: '#4990aa', shoe: '#334155', badge: '#bae6fd' };
   }
   // roy_ranger
   return {
@@ -306,6 +328,36 @@ function drawHandProp(ctx: CanvasRenderingContext2D, kind: HandPropKind, x: numb
     ctx.beginPath(); ctx.roundRect(-14, -18, 28, 30, 5); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#451a03';
     ctx.beginPath(); ctx.ellipse(0, -14, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'slipper_8') {
+    // Expensive golden designer size-8 tsinelas held straight up!
+    ctx.rotate(side * -0.18);
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath(); ctx.ellipse(-18, -32, 22, 34, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath(); ctx.moveTo(-36, -34); ctx.quadraticCurveTo(-18, -54, 0, -34); ctx.lineTo(-4, -22); ctx.quadraticCurveTo(-18, -36, -32, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath(); ctx.ellipse(18, -28, 22, 34, 0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath(); ctx.moveTo(0, -30); ctx.quadraticCurveTo(18, -50, 36, -30); ctx.lineTo(32, -18); ctx.quadraticCurveTo(18, -32, 4, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0f766e';
+    ctx.beginPath(); ctx.roundRect(-24, -4, 48, 22, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('SZ 8', 0, 12);
+  } else if (kind === 'glass_water') {
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.88)';
+    ctx.beginPath(); ctx.moveTo(-16, -24); ctx.lineTo(16, -24); ctx.lineTo(12, 22); ctx.lineTo(-12, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(14, -4); ctx.lineTo(11, 20); ctx.lineTo(-11, 20); ctx.closePath(); ctx.fill();
+  } else if (kind === 'pillow') {
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.roundRect(-72, -46, 144, 92, 34); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-42, -16); ctx.quadraticCurveTo(0, -4, 42, -16); ctx.stroke();
+  } else if (kind === 'paper_fan') {
+    ctx.rotate(Math.sin(frame * 0.65) * 0.42);
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath(); ctx.moveTo(0, 12); ctx.arc(0, 12, 46, Math.PI * 1.15, Math.PI * 1.85); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(-22, -26); ctx.moveTo(0, 12); ctx.lineTo(0, -32); ctx.moveTo(0, 12); ctx.lineTo(22, -26); ctx.stroke();
   }
   ctx.restore();
 }
@@ -392,6 +444,20 @@ function drawHairBack(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: 
   ctx.strokeStyle = CHAR_INK;
   ctx.lineWidth = 11;
   ctx.lineJoin = 'round';
+  if (archetype === 'marites') {
+    // Clean shoulder-length flowing bob (stays above coral floral top & arms so props/hands stay 100% visible!)
+    const puff = electrified > 0.2 ? 22 * electrified : 0;
+    ctx.beginPath();
+    ctx.moveTo(cx - R * 1.02 - puff * 0.2, cy - R * 0.25);
+    ctx.bezierCurveTo(cx - R * 1.32 - puff, cy + R * 0.3, cx - R * 1.3 - puff, cy + R * 0.95, cx - R * 1.06, cy + R * 1.24);
+    ctx.quadraticCurveTo(cx, cy + R * 1.1, cx + R * 1.06, cy + R * 1.24);
+    ctx.bezierCurveTo(cx + R * 1.3 + puff, cy + R * 0.95, cx + R * 1.32 + puff, cy + R * 0.3, cx + R * 1.02 + puff * 0.2, cy - R * 0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
   if (electrified > 0.15) {
     // Classic spiky electrocuted hair standing straight up!
     ctx.beginPath();
@@ -906,18 +972,20 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
   }
 
   // Legs + Grounded Shoes (bear limbs get crisp #181527 outer ink!)
-  if (isBear) {
-    drawCurvedLimb(ctx, legIKL.root, legIKL.mid, legIKL.end, 56, CHAR_INK);
-    drawCurvedLimb(ctx, legIKL.root, legIKL.mid, legIKL.end, 38, pal.skinShade);
-    drawShoe(ctx, legIKL.end.x, legIKL.end.y, pal.shoe, view === 'side' ? 1 : -1, 0, false);
-    drawCurvedLimb(ctx, legIKR.root, legIKR.mid, legIKR.end, 56, CHAR_INK);
-    drawCurvedLimb(ctx, legIKR.root, legIKR.mid, legIKR.end, 38, pal.skin);
-    drawShoe(ctx, legIKR.end.x, legIKR.end.y, pal.shoe, 1, 0, false);
-  } else {
-    drawCurvedLimb(ctx, legIKL.root, legIKL.mid, legIKL.end, 17, CHAR_INK);
-    drawShoe(ctx, legIKL.end.x, legIKL.end.y, pal.shoe, view === 'side' ? 1 : -1, 0, false);
-    drawCurvedLimb(ctx, legIKR.root, legIKR.mid, legIKR.end, 17, CHAR_INK);
-    drawShoe(ctx, legIKR.end.x, legIKR.end.y, pal.shoe, 1, 0, opts.missingRightShoe ?? false);
+  if (!opts.hideLegs) {
+    if (isBear) {
+      drawCurvedLimb(ctx, legIKL.root, legIKL.mid, legIKL.end, 56, CHAR_INK);
+      drawCurvedLimb(ctx, legIKL.root, legIKL.mid, legIKL.end, 38, pal.skinShade);
+      drawShoe(ctx, legIKL.end.x, legIKL.end.y, pal.shoe, view === 'side' ? 1 : -1, 0, false);
+      drawCurvedLimb(ctx, legIKR.root, legIKR.mid, legIKR.end, 56, CHAR_INK);
+      drawCurvedLimb(ctx, legIKR.root, legIKR.mid, legIKR.end, 38, pal.skin);
+      drawShoe(ctx, legIKR.end.x, legIKR.end.y, pal.shoe, 1, 0, false);
+    } else {
+      drawCurvedLimb(ctx, legIKL.root, legIKL.mid, legIKL.end, 17, CHAR_INK);
+      drawShoe(ctx, legIKL.end.x, legIKL.end.y, pal.shoe, view === 'side' ? 1 : -1, 0, false);
+      drawCurvedLimb(ctx, legIKR.root, legIKR.mid, legIKR.end, 17, CHAR_INK);
+      drawShoe(ctx, legIKR.end.x, legIKR.end.y, pal.shoe, 1, 0, opts.missingRightShoe ?? false);
+    }
   }
 
   // --- Rounded Tailored Torso (2.8–3.2 head heights, zero boxy rectangles!) ---
@@ -951,6 +1019,42 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
     // Bear belly oval
     ctx.fillStyle = '#a87852';
     ctx.beginPath(); ctx.ellipse(view === 'side' ? 16 : 0, -th * 0.36, tw * 0.62, th * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (opts.archetype === 'marites') {
+    // Floral coral-rose sleepwear / duster + cream lace collar!
+    ctx.fillStyle = pal.pants;
+    ctx.fillRect(-tw - 14, -44, (tw + 14) * 2, 82);
+    // Tiny cute white-yellow polka floral dots on nightgown
+    ctx.fillStyle = 'rgba(255, 240, 210, 0.72)';
+    for (const [fx, fy] of [[-26, -124], [24, -108], [-12, -82], [32, -68], [-32, -64]]) {
+      ctx.beginPath(); ctx.arc(fx, fy, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    if (view !== 'rear') {
+      const ox = view === 'three_quarter' ? 10 : 0;
+      ctx.fillStyle = '#fff1f2';
+      ctx.strokeStyle = CHAR_INK; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(ox, -th - 4, 28, 0, Math.PI); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(24, 21, 39, 0.14)';
+    ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
+  } else if (opts.archetype === 'nestor') {
+    // Plain teal home tee + plaid navy pajama pants!
+    ctx.fillStyle = pal.pants;
+    ctx.fillRect(-tw - 14, -48, (tw + 14) * 2, 86);
+    ctx.strokeStyle = 'rgba(148, 197, 232, 0.26)'; ctx.lineWidth = 4;
+    for (let px = -tw; px <= tw; px += 22) {
+      ctx.beginPath(); ctx.moveTo(px, -48); ctx.lineTo(px, 38); ctx.stroke();
+    }
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-tw - 14, -54, (tw + 14) * 2, 10);
+    if (view !== 'rear') {
+      const ox = view === 'three_quarter' ? 10 : 0;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath(); ctx.arc(ox, -th - 4, 22, 0, Math.PI); ctx.fill();
+      ctx.strokeStyle = 'rgba(24, 21, 39, 0.35)'; ctx.lineWidth = 4;
+      ctx.strokeRect(14 + ox, -th + 54, 26, 22);
+    }
+    ctx.fillStyle = 'rgba(24, 21, 39, 0.15)';
+    ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
   } else {
     // Green ranger trousers lower band
     ctx.fillStyle = pal.pants;
@@ -1072,8 +1176,47 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
   // Expressive Face!
   drawFace(ctx, 0, 0, headR, face, view, opts.archetype, frame, opts.sootAmount ?? 0);
 
-  // Wide-brim ranger hat (unless knocked off or flame on bare head!)
-  if ((opts.hatOn ?? true) && !isBear) {
+  // Popping cartoon anger vein (╬) on forehead!
+  const veinAmt = Math.max(opts.angerVein ?? 0, face.angerVein ?? 0);
+  if (veinAmt > 0.2 && view !== 'rear') {
+    const pulse = 0.85 + 0.28 * Math.sin(frame * 0.55);
+    ctx.save();
+    ctx.translate(headR * 0.62, -headR * 0.58);
+    ctx.scale(pulse * veinAmt, pulse * veinAmt);
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(-11, -11, 10, 0.1, Math.PI * 0.55);
+    ctx.moveTo(11, -11); ctx.arc(11, -11, 10, Math.PI * 0.45, Math.PI * 0.9);
+    ctx.moveTo(-11, 11); ctx.arc(-11, 11, 10, -Math.PI * 0.55, -Math.PI * 0.1);
+    ctx.moveTo(11, 11); ctx.arc(11, 11, 10, -Math.PI * 0.9, -Math.PI * 0.45);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Angelic golden halo & floating pink hearts (Shot 04 safe answer!)
+  if (opts.halo) {
+    const hb = Math.sin(frame * 0.18) * 6;
+    ctx.save();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.ellipse(0, -headR - 26 + hb, 58, 16, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#fb7185';
+    ctx.strokeStyle = CHAR_INK; ctx.lineWidth = 4;
+    for (const [hx, hy] of [[-78, -54 - hb], [82, -72 + hb]]) {
+      ctx.beginPath();
+      ctx.moveTo(hx, hy + 10);
+      ctx.bezierCurveTo(hx - 16, hy, hx - 14, hy - 18, hx, hy - 6);
+      ctx.bezierCurveTo(hx + 14, hy - 18, hx + 16, hy, hx, hy + 10);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Wide-brim ranger hat (only for park rangers!)
+  const isHomeChar = opts.archetype === 'marites' || opts.archetype === 'nestor' || isBear;
+  if ((opts.hatOn ?? !isHomeChar) && !isHomeChar) {
     drawRangerHat(ctx, 0, 0, headR, pal.hat, opts.hatTilt ?? 0);
   }
 

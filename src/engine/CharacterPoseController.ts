@@ -29,7 +29,15 @@ export type PoseName =
   | 'point_up'
   | 'shock_jump'
   | 'bear_reach'
-  | 'bear_retreat';
+  | 'bear_retreat'
+  | 'hug_sweet'
+  | 'explode_point'
+  | 'pillow_hide'
+  | 'drink_water'
+  | 'fan_self'
+  | 'clutch_chest'
+  | 'shrug'
+  | 'hold_slippers';
 
 export type HandStyle = 'fist' | 'open' | 'thumbs_up' | 'grip' | 'wave' | 'point';
 
@@ -228,6 +236,62 @@ export const POSE_PRESETS: Record<PoseName, CharacterPoseState> = {
     leftHandTarget: { x: -94, y: -22 }, rightHandTarget: { x: 88, y: 6 },
     leftFootTarget: { x: -48, y: 162 }, rightFootTarget: { x: 44, y: 162 },
     leftHandStyle: 'open', rightHandStyle: 'open',
+    armBendL: 1, armBendR: -1, legBendL: -1, legBendR: 1,
+  },
+  hug_sweet: {
+    torsoLean: 0.14, hipOffsetY: 4, headOffsetY: 0, headRot: 0.12,
+    leftHandTarget: { x: 56, y: 42 }, rightHandTarget: { x: 96, y: 64 },
+    leftFootTarget: { x: -24, y: 162 }, rightFootTarget: { x: 24, y: 162 },
+    leftHandStyle: 'open', rightHandStyle: 'open',
+    armBendL: 1, armBendR: -1, legBendL: -1, legBendR: 1,
+  },
+  explode_point: {
+    torsoLean: 0.24, hipOffsetY: -6, headOffsetY: -4, headRot: 0.08,
+    leftHandTarget: { x: -86, y: 74 }, rightHandTarget: { x: 136, y: -26 },
+    leftFootTarget: { x: -36, y: 162 }, rightFootTarget: { x: 38, y: 162 },
+    leftHandStyle: 'fist', rightHandStyle: 'point',
+    armBendL: 1, armBendR: -1, legBendL: -1, legBendR: 1,
+  },
+  pillow_hide: {
+    torsoLean: -0.12, hipOffsetY: 22, headOffsetY: 16, headRot: -0.06,
+    leftHandTarget: { x: -22, y: -12 }, rightHandTarget: { x: 36, y: -8 },
+    leftFootTarget: { x: -34, y: 146 }, rightFootTarget: { x: 34, y: 146 },
+    leftHandStyle: 'grip', rightHandStyle: 'grip',
+    armBendL: 1, armBendR: -1, legBendL: -1, legBendR: 1,
+  },
+  drink_water: {
+    torsoLean: -0.08, hipOffsetY: 2, headOffsetY: -2, headRot: -0.16,
+    leftHandTarget: { x: -68, y: 112 }, rightHandTarget: { x: 18, y: -48 },
+    leftFootTarget: { x: -30, y: 162 }, rightFootTarget: { x: 30, y: 162 },
+    leftHandStyle: 'open', rightHandStyle: 'grip',
+    armBendL: 1, armBendR: -1, legBendL: -1, legBendR: 1,
+  },
+  fan_self: {
+    torsoLean: -0.06, hipOffsetY: 6, headOffsetY: 0, headRot: -0.12,
+    leftHandTarget: { x: -64, y: 110 }, rightHandTarget: { x: 82, y: -46 },
+    leftFootTarget: { x: -32, y: 162 }, rightFootTarget: { x: 32, y: 162 },
+    leftHandStyle: 'open', rightHandStyle: 'open',
+    armBendL: 1, armBendR: -1, legBendL: -1, legBendR: 1,
+  },
+  clutch_chest: {
+    torsoLean: -0.1, hipOffsetY: 6, headOffsetY: 0, headRot: -0.06,
+    leftHandTarget: { x: -18, y: 46 }, rightHandTarget: { x: 24, y: 36 },
+    leftFootTarget: { x: -30, y: 162 }, rightFootTarget: { x: 30, y: 162 },
+    leftHandStyle: 'open', rightHandStyle: 'open',
+    armBendL: 1, armBendR: -1, legBendL: -1, legBendR: 1,
+  },
+  shrug: {
+    torsoLean: 0, hipOffsetY: 4, headOffsetY: 4, headRot: 0.14,
+    leftHandTarget: { x: -108, y: 32 }, rightHandTarget: { x: 108, y: 32 },
+    leftFootTarget: { x: -30, y: 162 }, rightFootTarget: { x: 30, y: 162 },
+    leftHandStyle: 'open', rightHandStyle: 'open',
+    armBendL: 1, armBendR: -1, legBendL: -1, legBendR: 1,
+  },
+  hold_slippers: {
+    torsoLean: 0.06, hipOffsetY: 0, headOffsetY: 0, headRot: 0.05,
+    leftHandTarget: { x: -78, y: 98 }, rightHandTarget: { x: 106, y: -22 },
+    leftFootTarget: { x: -28, y: 162 }, rightFootTarget: { x: 28, y: 162 },
+    leftHandStyle: 'open', rightHandStyle: 'grip',
     armBendL: 1, armBendR: -1, legBendL: -1, legBendR: 1,
   },
 };
