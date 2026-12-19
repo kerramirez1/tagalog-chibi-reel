@@ -23,6 +23,8 @@ import { NAPAGIIWANAN_TIMELINE } from './napagiiwanan/napagiiwananTimeline';
 import { VasaComposition } from './vasa/VasaComposition';
 import { VASA_TIMELINE } from './vasa/vasaTimeline';
 import { PringlesComposition } from './pringles/PringlesComposition';
+import { PringlesCssComposition } from './pringles-css/PringlesCssComposition';
+import { CSS_TEST } from './pringles-css/timing';
 import { PRINGLES_TIMELINE } from './pringles/pringlesTimeline';
 
 export const RemotionRoot: React.FC = () => {
@@ -113,6 +115,14 @@ export const RemotionRoot: React.FC = () => {
         component={PringlesComposition}
         durationInFrames={PRINGLES_TIMELINE.totalFrames}
         fps={PRINGLES_TIMELINE.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="PringlesCssTest"
+        component={PringlesCssComposition}
+        durationInFrames={CSS_TEST.totalFrames}
+        fps={CSS_TEST.fps}
         width={1080}
         height={1920}
       />

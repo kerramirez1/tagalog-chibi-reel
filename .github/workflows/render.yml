@@ -17,15 +17,15 @@ on:
       composition_id:
         description: 'Remotion composition ID to render'
         required: true
-        default: 'PringlesCanBurial'
+        default: 'PringlesCssTest'
       output_name:
         description: 'Output MP4 filename (without .mp4)'
         required: true
-        default: 'The_Man_Buried_In_A_Pringles_Can_V1'
+        default: 'Pringles_CSS_Test_Hook'
       audio_file:
         description: 'Mastered continuous audio file relative to repo root'
         required: true
-        default: 'public/audio/pringles_master.mp3'
+        default: 'public/audio/pringles_css_test_master.mp3'
       concurrency:
         description: 'Render worker concurrency per chunk job'
         required: true
@@ -60,7 +60,7 @@ jobs:
       - name: Determine exact composition totalFrames
         id: meta
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'PringlesCanBurial' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'PringlesCssTest' }}
         run: |
           TOTAL=$(node -e '
             const fs = require("fs");
@@ -68,6 +68,7 @@ jobs:
             const map = {
               VasaWarship: "src/vasa/vasaTimeline.ts",
               PringlesCanBurial: "src/pringles/pringlesTimeline.ts",
+              PringlesCssTest: "src/pringles-css/timing.ts",
               Napagiiwanan: "src/napagiiwanan/napagiiwananTimeline.ts",
               MarcoRestobar: "src/marcorestobar/marcoRestobarTimeline.ts",
               MaritesAtAngTsinelas: "src/marites/maritesTimeline.ts",
@@ -158,7 +159,7 @@ jobs:
 
       - name: Render muted video chunk
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'PringlesCanBurial' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'PringlesCssTest' }}
           CONCURRENCY: ${{ inputs.concurrency || '2' }}
           TOTAL_FRAMES: ${{ needs.prepare.outputs.total_frames }}
           CHUNK_IDX: ${{ matrix.chunk }}
