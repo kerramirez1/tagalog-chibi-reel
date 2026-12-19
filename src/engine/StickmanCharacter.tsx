@@ -14,7 +14,7 @@ import { isNaturalBlink, lerp, naturalBreath, squashStretch } from './motionMath
 
 export const CHAR_INK = '#181527';
 
-export type CharacterArchetype = 'roy_ranger' | 'coworker_a' | 'coworker_b' | 'coworker_c' | 'bear' | 'marites' | 'nestor';
+export type CharacterArchetype = 'roy_ranger' | 'coworker_a' | 'coworker_b' | 'coworker_c' | 'bear' | 'marites' | 'nestor' | 'marco' | 'bert' | 'tatay' | 'guard';
 
 export type HandPropKind =
   | 'none'
@@ -58,6 +58,8 @@ export interface DrawCharacterOptions {
   halo?: boolean;
   angerVein?: number;
   hideLegs?: boolean; // clean in-bed framing behind blanket!
+  headwear?: 'none' | 'party' | 'cap'; // birthday cone / guard cap drawn on canvas head
+  mustache?: boolean; // grey mustache (tatay) drawn over mouth line
 }
 
 function mixHex(a: string, b: string, t: number): string {
@@ -88,6 +90,18 @@ function getArchetypePalette(a: CharacterArchetype, hairGrey = 0) {
   }
   if (a === 'nestor') {
     return { skin: '#fff5ec', skinShade: '#dfcab8', hair: '#221c22', shirt: '#4990aa', pants: '#2c3d59', hat: '#4990aa', shoe: '#334155', badge: '#bae6fd' };
+  }
+  if (a === 'marco') {
+    return { skin: '#fff7ee', skinShade: '#e3cdb4', hair: '#241a20', shirt: '#f2a93b', pants: '#2f4b7c', hat: '#e2543e', shoe: '#33241c', badge: '#ffe135' };
+  }
+  if (a === 'bert') {
+    return { skin: '#f7e3c8', skinShade: '#d9b48c', hair: '#171216', shirt: '#c63d3d', pants: '#33393f', hat: '#c63d3d', shoe: '#241d1a', badge: '#ffd9d9' };
+  }
+  if (a === 'tatay') {
+    return { skin: '#f3d9bd', skinShade: '#d3ab84', hair: mixHex('#4a4038', '#c9ccd1', Math.max(0.75, hairGrey)), shirt: '#f4efe4', pants: '#6b5138', hat: '#8d7850', shoe: '#4a3826', badge: '#d8c9a3' };
+  }
+  if (a === 'guard') {
+    return { skin: '#f5ddc4', skinShade: '#cfa987', hair: '#1c171b', shirt: '#27436e', pants: '#1d2c47', hat: '#1d2c47', shoe: '#17130f', badge: '#f4c542' };
   }
   // roy_ranger
   return {
@@ -1055,6 +1069,36 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
     }
     ctx.fillStyle = 'rgba(24, 21, 39, 0.15)';
     ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
+  } else if (opts.archetype === 'marco' || opts.archetype === 'bert' || opts.archetype === 'tatay') {
+    // Plain restobar tee / white sando + trousers band
+    ctx.fillStyle = pal.pants;
+    ctx.fillRect(-tw - 14, -44, (tw + 14) * 2, 82);
+    ctx.fillStyle = 'rgba(24,21,39,0.55)';
+    ctx.fillRect(-tw - 14, -50, (tw + 14) * 2, 9);
+    if (view !== 'rear') {
+      const ox = view === 'three_quarter' ? 10 : 0;
+      if (opts.archetype === 'tatay') {
+        // Sando straps + neckline
+        ctx.strokeStyle = 'rgba(120,100,70,0.6)'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(ox, -th - 2, 30, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-tw * 0.72, -th + 6); ctx.lineTo(-tw * 0.72, -th + 44); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(tw * 0.72, -th + 6); ctx.lineTo(tw * 0.72, -th + 44); ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath(); ctx.arc(ox, -th - 4, 21, 0, Math.PI); ctx.fill();
+        ctx.strokeStyle = 'rgba(24,21,39,0.35)'; ctx.lineWidth = 4;
+        ctx.strokeRect(12 + ox, -th + 52, 27, 24);
+        if (opts.archetype === 'marco') {
+          ctx.fillStyle = '#e2543e';
+          ctx.beginPath(); ctx.arc(-24 + ox, -th + 64, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('B', -24 + ox, -th + 69);
+        }
+      }
+    }
+    ctx.fillStyle = 'rgba(24, 21, 39, 0.14)';
+    ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
   } else {
     // Green ranger trousers lower band
     ctx.fillStyle = pal.pants;
@@ -1176,6 +1220,53 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
   // Expressive Face!
   drawFace(ctx, 0, 0, headR, face, view, opts.archetype, frame, opts.sootAmount ?? 0);
 
+  // Grey mustache (tatay) over the mouth line
+  if (opts.mustache && view !== 'rear') {
+    const mx2 = view === 'three_quarter' ? 20 : view === 'side' ? 62 : 0;
+    ctx.save();
+    ctx.translate(mx2, 30);
+    ctx.fillStyle = '#b9bcc2';
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 5;
+    for (const dir of view === 'side' ? [1] : [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(dir * 26, -8, dir * 44, 6);
+      ctx.quadraticCurveTo(dir * 26, 14, 0, 9);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Party cone / guard cap headwear
+  if (opts.headwear === 'party' && view !== 'rear') {
+    ctx.save();
+    ctx.translate(view === 'three_quarter' ? 12 : 0, -headR * 0.92);
+    ctx.rotate(-0.14);
+    ctx.fillStyle = '#e2543e';
+    ctx.strokeStyle = CHAR_INK; ctx.lineWidth = 7; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-34, 8); ctx.lineTo(0, -78); ctx.lineTo(34, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = '#ffe135';
+    for (const [dx, dy] of [[-14, -18], [12, -34], [-4, -52]]) { ctx.beginPath(); ctx.arc(dx, dy, 7, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    ctx.fillStyle = '#ffe135';
+    ctx.beginPath(); ctx.arc(0, -82, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  } else if (opts.headwear === 'cap' && view !== 'rear') {
+    ctx.save();
+    ctx.translate(view === 'three_quarter' ? 12 : 0, -headR * 0.78);
+    ctx.fillStyle = '#1d2c47';
+    ctx.strokeStyle = CHAR_INK; ctx.lineWidth = 7; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.arc(0, 6, headR * 0.86, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f4c542';
+    ctx.beginPath(); ctx.arc(0, -headR * 0.42, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#16233a';
+    ctx.beginPath(); ctx.ellipse(view === 'side' ? 52 : 0, 10, headR * 0.95, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
   // Popping cartoon anger vein (╬) on forehead!
   const veinAmt = Math.max(opts.angerVein ?? 0, face.angerVein ?? 0);
   if (veinAmt > 0.2 && view !== 'rear') {
@@ -1215,7 +1306,7 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
   }
 
   // Wide-brim ranger hat (only for park rangers!)
-  const isHomeChar = opts.archetype === 'marites' || opts.archetype === 'nestor' || isBear;
+  const isHomeChar = opts.archetype === 'marites' || opts.archetype === 'nestor' || opts.archetype === 'marco' || opts.archetype === 'bert' || opts.archetype === 'tatay' || opts.archetype === 'guard' || isBear;
   if ((opts.hatOn ?? !isHomeChar) && !isHomeChar) {
     drawRangerHat(ctx, 0, 0, headR, pal.hat, opts.hatTilt ?? 0);
   }

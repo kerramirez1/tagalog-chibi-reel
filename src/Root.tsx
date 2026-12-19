@@ -16,6 +16,8 @@ import { StruckSevenTimesComposition } from './roy/StruckSevenTimesComposition';
 import { ROY_TIMELINE } from './roy/royTimeline';
 import { MaritesComposition } from './marites/MaritesComposition';
 import { MARITES_TIMELINE } from './marites/maritesTimeline';
+import { MarcoRestobarComposition } from './marcorestobar/MarcoRestobarComposition';
+import { MARCO_RESTOBAR_TIMELINE } from './marcorestobar/marcoRestobarTimeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -73,6 +75,14 @@ export const RemotionRoot: React.FC = () => {
         component={StruckSevenTimesComposition}
         durationInFrames={ROY_TIMELINE.totalFrames}
         fps={ROY_TIMELINE.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="MarcoRestobar"
+        component={MarcoRestobarComposition}
+        durationInFrames={MARCO_RESTOBAR_TIMELINE.totalFrames}
+        fps={MARCO_RESTOBAR_TIMELINE.fps}
         width={1080}
         height={1920}
       />
