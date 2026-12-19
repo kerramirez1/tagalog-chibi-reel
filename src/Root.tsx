@@ -20,6 +20,8 @@ import { MarcoRestobarComposition } from './marcorestobar/MarcoRestobarCompositi
 import { MARCO_RESTOBAR_TIMELINE } from './marcorestobar/marcoRestobarTimeline';
 import { NapagiiwananComposition } from './napagiiwanan/NapagiiwananComposition';
 import { NAPAGIIWANAN_TIMELINE } from './napagiiwanan/napagiiwananTimeline';
+import { VasaComposition } from './vasa/VasaComposition';
+import { VASA_TIMELINE } from './vasa/vasaTimeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -93,6 +95,14 @@ export const RemotionRoot: React.FC = () => {
         component={NapagiiwananComposition}
         durationInFrames={NAPAGIIWANAN_TIMELINE.totalFrames}
         fps={NAPAGIIWANAN_TIMELINE.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="VasaWarship"
+        component={VasaComposition}
+        durationInFrames={VASA_TIMELINE.totalFrames}
+        fps={VASA_TIMELINE.fps}
         width={1080}
         height={1920}
       />

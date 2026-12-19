@@ -14,7 +14,7 @@ import { isNaturalBlink, lerp, naturalBreath, squashStretch } from './motionMath
 
 export const CHAR_INK = '#181527';
 
-export type CharacterArchetype = 'roy_ranger' | 'coworker_a' | 'coworker_b' | 'coworker_c' | 'bear' | 'marites' | 'nestor' | 'marco' | 'bert' | 'tatay' | 'guard';
+export type CharacterArchetype = 'roy_ranger' | 'coworker_a' | 'coworker_b' | 'coworker_c' | 'bear' | 'marites' | 'nestor' | 'marco' | 'bert' | 'tatay' | 'guard' | 'sailor' | 'admiral' | 'king' | 'townsfolk';
 
 export type HandPropKind =
   | 'none'
@@ -58,7 +58,7 @@ export interface DrawCharacterOptions {
   halo?: boolean;
   angerVein?: number;
   hideLegs?: boolean; // clean in-bed framing behind blanket!
-  headwear?: 'none' | 'party' | 'cap'; // birthday cone / guard cap drawn on canvas head
+  headwear?: 'none' | 'party' | 'cap' | 'crown' | 'sailor_cap'; // birthday cone / guard cap drawn on canvas head
   mustache?: boolean; // grey mustache (tatay) drawn over mouth line
 }
 
@@ -102,6 +102,18 @@ function getArchetypePalette(a: CharacterArchetype, hairGrey = 0) {
   }
   if (a === 'guard') {
     return { skin: '#f5ddc4', skinShade: '#cfa987', hair: '#1c171b', shirt: '#27436e', pants: '#1d2c47', hat: '#1d2c47', shoe: '#17130f', badge: '#f4c542' };
+  }
+  if (a === 'sailor') {
+    return { skin: '#fff7ee', skinShade: '#e3cdb4', hair: '#3a2a1c', shirt: '#31517d', pants: '#24344d', hat: '#f2ead8', shoe: '#2a201b', badge: '#f4c542' };
+  }
+  if (a === 'admiral') {
+    return { skin: '#f7e3c8', skinShade: '#d9b48c', hair: '#4a4038', shirt: '#1e3a5f', pants: '#16283f', hat: '#16283f', shoe: '#17130f', badge: '#f4c542' };
+  }
+  if (a === 'king') {
+    return { skin: '#fff5ec', skinShade: '#dfcab8', hair: '#6b4a26', shirt: '#7a1f2b', pants: '#4a1420', hat: '#f4c542', shoe: '#33241c', badge: '#ffe135' };
+  }
+  if (a === 'townsfolk') {
+    return { skin: '#fff9f2', skinShade: '#dfd0c2', hair: '#54382a', shirt: '#8a6d4b', pants: '#4c4238', hat: '#6d5a40', shoe: '#2c221d', badge: '#d8c9a3' };
   }
   // roy_ranger
   return {
@@ -1267,6 +1279,24 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
     ctx.restore();
   }
 
+  if (opts.headwear === 'crown' && view !== 'rear') {
+    ctx.save();
+    ctx.translate(view === 'three_quarter' ? 12 : 0, -headR * 0.88);
+    ctx.fillStyle = '#f4c542'; ctx.strokeStyle = CHAR_INK; ctx.lineWidth = 7; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-52, 14); ctx.lineTo(-58, -34); ctx.lineTo(-26, -8); ctx.lineTo(0, -52); ctx.lineTo(26, -8); ctx.lineTo(58, -34); ctx.lineTo(52, 14);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  } else if (opts.headwear === 'sailor_cap' && view !== 'rear') {
+    ctx.save();
+    ctx.translate(view === 'three_quarter' ? 12 : 0, -headR * 0.8);
+    ctx.fillStyle = '#f2ead8'; ctx.strokeStyle = CHAR_INK; ctx.lineWidth = 7; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.ellipse(0, 2, headR * 0.82, 26, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 8, headR * 0.9, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
   // Popping cartoon anger vein (╬) on forehead!
   const veinAmt = Math.max(opts.angerVein ?? 0, face.angerVein ?? 0);
   if (veinAmt > 0.2 && view !== 'rear') {
@@ -1306,7 +1336,7 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
   }
 
   // Wide-brim ranger hat (only for park rangers!)
-  const isHomeChar = opts.archetype === 'marites' || opts.archetype === 'nestor' || opts.archetype === 'marco' || opts.archetype === 'bert' || opts.archetype === 'tatay' || opts.archetype === 'guard' || isBear;
+  const isHomeChar = opts.archetype === 'marites' || opts.archetype === 'nestor' || opts.archetype === 'marco' || opts.archetype === 'bert' || opts.archetype === 'tatay' || opts.archetype === 'guard' || opts.archetype === 'sailor' || opts.archetype === 'admiral' || opts.archetype === 'king' || opts.archetype === 'townsfolk' || isBear;
   if ((opts.hatOn ?? !isHomeChar) && !isHomeChar) {
     drawRangerHat(ctx, 0, 0, headR, pal.hat, opts.hatTilt ?? 0);
   }

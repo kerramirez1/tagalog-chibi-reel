@@ -17,15 +17,15 @@ on:
       composition_id:
         description: 'Remotion composition ID to render'
         required: true
-        default: 'Napagiiwanan'
+        default: 'VasaWarship'
       output_name:
         description: 'Output MP4 filename (without .mp4)'
         required: true
-        default: 'Hindi_Ka_Napagiiwanan_V1'
+        default: 'The_Warship_That_Sank_Itself_V1'
       audio_file:
         description: 'Mastered continuous audio file relative to repo root'
         required: true
-        default: 'public/audio/napagiiwanan_master.mp3'
+        default: 'public/audio/vasa_master.mp3'
       concurrency:
         description: 'Render worker concurrency per chunk job'
         required: true
@@ -60,12 +60,13 @@ jobs:
       - name: Determine exact composition totalFrames
         id: meta
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'Napagiiwanan' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'VasaWarship' }}
         run: |
           TOTAL=$(node -e '
             const fs = require("fs");
             const comp = process.env.COMPOSITION_ID;
             const map = {
+              VasaWarship: "src/vasa/vasaTimeline.ts",
               Napagiiwanan: "src/napagiiwanan/napagiiwananTimeline.ts",
               MarcoRestobar: "src/marcorestobar/marcoRestobarTimeline.ts",
               MaritesAtAngTsinelas: "src/marites/maritesTimeline.ts",
@@ -77,7 +78,7 @@ jobs:
               Pedro1844: "src/pedro/pedroTimeline.ts",
               MainComposition: "src/timeline.json"
             };
-            const p = map[comp] || "src/napagiiwanan/napagiiwananTimeline.ts";
+            const p = map[comp] || "src/vasa/vasaTimeline.ts";
             const txt = fs.readFileSync(p, "utf8");
             const m = txt.match(/totalFrames["\x27]?\s*[:=]\s*(\d+)/);
             if (!m) { console.error("Could not find totalFrames in " + p); process.exit(1); }
@@ -156,7 +157,7 @@ jobs:
 
       - name: Render muted video chunk
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'Napagiiwanan' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'VasaWarship' }}
           CONCURRENCY: ${{ inputs.concurrency || '2' }}
           TOTAL_FRAMES: ${{ needs.prepare.outputs.total_frames }}
           CHUNK_IDX: ${{ matrix.chunk }}
@@ -213,8 +214,8 @@ jobs:
 
       - name: Concatenate chunks losslessly and mux mastered audio
         env:
-          OUTPUT_NAME: ${{ inputs.output_name || 'Hindi_Ka_Napagiiwanan_V1' }}
-          AUDIO_FILE: ${{ inputs.audio_file || 'public/audio/napagiiwanan_master.mp3' }}
+          OUTPUT_NAME: ${{ inputs.output_name || 'The_Warship_That_Sank_Itself_V1' }}
+          AUDIO_FILE: ${{ inputs.audio_file || 'public/audio/vasa_master.mp3' }}
           EXPECTED_FRAMES: ${{ needs.prepare.outputs.total_frames }}
         run: |
           SAFE_NAME=$(echo "$OUTPUT_NAME" | tr -cd 'A-Za-z0-9_-')
@@ -256,6 +257,6 @@ jobs:
       - name: Upload final rendered MP4 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.output_name || 'Hindi_Ka_Napagiiwanan_V1' }}
+          name: ${{ inputs.output_name || 'The_Warship_That_Sank_Itself_V1' }}
           path: out/*.mp4
           retention-days: 14
