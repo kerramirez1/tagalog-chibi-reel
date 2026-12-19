@@ -8,6 +8,8 @@ import { MarcoComposition } from './MarcoComposition';
 import { MARCO_TIMELINE } from './marco/marcoTimeline';
 import { RosaComposition } from './RosaComposition';
 import { ROSA_TIMELINE } from './rosa/rosaTimeline';
+import { RizalLotto1892Composition } from './RizalLotto1892Composition';
+import { RIZAL_TIMELINE } from './rizal/rizalTimeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -41,6 +43,14 @@ export const RemotionRoot: React.FC = () => {
         component={RosaComposition}
         durationInFrames={ROSA_TIMELINE.totalFrames}
         fps={ROSA_TIMELINE.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="RizalLotto1892"
+        component={RizalLotto1892Composition}
+        durationInFrames={RIZAL_TIMELINE.totalFrames}
+        fps={RIZAL_TIMELINE.fps}
         width={1080}
         height={1920}
       />

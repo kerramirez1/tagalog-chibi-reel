@@ -17,20 +17,86 @@ on:
       composition_id:
         description: 'Remotion composition ID to render'
         required: true
-        default: 'AlingRosaMana'
+        default: 'RizalLotto1892'
       output_name:
         description: 'Output MP4 filename (without .mp4)'
         required: true
-        default: 'Aling_Rosa_Hahatiin_Ang_Mana'
+        default: 'Jose_Rizal_Lotto_Dapitan_1892'
+      audio_file:
+        description: 'Mastered continuous audio file relative to repo root'
+        required: true
+        default: 'public/audio/rizal1892_mix.mp3'
       concurrency:
-        description: 'Render worker concurrency (use 2 for SwiftShader 3D renders)'
+        description: 'Render worker concurrency per chunk job'
         required: true
         default: '2'
 
 jobs:
-  render-reel:
+  # Stage 1: Typecheck + single shared Webpack bundle + read exact totalFrames
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 15
+    outputs:
+      total_frames: ${{ steps.meta.outputs.total_frames }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck TypeScript
+        run: npx tsc --noEmit
+
+      - name: Bundle Remotion project once
+        run: npx remotion bundle src/index.ts --out-dir=build-bundle
+
+      - name: Determine exact composition totalFrames
+        id: meta
+        env:
+          COMPOSITION_ID: ${{ inputs.composition_id || 'RizalLotto1892' }}
+        run: |
+          TOTAL=$(node -e '
+            const fs = require("fs");
+            const comp = process.env.COMPOSITION_ID;
+            const map = {
+              RizalLotto1892: "src/rizal/rizalTimeline.ts",
+              AlingRosaMana: "src/rosa/rosaTimeline.ts",
+              MarcoGraduation: "src/marco/marcoTimeline.ts",
+              Pedro1844: "src/pedro/pedroTimeline.ts",
+              MainComposition: "src/timeline.json"
+            };
+            const p = map[comp] || "src/rizal/rizalTimeline.ts";
+            const txt = fs.readFileSync(p, "utf8");
+            const m = txt.match(/totalFrames["\x27]?\s*[:=]\s*(\d+)/);
+            if (!m) { console.error("Could not find totalFrames in " + p); process.exit(1); }
+            console.log(m[1]);
+          ')
+          echo "Composition=$COMPOSITION_ID totalFrames=$TOTAL"
+          echo "total_frames=$TOTAL" >> "$GITHUB_OUTPUT"
+
+      - name: Upload shared Remotion bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: remotion-bundle
+          path: build-bundle
+          retention-days: 1
+
+  # Stage 2: 8 parallel muted video-only chunk renders on SwiftShader-on-ANGLE
+  render-chunk:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
 
     steps:
       - name: Checkout repository
@@ -45,11 +111,17 @@ jobs:
       - name: Install npm dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Install Chromium Linux dependencies and FFmpeg
+      - name: Cache Remotion headless browser
+        id: browser-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: ${{ runner.os }}-remotion-browser-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium Linux dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            ffmpeg \
             fonts-liberation \
             libdrm2 \
             libgl1 \
@@ -71,43 +143,114 @@ jobs:
       - name: Ensure Remotion headless browser
         run: npx remotion browser ensure
 
-      - name: Typecheck TypeScript
-        run: npx tsc --noEmit
+      - name: Download shared Remotion bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: remotion-bundle
+          path: build-bundle
 
-      - name: Render Remotion composition
+      - name: Render muted video chunk
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'AlingRosaMana' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'RizalLotto1892' }}
           CONCURRENCY: ${{ inputs.concurrency || '2' }}
+          TOTAL_FRAMES: ${{ needs.prepare.outputs.total_frames }}
+          CHUNK_IDX: ${{ matrix.chunk }}
+          NUM_CHUNKS: '8'
         run: |
+          BASE=$(( TOTAL_FRAMES / NUM_CHUNKS ))
+          REM=$(( TOTAL_FRAMES % NUM_CHUNKS ))
+          if [ "$CHUNK_IDX" -lt "$REM" ]; then
+            START=$(( CHUNK_IDX * (BASE + 1) ))
+            END=$(( START + BASE ))
+          else
+            START=$(( REM * (BASE + 1) + (CHUNK_IDX - REM) * BASE ))
+            END=$(( START + BASE - 1 ))
+          fi
+          echo "Chunk ${CHUNK_IDX}/${NUM_CHUNKS}: inclusive frames ${START}-${END} (count=$(( END - START + 1 )))"
           mkdir -p out
-          npx remotion render src/index.ts "$COMPOSITION_ID" out/raw.mp4 \
+          npx remotion render build-bundle "$COMPOSITION_ID" "out/chunk-${CHUNK_IDX}.mp4" \
+            --frames="${START}-${END}" \
+            --muted \
             --codec=h264 \
             --crf=18 \
             --pixel-format=yuv420p \
-            --audio-bitrate=192k \
             --gl=swangle \
             --concurrency="$CONCURRENCY"
 
-      - name: Normalize loudness and conform Reels specs
+      - name: Upload chunk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: out/chunk-${{ matrix.chunk }}.mp4
+          retention-days: 1
+
+  # Stage 3: Lossless concat (-c:v copy) + single continuous mastered audio mux
+  stitch:
+    needs: [prepare, render-chunk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Download all video chunks
+        uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          path: chunks
+          merge-multiple: true
+
+      - name: Concatenate chunks losslessly and mux mastered audio
         env:
-          OUTPUT_NAME: ${{ inputs.output_name || 'Aling_Rosa_Hahatiin_Ang_Mana' }}
+          OUTPUT_NAME: ${{ inputs.output_name || 'Jose_Rizal_Lotto_Dapitan_1892' }}
+          AUDIO_FILE: ${{ inputs.audio_file || 'public/audio/rizal1892_mix.mp3' }}
+          EXPECTED_FRAMES: ${{ needs.prepare.outputs.total_frames }}
         run: |
           SAFE_NAME=$(echo "$OUTPUT_NAME" | tr -cd 'A-Za-z0-9_-')
           if [ -z "$SAFE_NAME" ]; then SAFE_NAME="reel_output"; fi
-          ffmpeg -y -hide_banner -loglevel error -i out/raw.mp4 \
-            -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,format=yuv420p" \
-            -c:v libx264 -preset medium -crf 19 -profile:v high -pix_fmt yuv420p \
-            -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+          mkdir -p out
+          : > chunks/list.txt
+          for i in 0 1 2 3 4 5 6 7; do
+            if [ ! -f "chunks/chunk-${i}.mp4" ]; then
+              echo "Missing chunks/chunk-${i}.mp4"
+              exit 1
+            fi
+            echo "file 'chunk-${i}.mp4'" >> chunks/list.txt
+          done
+          cat chunks/list.txt
+          ffmpeg -y -hide_banner -loglevel error -f concat -safe 0 -i chunks/list.txt -c:v copy out/stitched.mp4
+
+          ACTUAL_FRAMES=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 out/stitched.mp4 | tr -d '[:space:]')
+          echo "Expected frames: ${EXPECTED_FRAMES}, Actual stitched frames: ${ACTUAL_FRAMES}"
+          if [ "$ACTUAL_FRAMES" != "$EXPECTED_FRAMES" ]; then
+            echo "ERROR: Frame count mismatch!"
+            exit 1
+          fi
+
+          # Lossless video copy + single continuous mastered audio track (-14 LUFS, AAC 192k, faststart)
+          ffmpeg -y -hide_banner -loglevel error \
+            -i out/stitched.mp4 \
+            -i "$AUDIO_FILE" \
+            -map 0:v:0 -map 1:a:0 \
+            -c:v copy \
             -af "loudnorm=I=-14:TP=-1:LRA=11" \
             -c:a aac -b:a 192k -ar 48000 \
             -movflags +faststart \
+            -shortest \
             "out/${SAFE_NAME}.mp4"
-          rm -f out/raw.mp4
-          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,pix_fmt,r_frame_rate -of json "out/${SAFE_NAME}.mp4"
 
-      - name: Upload rendered MP4 artifact
+          rm -f out/stitched.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,pix_fmt,r_frame_rate,nb_read_packets -count_packets -of json "out/${SAFE_NAME}.mp4"
+
+      - name: Upload final rendered MP4 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.output_name || 'Aling_Rosa_Hahatiin_Ang_Mana' }}
+          name: ${{ inputs.output_name || 'Jose_Rizal_Lotto_Dapitan_1892' }}
           path: out/*.mp4
           retention-days: 14
