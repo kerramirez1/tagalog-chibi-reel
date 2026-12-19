@@ -506,11 +506,11 @@ const SceneContent: React.FC<{ frame: number; t: number }> = ({ frame, t }) => {
 
       {renderChar('cowC', 'coworker_c', {
         pos: cowC,
-        pose: t >= BEATS.fbLive ? POSES.phoneLive : between(t, BEATS.birthday, BEATS.drunkEnters) ? POSES.sitTalk : POSES.sitCalm,
+        pose: between(t, BEATS.fbLive, BEATS.gripLoose) ? POSES.phoneLive : t >= BEATS.college ? P.laugh_full : t >= BEATS.gripLoose ? P.idle : between(t, BEATS.birthday, BEATS.drunkEnters) ? POSES.sitTalk : POSES.sitCalm,
         expr: groupExpr, flip: t >= BEATS.fbLive ? 1 : lookFlip,
         squash: t >= BEATS.college ? Math.sin(frame * 0.45 + 4) * 0.05 : 0,
       }, { height: 2.24 })}
-      {t >= BEATS.fbLive && (
+      {between(t, BEATS.fbLive, BEATS.gripLoose) && (
         <group position={[cowC[0] + 0.42, 1.58, cowC[2] + 0.42]} rotation={[-0.12, 0.25, 0]}>
           <mesh>
             <boxGeometry args={[0.24, 0.44, 0.035]} />
