@@ -2,5 +2,6 @@
   "width": 1080,
   "height": 1920,
   "fps": 60,
-  "duration": 115.0
+  "duration": 91.4,
+  "audio": "audio.mp3"
 }
