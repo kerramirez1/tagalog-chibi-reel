@@ -1,10 +1,12 @@
-// Pedro & The Missing Day in Philippine History (December 31, 1844)
-// 9:16 (1080x1920), 60 fps, 91.60s — Inked Comic-3D Toy-Diorama World + Wide-Cheeked 2D Stickmen
+// Ang Huling Tren sa Estasyon (1952) — 30.0s, 1080x1920 @ 60 fps
+// Blender-Faked Three.js Cinematic Quality: Low-Ambient Contrast, Wet Specular Reflections,
+// Glowing Practical Lamps, Volumetric Light Shafts, Fake Bounce Lights, Continuous Camera Spline,
+// Asymmetric 2D Acting, Comic Captions & 2D VFX (Speed Lines, Impact Burst, Sweat Drop), Built-in Vignette/Grain.
 
 function createStory(T, cv, w, h) {
-  const DURATION = 91.60;
+  const DURATION = 30.0;
 
-  // ── 1. RENDERER & PBR / INKED COMIC-3D SETUP ──
+  // ── 1. RENDERER (WebGL + ACESFilmic + PCFSoftShadowMap + 2D HUD Composite) ──
   const renderer = new T.WebGLRenderer({
     canvas: cv,
     antialias: true,
@@ -15,1208 +17,887 @@ function createStory(T, cv, w, h) {
   renderer.setSize(w, h, false);
   renderer.autoClear = false;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.outputColorSpace = T.SRGBColorSpace;
 
   const S = stickmanKit(T);
-  const { mix, backOut, spring, whipMix, shake, keys, aim, limb, inked, waterTex, actor } = S;
+  const { mix, backOut, shake, limb, inked, truss } = S;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
-  const lerp3 = (a, b, u) => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)];
 
   const scene = new T.Scene();
-  scene.background = new T.Color(0x8fd3f4);
-  scene.fog = new T.FogExp2(0x8fd3f4, 0.009);
+  scene.background = new T.Color(0x070a16);
+  scene.fog = new T.FogExp2(0x090e1f, 0.026);
 
-  const camera = new T.PerspectiveCamera(42, w / h, 0.1, 240);
+  const camera = new T.PerspectiveCamera(45, w / h, 0.15, 160);
 
-  // ── 2. LIGHTING RIG (Warm Tropical Key + Cool Violet/Indigo Fill + Practical Hearth/Moon) ──
-  const hemi = new T.HemisphereLight(0xfff6e5, 0x453b63, 0.95);
+  // ── 2. SELF-CONTAINED BLENDER-FAKED LIGHTING HELPERS (GitHub Actions Safe) ──
+  // Low-ambient high-contrast base + cool moonlight directional key + warm rim
+  const hemi = new T.HemisphereLight(0x2d4375, 0x090814, 0.28);
   scene.add(hemi);
 
-  const sun = new T.DirectionalLight(0xffe8c2, 2.3);
-  sun.position.set(16, 26, 18);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.near = 2;
-  sun.shadow.camera.far = 90;
-  sun.shadow.camera.left = -24;
-  sun.shadow.camera.right = 24;
-  sun.shadow.camera.top = 24;
-  sun.shadow.camera.bottom = -24;
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.03;
-  scene.add(sun);
-  scene.add(sun.target);
+  const moonKey = new T.DirectionalLight(0x8cb8ff, 1.45);
+  moonKey.position.set(-12, 18, 14);
+  moonKey.castShadow = true;
+  moonKey.shadow.mapSize.set(2048, 2048);
+  moonKey.shadow.camera.near = 1;
+  moonKey.shadow.camera.far = 65;
+  moonKey.shadow.camera.left = -22;
+  moonKey.shadow.camera.right = 22;
+  moonKey.shadow.camera.top = 22;
+  moonKey.shadow.camera.bottom = -22;
+  moonKey.shadow.bias = -0.0004;
+  scene.add(moonKey);
 
-  const rimLight = new T.DirectionalLight(0x8eb8ff, 0.65);
-  rimLight.position.set(-16, 14, -14);
-  scene.add(rimLight);
+  // Fake bounce light from wet platform puddles (cool cyan upward bounce)
+  const puddleBounce = new T.PointLight(0x3a7ca5, 1.35, 16, 1.6);
+  puddleBounce.position.set(-1.5, 0.45, 7.2);
+  scene.add(puddleBounce);
 
-  const practical = new T.PointLight(0xff9b3d, 0, 18, 1.5);
-  scene.add(practical);
+  // Fake warm bounce light inside ticket booth (warm amber spill off wooden counter)
+  const boothBounce = new T.PointLight(0xffa94d, 2.2, 11, 1.5);
+  boothBounce.position.set(0.0, 1.25, -3.2);
+  scene.add(boothBounce);
 
-  // ── 3. ILLUSTRATED PROCEDURAL TEXTURES & MATERIALS ──
-  function makeCobbleTex(seed = 44) {
-    let s = seed >>> 0;
-    const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
-    const c = document.createElement('canvas'); c.width = c.height = 512;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#c8b28e'; ctx.fillRect(0, 0, 512, 512);
-    const cols = ['#d9c4a1', '#cfb68e', '#c2a67d', '#e0cead', '#b89b72'];
-    for (let row = 0; row < 16; row++) {
-      const off = (row % 2) * 16;
-      for (let col = 0; col < 16; col++) {
-        ctx.fillStyle = cols[Math.floor(rnd() * cols.length)];
-        const x = col * 32 + off - 16, y = row * 32;
-        ctx.fillRect(x + 2, y + 2, 28, 28);
-        ctx.strokeStyle = 'rgba(24,21,39,0.22)'; ctx.lineWidth = 2;
-        ctx.strokeRect(x + 2, y + 2, 28, 28);
-      }
-    }
-    const tex = new T.CanvasTexture(c);
-    tex.colorSpace = T.SRGBColorSpace; tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(10, 10);
-    return tex;
+  function makeGlowLamp(parent, pos, opts = {}) {
+    const { color = 0xffc86e, bulbRadius = 0.14, haloSize = 2.0, intensity = 5.2, distance = 14, decay = 1.5 } = opts;
+    const grp = new T.Group();
+    grp.position.set(...pos);
+    const bulb = new T.Mesh(
+      new T.SphereGeometry(bulbRadius, 14, 12),
+      new T.MeshBasicMaterial({ color: 0xfff4d6 })
+    );
+    grp.add(bulb);
+    const hcv = document.createElement('canvas'); hcv.width = hcv.height = 128;
+    const cx = hcv.getContext('2d');
+    const col = new T.Color(color);
+    const r = Math.round(col.r * 255), g = Math.round(col.g * 255), b = Math.round(col.b * 255);
+    const grad = cx.createRadialGradient(64, 64, 3, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,252,238,0.98)');
+    grad.addColorStop(0.22, `rgba(${r},${g},${b},0.65)`);
+    grad.addColorStop(0.58, `rgba(${r},${g},${b},0.20)`);
+    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    cx.fillStyle = grad; cx.fillRect(0, 0, 128, 128);
+    const tex = new T.CanvasTexture(hcv); tex.colorSpace = T.SRGBColorSpace;
+    const halo = new T.Sprite(new T.SpriteMaterial({
+      map: tex, transparent: true, blending: T.AdditiveBlending, depthWrite: false
+    }));
+    halo.scale.setScalar(haloSize);
+    grp.add(halo);
+    const light = new T.PointLight(color, intensity, distance, decay);
+    grp.add(light);
+    parent.add(grp);
+    return { group: grp, bulb, halo, light };
   }
 
-  function makeWoodTex(base = '#96613d', line = '#59341d') {
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = line; ctx.lineWidth = 3;
-    for (let y = 0; y < 256; y += 32) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+  function makeLightShaft(parent, from, to, opts = {}) {
+    const { color = 0xffd584, topRadius = 0.25, bottomRadius = 2.3, opacity = 0.20 } = opts;
+    const A = new T.Vector3(...from), B = new T.Vector3(...to);
+    const dir = B.clone().sub(A), len = dir.length();
+    const scv = document.createElement('canvas'); scv.width = 32; scv.height = 128;
+    const cx = scv.getContext('2d');
+    const col = new T.Color(color);
+    const r = Math.round(col.r * 255), g = Math.round(col.g * 255), b = Math.round(col.b * 255);
+    const grad = cx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0, `rgba(${r},${g},${b},0.92)`);
+    grad.addColorStop(0.5, `rgba(${r},${g},${b},0.34)`);
+    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    cx.fillStyle = grad; cx.fillRect(0, 0, 32, 128);
+    const tex = new T.CanvasTexture(scv); tex.colorSpace = T.SRGBColorSpace;
+    const geo = new T.CylinderGeometry(topRadius, bottomRadius, len, 22, 1, true);
+    const mat = new T.MeshBasicMaterial({
+      map: tex, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide
+    });
+    const mesh = new T.Mesh(geo, mat);
+    mesh.position.copy(A).lerp(B, 0.5);
+    mesh.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), dir.normalize());
+    parent.add(mesh);
+    return mesh;
+  }
+
+  // ── 3. PROCEDURAL PBR TEXTURES (Wet Cobble, Glossy Wood, Brick, Station Sign, Animated Clock) ──
+  function makeWetCobbleTex() {
+    const c2 = document.createElement('canvas'); c2.width = c2.height = 512;
+    const cx = c2.getContext('2d');
+    cx.fillStyle = '#141926'; cx.fillRect(0, 0, 512, 512);
+    let seed = 1952; const rnd = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+    for (let r = 0; r < 16; r++) {
+      const y = r * 32, off = (r % 2) * 24;
+      for (let col = -1; col < 12; col++) {
+        const x = col * 48 + off;
+        const v = Math.floor(26 + rnd() * 24);
+        cx.fillStyle = `rgb(${v},${v + 5},${v + 16})`;
+        cx.fillRect(x + 2, y + 2, 44, 28);
+        cx.strokeStyle = '#0a0d16'; cx.lineWidth = 2;
+        cx.strokeRect(x + 2, y + 2, 44, 28);
+      }
     }
-    ctx.fillStyle = 'rgba(255,235,205,0.08)';
-    for (let i = 0; i < 40; i++) ctx.fillRect((i * 53) % 256, (i * 29) % 256, 48, 3);
-    const tex = new T.CanvasTexture(c);
+    const tex = new T.CanvasTexture(c2);
     tex.colorSpace = T.SRGBColorSpace; tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    tex.repeat.set(6, 5);
     return tex;
   }
 
-  function makeLabelTex(bg, fg, lines, border = '#181527', headerBg = null, headerFg = '#ffffff') {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 512);
-    if (headerBg) {
-      ctx.fillStyle = headerBg; ctx.fillRect(0, 0, 512, 130);
+  function makeWoodTex(base = '#52301b', line = '#281409') {
+    const c2 = document.createElement('canvas'); c2.width = c2.height = 256;
+    const cx = c2.getContext('2d');
+    cx.fillStyle = base; cx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 8; i++) {
+      cx.fillStyle = i % 2 ? 'rgba(0,0,0,0.09)' : 'rgba(255,215,165,0.05)';
+      cx.fillRect(0, i * 32, 256, 32);
+      cx.strokeStyle = line; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(0, i * 32); cx.lineTo(256, i * 32); cx.stroke();
     }
-    ctx.strokeStyle = border; ctx.lineWidth = 18; ctx.strokeRect(9, 9, 494, 494);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    lines.forEach((ln, idx) => {
-      ctx.fillStyle = (idx === 0 && headerBg) ? headerFg : (ln.color || fg);
-      ctx.font = `900 ${ln.size || 72}px "Arial Black", "Segoe UI", sans-serif`;
-      ctx.fillText(ln.text, 256, ln.y);
-    });
-    const tex = new T.CanvasTexture(c);
-    tex.colorSpace = T.SRGBColorSpace;
+    const tex = new T.CanvasTexture(c2);
+    tex.colorSpace = T.SRGBColorSpace; tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    tex.repeat.set(3, 3);
     return tex;
   }
 
-  const mat = (color, rough = 0.78, metal = 0.05) =>
-    new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-
-  const cobbleMat = new T.MeshStandardMaterial({ map: makeCobbleTex(), roughness: 0.9, metalness: 0.02 });
-  const woodMat = new T.MeshStandardMaterial({ map: makeWoodTex('#9a623c', '#5a361d'), roughness: 0.82 });
-  const darkWoodMat = new T.MeshStandardMaterial({ map: makeWoodTex('#5d3722', '#2e190e'), roughness: 0.75 });
-  const wallMat = mat(0xf4e8d1, 0.88);
-  const roofMat = mat(0xb8462c, 0.78);
-  const goldMat = mat(0xf2be42, 0.32, 0.65);
-  const burlapMat = mat(0xd8b98a, 0.92);
-  const redMat = mat(0xd63a2f, 0.65);
-  const tealMat = mat(0x1f8c84, 0.7);
-  const oceanTex = waterTex(1844);
-  oceanTex.repeat.set(5, 5);
-  const oceanMat = new T.MeshStandardMaterial({ map: oceanTex, roughness: 0.35, metalness: 0.08 });
-
-  // ── 4. REUSABLE INKED-3D HERO PROP BUILDERS (stickman-asset-library) ──
-  const swayNodes = [];
-
-  function buildRiceSack(label = 'BIGAS') {
-    const g = new T.Group();
-    const sackTex = makeLabelTex('#dfc295', '#523218', [
-      { text: label, size: 88, y: 265, color: '#8f2419' },
-      { text: '50 KG', size: 46, y: 360, color: '#452b18' }
-    ], '#5e4326');
-    const body = inked(new T.Mesh(
-      new T.CylinderGeometry(0.28, 0.34, 0.72, 10),
-      new T.MeshStandardMaterial({ map: sackTex, roughness: 0.92 })
-    ), 24);
-    body.position.y = 0.36;
-    body.scale.set(1.05, 1.0, 0.76);
-    const neck = inked(new T.Mesh(new T.CylinderGeometry(0.11, 0.14, 0.09, 8), mat(0x8c2f23, 0.85)));
-    neck.position.y = 0.74;
-    const topPuff = inked(new T.Mesh(new T.ConeGeometry(0.20, 0.18, 8), burlapMat));
-    topPuff.rotation.x = Math.PI;
-    topPuff.position.y = 0.82;
-    g.add(body, neck, topPuff);
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    return g;
-  }
-
-  function buildSpokedCart() {
-    const g = new T.Group();
-    const bed = inked(new T.Mesh(new T.BoxGeometry(2.3, 0.22, 1.25), woodMat));
-    bed.position.y = 0.84;
-    g.add(bed);
-    [-0.58, 0.58].forEach(z => {
-      const rail = inked(new T.Mesh(new T.BoxGeometry(2.3, 0.34, 0.08), darkWoodMat));
-      rail.position.set(0, 1.12, z);
-      g.add(rail);
-    });
-    const wheels = [];
-    [0.72, -0.72].forEach(z => {
-      const wg = new T.Group();
-      wg.position.set(0, 0.70, z);
-      const rim = inked(new T.Mesh(new T.TorusGeometry(0.66, 0.07, 8, 18), darkWoodMat), 24);
-      const hub = inked(new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 0.16, 10), goldMat));
-      hub.rotation.x = Math.PI / 2;
-      wg.add(rim, hub);
-      for (let i = 0; i < 8; i++) {
-        const sp = inked(new T.Mesh(new T.BoxGeometry(0.055, 1.24, 0.045), woodMat));
-        sp.rotation.z = (i * Math.PI) / 8;
-        wg.add(sp);
+  function makeBrickTex() {
+    const c2 = document.createElement('canvas'); c2.width = c2.height = 256;
+    const cx = c2.getContext('2d');
+    cx.fillStyle = '#191422'; cx.fillRect(0, 0, 256, 256);
+    let seed = 88; const rnd = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+    for (let r = 0; r < 12; r++) {
+      const y = r * 22, off = (r % 2) * 24;
+      for (let col = -1; col < 7; col++) {
+        const v = Math.floor(38 + rnd() * 24);
+        cx.fillStyle = `rgb(${v + 28},${v + 2},${v + 6})`;
+        cx.fillRect(col * 48 + off + 2, y + 2, 44, 18);
       }
-      g.add(wg);
-      wheels.push(wg);
-    });
-    const cargo1 = buildRiceSack('BIGAS'); cargo1.position.set(-0.4, 0.95, 0); cargo1.scale.setScalar(0.85);
-    const cargo2 = buildRiceSack('BIGAS'); cargo2.position.set(0.42, 0.95, 0.05); cargo2.scale.setScalar(0.82);
-    g.add(cargo1, cargo2);
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    g.userData.wheels = wheels;
-    return g;
-  }
-
-  function buildTropicalTree(parent, x, z, sc = 1.0, phase = 0) {
-    const g = new T.Group();
-    g.position.set(x, 0, z);
-    const trunk = inked(new T.Mesh(new T.CylinderGeometry(0.14 * sc, 0.24 * sc, 2.2 * sc, 7), darkWoodMat));
-    trunk.position.y = 1.1 * sc;
-    g.add(trunk);
-    const canopy = new T.Group();
-    canopy.position.y = 2.2 * sc;
-    const leafMat = mat(0x3f8f45, 0.82);
-    const leafHi = mat(0x5eb352, 0.8);
-    [[0, 0.35, 0, 0.92, leafMat], [-0.62, 0.05, 0.25, 0.66, leafHi], [0.64, 0.08, -0.2, 0.68, leafMat], [0.05, 0.1, 0.58, 0.58, leafHi]].forEach(([px, py, pz, r, m]) => {
-      const puff = inked(new T.Mesh(new T.IcosahedronGeometry(r * sc, 0), m), 18);
-      puff.position.set(px * sc, py * sc, pz * sc);
-      canopy.add(puff);
-    });
-    g.add(canopy);
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    parent.add(g);
-    swayNodes.push({ node: canopy, phase, amp: 0.045, speed: 1.7 });
-    return g;
-  }
-
-  function buildBahayHouse(parent, x, z, wBox, hBox, dBox, wallCol = 0xf4e5c8, roofCol = 0xb5442b) {
-    const g = new T.Group();
-    g.position.set(x, 0, z);
-    const base = inked(new T.Mesh(new T.BoxGeometry(wBox, hBox * 0.48, dBox), mat(0xc7b9a5, 0.9)));
-    base.position.y = hBox * 0.24;
-    const upper = inked(new T.Mesh(new T.BoxGeometry(wBox * 1.06, hBox * 0.52, dBox * 1.06), mat(wallCol, 0.85)));
-    upper.position.y = hBox * 0.74;
-    const roof = inked(new T.Mesh(new T.ConeGeometry(Math.max(wBox, dBox) * 0.82, 1.8, 4), mat(roofCol, 0.78)));
-    roof.rotation.y = Math.PI / 4;
-    roof.position.y = hBox + 0.88;
-    g.add(base, upper, roof);
-    // Capiz window panels
-    for (let i = -1; i <= 1; i += 2) {
-      const win = inked(new T.Mesh(new T.BoxGeometry(0.95, 0.95, 0.1), mat(0xffe9a6, 0.4)));
-      win.position.set(i * wBox * 0.26, hBox * 0.74, dBox * 0.54);
-      g.add(win);
     }
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    parent.add(g);
-    return g;
+    const tex = new T.CanvasTexture(c2);
+    tex.colorSpace = T.SRGBColorSpace; tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    tex.repeat.set(3, 2);
+    return tex;
   }
 
-  // ── 5. DRIFTING 3D-SHADED CLOUDS (Living Sky Layer) ──
-  const cloudGroup = new T.Group();
-  const cloudMat = mat(0xffffff, 0.95, 0);
-  const clouds = [];
-  for (let i = 0; i < 9; i++) {
-    const cg = new T.Group();
-    const puffs = 3 + (i % 2);
-    for (let p = 0; p < puffs; p++) {
-      const m = new T.Mesh(new T.IcosahedronGeometry(1.1 + ((i + p) % 3) * 0.42, 1), cloudMat);
-      m.position.set((p - (puffs - 1) / 2) * 1.4, (p % 2) * 0.35, 0);
-      m.scale.set(1.35, 0.72, 0.85);
-      cg.add(m);
+  function makeSignTex(title, sub = '', bg = '#191324', fg = '#ffe49e', border = '#f6b94c') {
+    const c2 = document.createElement('canvas'); c2.width = 512; c2.height = 160;
+    const cx = c2.getContext('2d');
+    cx.fillStyle = bg; cx.fillRect(0, 0, 512, 160);
+    cx.strokeStyle = border; cx.lineWidth = 10; cx.strokeRect(8, 8, 496, 144);
+    cx.fillStyle = fg; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.font = 'bold 52px sans-serif';
+    cx.fillText(title, 256, sub ? 62 : 82);
+    if (sub) {
+      cx.font = 'bold 30px sans-serif'; cx.fillStyle = '#ffcb6b';
+      cx.fillText(sub, 256, 116);
     }
-    const sx = -32 + i * 8.2;
-    const sy = 11.5 + (i % 3) * 2.4;
-    const sz = -18 - (i % 4) * 5.5;
-    cg.position.set(sx, sy, sz);
-    cloudGroup.add(cg);
-    clouds.push({ cg, sx, sp: 0.55 + (i % 3) * 0.2 });
-  }
-  scene.add(cloudGroup);
-
-  // ── 6. STAGE A: 1844 MANILA PLAZA & ALING ROSA'S TINDAHAN (x = 0) ──
-  const stagePlaza = new T.Group();
-  scene.add(stagePlaza);
-
-  const plazaGround = new T.Mesh(new T.PlaneGeometry(65, 65), cobbleMat);
-  plazaGround.rotation.x = -Math.PI / 2;
-  plazaGround.receiveShadow = true;
-  stagePlaza.add(plazaGround);
-
-  // Tindahan ni Aling Rosa (Hero Spanish-era store at x = 0, z = -3.4)
-  const store = new T.Group();
-  store.position.set(0, 0, -3.4);
-  const storeBack = inked(new T.Mesh(new T.BoxGeometry(5.6, 3.6, 2.8), wallMat));
-  storeBack.position.set(0, 1.8, -1.2);
-  const storeRoof = inked(new T.Mesh(new T.BoxGeometry(6.3, 0.35, 4.4), roofMat));
-  storeRoof.position.set(0, 3.72, -0.35);
-  storeRoof.rotation.x = 0.14;
-  // Wooden counter
-  const counter = inked(new T.Mesh(new T.BoxGeometry(4.4, 1.05, 0.88), woodMat));
-  counter.position.set(0, 0.525, 0.65);
-  // Awning stripes
-  for (let i = 0; i < 7; i++) {
-    const stripe = inked(new T.Mesh(new T.BoxGeometry(0.68, 0.12, 1.35), i % 2 === 0 ? redMat : wallMat));
-    stripe.position.set(-2.04 + i * 0.68, 2.75, 0.78);
-    stripe.rotation.x = 0.32;
-    store.add(stripe);
-  }
-  // Storefront Signboard
-  const signTex = makeLabelTex('#fff6df', '#181527', [
-    { text: 'TINDAHAN NI', size: 46, y: 175, color: '#b53924' },
-    { text: 'ALING ROSA', size: 68, y: 295, color: '#181527' },
-    { text: 'BIGAS • 1844', size: 36, y: 395, color: '#1f8c84' }
-  ]);
-  const signMesh = inked(new T.Mesh(new T.BoxGeometry(3.4, 1.05, 0.14), new T.MeshStandardMaterial({ map: signTex, roughness: 0.6 })));
-  signMesh.position.set(0, 3.25, 0.92);
-  // Display rice sacks beside store
-  const s1 = buildRiceSack('BIGAS'); s1.position.set(-2.45, 0, 0.62);
-  const s2 = buildRiceSack('BIGAS'); s2.position.set(-1.75, 0, 0.82); s2.rotation.y = 0.3;
-  const s3 = buildRiceSack('BIGAS'); s3.position.set(2.35, 0, 0.55); s3.rotation.y = -0.25;
-  store.add(storeBack, storeRoof, counter, signMesh, s1, s2, s3);
-  store.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  stagePlaza.add(store);
-
-  // Background Bahay na Bato buildings + trees + instanced shrubs
-  buildBahayHouse(stagePlaza, -8.5, -7.2, 5.2, 4.8, 4.4, 0xf2dfc0, 0xb5442b);
-  buildBahayHouse(stagePlaza, 8.8, -6.8, 5.0, 5.2, 4.2, 0xe8d5b7, 0x9c3d28);
-  buildBahayHouse(stagePlaza, -13.5, -1.5, 4.8, 4.2, 4.0, 0xf0e2c8, 0x8a4832);
-  buildTropicalTree(stagePlaza, -5.2, -3.5, 1.15, 0.2);
-  buildTropicalTree(stagePlaza, 5.4, -3.2, 1.1, 1.7);
-  buildTropicalTree(stagePlaza, -6.8, 3.6, 0.85, 2.9);
-  buildTropicalTree(stagePlaza, 6.9, 3.2, 0.9, 4.1);
-
-  // Passing spoked wooden cart (foreground parallax living motion)
-  const passingCart = buildSpokedCart();
-  stagePlaza.add(passingCart);
-
-  // Hero carried rice sack (persistent continuity prop)
-  const heroSack = buildRiceSack('BIGAS');
-  heroSack.scale.setScalar(0.86);
-  scene.add(heroSack);
-
-  // Floating 3D Comic Calendar Page (DEC 31, 1844) for hook & punchline
-  const calDec31Tex = makeLabelTex('#ffffff', '#181527', [
-    { text: 'DEC 1844', size: 58, y: 68 },
-    { text: '31', size: 220, y: 310, color: '#d63a2f' }
-  ], '#181527', '#d63a2f', '#ffffff');
-  const floatCal = inked(new T.Mesh(new T.BoxGeometry(1.35, 1.48, 0.1), new T.MeshStandardMaterial({ map: calDec31Tex, roughness: 0.45 })));
-  scene.add(floatCal);
-
-  // 2 Pasko Parol stars (pop in during Aling Rosa's "dalawang Pasko!" line)
-  const parols = [];
-  for (let i = 0; i < 2; i++) {
-    const p = inked(new T.Mesh(new T.OctahedronGeometry(0.38, 0), i === 0 ? goldMat : redMat));
-    p.scale.set(1, 1, 0.35);
-    scene.add(p);
-    parols.push(p);
+    const tex = new T.CanvasTexture(c2); tex.colorSpace = T.SRGBColorSpace;
+    return tex;
   }
 
-  // Hero Listahan notebook prop (Aling Rosa's debt ledger — persistent continuity!)
-  const listTex = makeLabelTex('#fff8e6', '#181527', [
-    { text: 'LISTAHAN', size: 60, y: 72 },
-    { text: 'PEDRO:', size: 56, y: 215, color: '#181527' },
-    { text: '1 SAKO', size: 64, y: 305, color: '#d63a2f' },
-    { text: 'DEC 31', size: 56, y: 400, color: '#1f8c84' }
-  ], '#181527', '#2b344d', '#ffe14d');
-  const listahan = inked(new T.Mesh(new T.BoxGeometry(0.92, 1.15, 0.08), new T.MeshStandardMaterial({ map: listTex, roughness: 0.5 })));
-  scene.add(listahan);
-
-  // Giant Plaza Town Calendar Monolith (x = 0, z = -0.8, visible during 36.4–49.0s)
-  const plazaCalGroup = new T.Group();
-  plazaCalGroup.position.set(0, 0, -1.2);
-  const calStand = inked(new T.Mesh(new T.BoxGeometry(2.8, 4.1, 0.42), darkWoodMat));
-  calStand.position.y = 2.05;
-  const calMonTex = makeLabelTex('#ffffff', '#181527', [
-    { text: 'LUNES • DEC', size: 52, y: 68 },
-    { text: '30', size: 220, y: 315, color: '#181527' }
-  ], '#181527', '#2b4f8c', '#ffffff');
-  const calWedTex = makeLabelTex('#ffffff', '#181527', [
-    { text: 'MIYERKULES • JAN', size: 42, y: 68 },
-    { text: '1', size: 230, y: 310, color: '#d63a2f' },
-    { text: '1845!', size: 60, y: 445, color: '#1f8c84' }
-  ], '#181527', '#d63a2f', '#ffffff');
-  const calBackPage = inked(new T.Mesh(new T.BoxGeometry(2.2, 2.35, 0.06), new T.MeshStandardMaterial({ map: calWedTex, roughness: 0.45 })));
-  calBackPage.position.set(0, 2.55, 0.25);
-  const calTearPage = inked(new T.Mesh(new T.BoxGeometry(2.2, 2.35, 0.06), new T.MeshStandardMaterial({ map: calMonTex, roughness: 0.45 })));
-  calTearPage.position.set(0, 2.55, 0.32);
-  plazaCalGroup.add(calStand, calBackPage, calTearPage);
-  stagePlaza.add(plazaCalGroup);
-
-  // New Year 1845 Firework Sparks (44.0–47.2s)
-  const sparkGroup = new T.Group();
-  const sparks = [];
-  const sparkCols = [0xffe14d, 0xff595e, 0x4cc9f0, 0x80ed99];
-  for (let i = 0; i < 24; i++) {
-    const sp = new T.Mesh(new T.OctahedronGeometry(0.14, 0), new T.MeshBasicMaterial({ color: sparkCols[i % 4] }));
-    const ang = (i / 24) * Math.PI * 2;
-    const rad = 1.4 + (i % 3) * 0.75;
-    sp.userData = { dx: Math.cos(ang) * rad, dy: Math.sin(ang) * rad, dz: ((i % 5) - 2) * 0.35 };
-    sparkGroup.add(sp);
-    sparks.push(sp);
+  // Animated Glowing Station Clock Canvas
+  const clockCv = document.createElement('canvas'); clockCv.width = clockCv.height = 256;
+  const clockCtx = clockCv.getContext('2d');
+  const clockTex = new T.CanvasTexture(clockCv); clockTex.colorSpace = T.SRGBColorSpace;
+  function updateClockFace(t) {
+    const cx = clockCtx;
+    cx.clearRect(0, 0, 256, 256);
+    cx.fillStyle = '#fff5dc';
+    cx.beginPath(); cx.arc(128, 128, 118, 0, Math.PI * 2); cx.fill();
+    cx.strokeStyle = '#181527'; cx.lineWidth = 14; cx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      cx.beginPath();
+      cx.moveTo(128 + Math.sin(a) * 90, 128 - Math.cos(a) * 90);
+      cx.lineTo(128 + Math.sin(a) * 106, 128 - Math.cos(a) * 106);
+      cx.lineWidth = i % 3 === 0 ? 8 : 4; cx.stroke();
+    }
+    // Ticks from 11:58 to 12:00 across t=0..18s
+    const mins = 58.2 + clamp(t / 18.0) * 1.8;
+    const minAng = (mins / 60) * Math.PI * 2;
+    const hrAng = ((11 + mins / 60) / 12) * Math.PI * 2;
+    cx.strokeStyle = '#181527'; cx.lineCap = 'round';
+    cx.lineWidth = 10; cx.beginPath(); cx.moveTo(128, 128); cx.lineTo(128 + Math.sin(hrAng) * 56, 128 - Math.cos(hrAng) * 56); cx.stroke();
+    cx.lineWidth = 7; cx.beginPath(); cx.moveTo(128, 128); cx.lineTo(128 + Math.sin(minAng) * 84, 128 - Math.cos(minAng) * 84); cx.stroke();
+    // Red second hand ticking smoothly
+    const secAng = ((Math.floor(t * 2) * 0.5) % 60 / 60) * Math.PI * 2;
+    cx.strokeStyle = '#d62828'; cx.lineWidth = 4;
+    cx.beginPath(); cx.moveTo(128, 128); cx.lineTo(128 + Math.sin(secAng) * 90, 128 - Math.cos(secAng) * 90); cx.stroke();
+    clockTex.needsUpdate = true;
   }
-  sparkGroup.position.set(0, 4.6, -2.5);
-  stagePlaza.add(sparkGroup);
 
-  // ── 7. STAGE B: PEDRO'S NIPA HOUSE (BEDROOM + KITCHEN + DOORWAY) at x = 40 ──
-  const stageHouse = new T.Group();
-  stageHouse.position.set(40, 0, 0);
-  scene.add(stageHouse);
+  // Materials (Low roughness on wet floors & counter for Blender-like glossy reflections!)
+  const wetCobbleMat = new T.MeshStandardMaterial({ map: makeWetCobbleTex(), roughness: 0.22, metalness: 0.24 });
+  const puddleMat = new T.MeshStandardMaterial({ color: 0x192842, roughness: 0.08, metalness: 0.65, transparent: true, opacity: 0.72 });
+  const woodFloorMat = new T.MeshStandardMaterial({ map: makeWoodTex('#4e2d1a', '#241208'), roughness: 0.28, metalness: 0.08 });
+  const counterMat = new T.MeshStandardMaterial({ map: makeWoodTex('#6b3f22', '#2b1609'), roughness: 0.24, metalness: 0.10 });
+  const darkWoodMat = new T.MeshStandardMaterial({ map: makeWoodTex('#2e190e', '#170b05'), roughness: 0.58 });
+  const brickMat = new T.MeshStandardMaterial({ map: makeBrickTex(), roughness: 0.88 });
+  const ironMat = new T.MeshStandardMaterial({ color: 0x1e2536, roughness: 0.36, metalness: 0.68 });
+  const brassMat = new T.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.26, metalness: 0.82 });
+  const yellowMat = new T.MeshStandardMaterial({ color: 0xe6b83a, roughness: 0.65 });
+  const trackBedMat = new T.MeshStandardMaterial({ color: 0x131621, roughness: 0.92 });
 
-  const houseFloor = inked(new T.Mesh(new T.BoxGeometry(12, 0.2, 10), woodMat));
-  houseFloor.position.y = -0.1; houseFloor.receiveShadow = true;
-  const houseBackWall = inked(new T.Mesh(new T.BoxGeometry(12, 5.2, 0.25), mat(0xd9be93, 0.9)));
-  houseBackWall.position.set(0, 2.6, -3.5);
-  const houseLeftWall = inked(new T.Mesh(new T.BoxGeometry(0.25, 5.2, 10), mat(0xcfb182, 0.9)));
-  houseLeftWall.position.set(-5.8, 2.6, 1.2);
-  stageHouse.add(houseFloor, houseBackWall, houseLeftWall);
+  function addBox(parent, size, mat, pos, cast = true, recv = true, outline = true) {
+    const m = new T.Mesh(new T.BoxGeometry(...size), mat);
+    m.position.set(...pos);
+    m.castShadow = cast; m.receiveShadow = recv;
+    if (outline) inked(m, 22, 0x120f1e);
+    parent.add(m);
+    return m;
+  }
 
-  // Wooden Bed + Banig (for 32.6–36.4s sleeping scene)
-  const bedGroup = new T.Group();
-  bedGroup.position.set(-1.6, 0, -1.2);
-  const bedFrame = inked(new T.Mesh(new T.BoxGeometry(2.6, 0.45, 1.45), darkWoodMat));
-  bedFrame.position.y = 0.225;
-  const matress = inked(new T.Mesh(new T.BoxGeometry(2.45, 0.16, 1.32), mat(0x52a37a, 0.88)));
-  matress.position.y = 0.52;
-  const pillow = inked(new T.Mesh(new T.BoxGeometry(0.55, 0.2, 0.85), mat(0xfff5e4, 0.85)));
-  pillow.position.set(-0.85, 0.65, 0);
-  bedGroup.add(bedFrame, matress, pillow);
-  stageHouse.add(bedGroup);
+  // ── 4. CONNECTED 3-ZONE 3D WORLD (Wet Platform + Warm Ticket Booth + Railway Tracks) ──
+  // Zone A: Rain-Slicked Station Platform (z = +2.2 to +11.5)
+  const platFloor = new T.Mesh(new T.PlaneGeometry(24, 10.5), wetCobbleMat);
+  platFloor.rotation.x = -Math.PI / 2; platFloor.position.set(0, 0, 7.2);
+  platFloor.receiveShadow = true; scene.add(platFloor);
 
-  // Cozy Palayok Kitchen Hearth (for 69.6–91.6s)
-  const kitchenGroup = new T.Group();
-  kitchenGroup.position.set(0.15, 0, -2.1);
-  const stove = inked(new T.Mesh(new T.BoxGeometry(1.75, 0.92, 1.15), mat(0x8a7d72, 0.92)));
-  stove.position.y = 0.46;
-  const fireGlow = new T.Mesh(new T.SphereGeometry(0.28, 8, 8), new T.MeshBasicMaterial({ color: 0xff7b29 }));
-  fireGlow.position.set(0, 0.65, 0.35);
-  const palayok = inked(new T.Mesh(new T.SphereGeometry(0.42, 12, 10), mat(0x9e4228, 0.78)));
-  palayok.scale.set(1.05, 0.82, 1.05);
-  palayok.position.set(0, 1.12, 0);
-  const potRim = inked(new T.Mesh(new T.TorusGeometry(0.26, 0.055, 8, 14), mat(0x82321c, 0.8)));
-  potRim.rotation.x = Math.PI / 2;
-  potRim.position.set(0, 1.44, 0);
+  // Yellow safety stripe near track edge (z = +11.8)
+  addBox(scene, [24, 0.04, 0.32], yellowMat, [0, 0.02, 11.7], false, true, false);
+  // Platform concrete edge drop
+  addBox(scene, [24, 0.9, 0.4], ironMat, [0, -0.45, 12.25], false, true, true);
+
+  // Specular rain puddles reflecting overhead amber lamps!
+  for (const [px, pz, rx, rz] of [[-1.6, 8.3, 1.4, 0.75], [2.4, 7.6, 1.15, 0.62], [-4.2, 6.4, 1.3, 0.68]]) {
+    const pud = new T.Mesh(new T.CircleGeometry(1, 24), puddleMat);
+    pud.rotation.x = -Math.PI / 2; pud.position.set(px, 0.015, pz);
+    pud.scale.set(rx, rz, 1); pud.receiveShadow = true; scene.add(pud);
+  }
+
+  // Open-lattice Steel Canopy Trusses (foreground parallax + depth!)
+  truss(scene, [-5.6, 0, 9.8], [-5.6, 4.9, 9.8], 0.52, 6, ironMat, 0.055, true);
+  truss(scene, [5.6, 0, 9.8], [5.6, 4.9, 9.8], 0.52, 6, ironMat, 0.055, true);
+  truss(scene, [-5.6, 4.9, 9.8], [5.6, 4.9, 9.8], 0.55, 8, ironMat, 0.055, true);
+  addBox(scene, [16, 0.22, 8.8], darkWoodMat, [0, 5.25, 6.2], true, true, true);
+
+  // Foreground wooden station bench (left side, strong parallax!)
+  const bench = new T.Group(); bench.position.set(-3.3, 0, 8.4);
+  addBox(bench, [2.1, 0.10, 0.65], counterMat, [0, 0.52, 0]);
+  addBox(bench, [2.1, 0.55, 0.09], counterMat, [0, 0.92, -0.28]);
+  addBox(bench, [0.12, 0.52, 0.56], ironMat, [-0.85, 0.26, 0]);
+  addBox(bench, [0.12, 0.52, 0.56], ironMat, [0.85, 0.26, 0]);
+  scene.add(bench);
+
+  // Swinging hanging "ESTASYON 1952" sign
+  const signPivot = new T.Group(); signPivot.position.set(0, 4.8, 9.4);
+  const signBoard = new T.Mesh(
+    new T.BoxGeometry(3.2, 0.88, 0.14),
+    new T.MeshBasicMaterial({ map: makeSignTex('ESTASYON 1952', 'HULING BIYAHE • 12:00') })
+  );
+  signBoard.position.set(0, -0.62, 0); inked(signBoard, 24);
+  signPivot.add(signBoard);
+  scene.add(signPivot);
+
+  // Platform Iron Glowing Lamps + Volumetric Light Shafts
+  const platLamps = [];
+  for (const lx of [-3.4, 3.1]) {
+    addBox(scene, [0.14, 4.6, 0.14], ironMat, [lx, 2.3, 6.4]);
+    addBox(scene, [0.5, 0.18, 0.5], ironMat, [lx, 4.55, 6.4]);
+    platLamps.push(makeGlowLamp(scene, [lx, 4.30, 6.4], {
+      color: 0xffc669, bulbRadius: 0.15, haloSize: 2.3, intensity: 5.5, distance: 15, decay: 1.5
+    }));
+    makeLightShaft(scene, [lx, 4.26, 6.4], [lx, 0.0, 6.8], {
+      color: 0xffcf7a, topRadius: 0.26, bottomRadius: 2.5, opacity: 0.19
+    });
+  }
+  // Cool diagonal moonlight god ray slicing across rainy platform
+  makeLightShaft(scene, [-6.8, 8.2, 11.2], [-0.4, 0.0, 7.6], {
+    color: 0x7cb2ff, topRadius: 0.65, bottomRadius: 3.1, opacity: 0.12
+  });
+
+  // Zone B: Cozy Warm Ticket Booth Interior (z = +2.2 to -6.2)
+  const boothFloor = new T.Mesh(new T.PlaneGeometry(11.5, 9.0), woodFloorMat);
+  boothFloor.rotation.x = -Math.PI / 2; boothFloor.position.set(0, 0.01, -2.0);
+  boothFloor.receiveShadow = true; scene.add(boothFloor);
+
+  // Station facade with wide open doorway (x = -1.9 to +1.9) for seamless continuous camera glide!
+  addBox(scene, [4.6, 5.4, 0.45], brickMat, [-4.2, 2.7, 2.2]);
+  addBox(scene, [4.6, 5.4, 0.45], brickMat, [4.2, 2.7, 2.2]);
+  addBox(scene, [4.2, 1.8, 0.45], brickMat, [0, 4.5, 2.2]);
+  addBox(scene, [0.22, 3.65, 0.56], darkWoodMat, [-1.9, 1.82, 2.2]);
+  addBox(scene, [0.22, 3.65, 0.56], darkWoodMat, [1.9, 1.82, 2.2]);
+  addBox(scene, [4.05, 0.22, 0.56], darkWoodMat, [0, 3.65, 2.2]);
+
+  // Booth interior walls & ceiling
+  addBox(scene, [0.4, 5.2, 9.0], brickMat, [-5.2, 2.6, -2.0]);
+  addBox(scene, [0.4, 5.2, 9.0], brickMat, [5.2, 2.6, -2.0]);
+  addBox(scene, [10.8, 5.2, 0.4], brickMat, [0, 2.6, -6.2]);
+  addBox(scene, [10.8, 0.3, 9.0], darkWoodMat, [0, 5.05, -2.0], false, true, false);
+
+  // Ticket counter (z = -3.4) + brass grille dividers + backlit "TIKETAN" sign
+  addBox(scene, [6.8, 1.05, 0.95], darkWoodMat, [0, 0.52, -3.4]);
+  addBox(scene, [7.0, 0.12, 1.15], counterMat, [0, 1.10, -3.4]);
+  for (const bx of [-2.4, -1.7, 1.7, 2.4]) {
+    addBox(scene, [0.06, 1.55, 0.06], brassMat, [bx, 1.92, -3.35]);
+  }
+  addBox(scene, [6.4, 0.14, 0.14], brassMat, [0, 2.72, -3.35]);
+
+  // Glowing Animated Wall Clock behind ticket counter
+  const clockMesh = new T.Mesh(
+    new T.CylinderGeometry(0.62, 0.62, 0.12, 24),
+    [ironMat, new T.MeshBasicMaterial({ map: clockTex }), ironMat]
+  );
+  clockMesh.rotation.x = Math.PI / 2;
+  clockMesh.position.set(-1.75, 2.95, -5.85);
+  scene.add(clockMesh);
+
+  // Stacked vintage inked suitcases in booth corner
+  addBox(scene, [0.95, 0.52, 0.58], new T.MeshStandardMaterial({ color: 0x7c3f26, roughness: 0.72 }), [2.8, 0.26, -1.8]);
+  const topCase = addBox(scene, [0.76, 0.40, 0.48], new T.MeshStandardMaterial({ color: 0x3a526a, roughness: 0.72 }), [2.75, 0.72, -1.82]);
+  topCase.rotation.y = 0.28;
+
+  // Hanging Glowing Booth Lamps + Golden Volumetric Light Shafts
+  for (const lx of [-1.4, 1.4]) {
+    addBox(scene, [0.04, 1.4, 0.04], ironMat, [lx, 4.35, -3.3], false, false, false);
+    const shade = new T.Mesh(new T.ConeGeometry(0.42, 0.28, 14), ironMat);
+    shade.position.set(lx, 3.62, -3.3); inked(shade, 24); scene.add(shade);
+    makeGlowLamp(scene, [lx, 3.42, -3.3], {
+      color: 0xffc466, bulbRadius: 0.13, haloSize: 1.85, intensity: 5.0, distance: 12, decay: 1.5
+    });
+    makeLightShaft(scene, [lx, 3.40, -3.3], [lx, 1.12, -3.3], {
+      color: 0xffd284, topRadius: 0.24, bottomRadius: 1.95, opacity: 0.21
+    });
+  }
+
+  // Interactive Counter Props: Gold Coin + Ticket + Stamp
+  const coinMesh = new T.Mesh(new T.CylinderGeometry(0.10, 0.10, 0.03, 16), brassMat);
+  coinMesh.castShadow = true; scene.add(coinMesh);
+  const ticketMesh = addBox(scene, [0.30, 0.02, 0.18], new T.MeshStandardMaterial({ color: 0xfff0c2, roughness: 0.7 }), [0.25, 1.18, -3.22], true, true, true);
+  const stampMesh = new T.Mesh(new T.CylinderGeometry(0.08, 0.11, 0.24, 12), darkWoodMat);
+  inked(stampMesh, 24); scene.add(stampMesh);
+
+  // Zone C: Railway Tracks + Moving 1952 Inked Vintage Steam Train (z = +14.2)
+  const trackFloor = new T.Mesh(new T.PlaneGeometry(60, 7.5), trackBedMat);
+  trackFloor.rotation.x = -Math.PI / 2; trackFloor.position.set(0, -0.88, 15.0);
+  trackFloor.receiveShadow = true; scene.add(trackFloor);
+  for (const rz of [13.4, 15.0]) addBox(scene, [56, 0.10, 0.10], ironMat, [0, -0.82, rz], false, true, false);
+  for (let tx = -24; tx <= 24; tx += 1.1) addBox(scene, [0.24, 0.08, 2.3], darkWoodMat, [tx, -0.85, 14.2], false, true, false);
+
+  // Detailed Inked 3D Vintage Locomotive Group
+  const trainGrp = new T.Group();
+  const trainRed = new T.MeshStandardMaterial({ color: 0x8b2323, roughness: 0.38, metalness: 0.25 });
+  const trainSteel = new T.MeshStandardMaterial({ color: 0x1c2230, roughness: 0.34, metalness: 0.65 });
+  // Chassis & Boiler
+  addBox(trainGrp, [8.6, 0.65, 2.35], trainSteel, [0, 0.85, 0]);
+  const boiler = new T.Mesh(new T.CylinderGeometry(0.95, 0.95, 5.2, 18), trainSteel);
+  boiler.rotation.z = Math.PI / 2; boiler.position.set(-1.3, 2.05, 0); boiler.castShadow = true; inked(boiler, 22);
+  trainGrp.add(boiler);
+  // Smokestack
+  const stack = new T.Mesh(new T.CylinderGeometry(0.34, 0.24, 1.25, 14), trainSteel);
+  stack.position.set(-3.1, 3.25, 0); inked(stack, 22); trainGrp.add(stack);
+  // Cab + Warm Glowing Window + Passenger Coach
+  addBox(trainGrp, [2.6, 2.65, 2.45], trainRed, [2.5, 2.45, 0]);
+  addBox(trainGrp, [2.85, 0.22, 2.65], trainSteel, [2.5, 3.85, 0]);
+  const cabGlow = new T.Mesh(new T.PlaneGeometry(1.4, 1.0), new T.MeshBasicMaterial({ color: 0xffe49e }));
+  cabGlow.position.set(2.5, 2.65, -1.24); cabGlow.rotation.y = Math.PI; trainGrp.add(cabGlow);
+  // Coach behind engine
+  addBox(trainGrp, [7.2, 2.65, 2.42], trainRed, [7.8, 2.45, 0]);
+  addBox(trainGrp, [7.4, 0.22, 2.60], trainSteel, [7.8, 3.85, 0]);
+  for (const wx of [5.3, 7.0, 8.7, 10.4]) {
+    const win = new T.Mesh(new T.PlaneGeometry(1.05, 0.92), new T.MeshBasicMaterial({ color: 0xffd98a }));
+    win.position.set(wx, 2.6, -1.23); win.rotation.y = Math.PI; trainGrp.add(win);
+  }
+  // Inked Wheels
+  for (const wx of [-3.2, -1.4, 0.4, 2.4, 5.6, 9.8]) {
+    for (const wz of [-1.18, 1.18]) {
+      const wh = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 0.16, 16), brassMat);
+      wh.rotation.x = Math.PI / 2; wh.position.set(wx, 0.55, wz); inked(wh, 25);
+      trainGrp.add(wh);
+    }
+  }
+  // Blazing Locomotive Headlight + Long Volumetric Beam!
+  makeGlowLamp(trainGrp, [-4.05, 2.05, 0], {
+    color: 0xfff0b8, bulbRadius: 0.28, haloSize: 3.6, intensity: 11.0, distance: 26, decay: 1.4
+  });
+  makeLightShaft(trainGrp, [-4.05, 2.05, 0], [-14.5, 0.85, -1.2], {
+    color: 0xfff0c2, topRadius: 0.34, bottomRadius: 3.2, opacity: 0.26
+  });
+  // Twist Sign held by conductor on train side ("GARAGE LANG 'TO!")
+  const twistSign = new T.Mesh(
+    new T.BoxGeometry(2.15, 0.72, 0.08),
+    new T.MeshBasicMaterial({ map: makeSignTex("GARAGE LANG 'TO!", 'NO PASSENGERS', '#1e162b', '#ffe659', '#ff595e') })
+  );
+  twistSign.rotation.y = Math.PI;
+  twistSign.position.set(2.65, 3.92, -1.58);
+  inked(twistSign, 24);
+  trainGrp.add(twistSign);
+
+  trainGrp.position.set(36, -0.78, 14.2);
+  scene.add(trainGrp);
+
+  // Living World: Deterministic Rain Streaks + Steam Puffs
+  const rainCount = 260;
+  const rainGeo = new T.BufferGeometry();
+  const rainPos = new Float32Array(rainCount * 6);
+  const rainSeed = [];
+  for (let i = 0; i < rainCount; i++) {
+    rainSeed.push([
+      (((i * 0.7548) % 1) - 0.5) * 18,
+      ((i * 0.5698) % 1) * 10,
+      3.0 + ((i * 0.3819) % 1) * 12.5,
+      8.5 + (i % 5) * 1.1
+    ]);
+  }
+  rainGeo.setAttribute('position', new T.BufferAttribute(rainPos, 3));
+  const rainLines = new T.LineSegments(rainGeo, new T.LineBasicMaterial({
+    color: 0x9ec5ff, transparent: true, opacity: 0.34
+  }));
+  scene.add(rainLines);
+
   const steamPuffs = [];
-  for (let i = 0; i < 6; i++) {
-    const sp = new T.Mesh(new T.IcosahedronGeometry(0.16 + (i % 2) * 0.06, 1), new T.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, roughness: 1 }));
-    kitchenGroup.add(sp);
+  const steamMat = new T.MeshStandardMaterial({ color: 0xdbe6f5, roughness: 0.95, transparent: true, opacity: 0.42 });
+  for (let i = 0; i < 10; i++) {
+    const sp = new T.Mesh(new T.IcosahedronGeometry(0.45 + (i % 3) * 0.16, 1), steamMat);
+    scene.add(sp);
     steamPuffs.push(sp);
   }
-  kitchenGroup.add(stove, fireGlow, palayok, potRim);
-  stageHouse.add(kitchenGroup);
 
-  // Wooden Plank Door (hinged at right side, knocks & swings open for Aling Rosa!)
-  const doorPivot = new T.Group();
-  doorPivot.position.set(3.2, 0, -3.32);
-  const doorMesh = inked(new T.Mesh(new T.BoxGeometry(1.65, 3.1, 0.16), darkWoodMat));
-  doorMesh.position.set(-0.825, 1.55, 0);
-  const doorKnob = inked(new T.Mesh(new T.SphereGeometry(0.08, 8, 8), goldMat));
-  doorKnob.position.set(-1.42, 1.45, 0.12);
-  doorPivot.add(doorMesh, doorKnob);
-  stageHouse.add(doorPivot);
+  // ── 5. SELF-CONTAINED ASYMMETRIC STICKMAN ACTOR BUILDER (100% GitHub-Safe) ──
+  const EXPR = {
+    deadpan:  { eyesL: 'halflid', eyesR: 'halflid', browL: [.108, 0],     browR: [.108, 0],     mouth: 'line' },
+    happy:    { eyesL: 'open',    eyesR: 'open',    browL: [.112, -.012], browR: [.112, -.012], mouth: 'smile' },
+    surprised:{ eyesL: 'shock',   eyesR: 'shock',   browL: [.148, 0],     browR: [.148, 0],     mouth: 'open' },
+    oneEye:   { eyesL: 'halflid', eyesR: 'closed',  browL: [.120, -.018], browR: [.095, .028],  mouth: 'line' },
+    wakeSmirk:{ eyesL: 'halflid', eyesR: 'closed',  browL: [.116, -.018], browR: [.094, .024],  mouth: 'smirk' },
+    squint:   { eyesL: 'flat',    eyesR: 'flat',    browL: [.092, .024],  browR: [.092, .024],  mouth: 'flat' },
+    yawn:     { eyesL: 'closed',  eyesR: 'closed',  browL: [.135, -.015], browR: [.135, -.015], mouth: 'drop' },
+    tired:    { eyesL: 'drowsy',  eyesR: 'drowsy',  browL: [.092, -.024], browR: [.092, -.024], mouth: 'flat' },
+    sly:      { eyesL: 'halflid', eyesR: 'halflid', browL: [.124, -.022], browR: [.096, .028],  mouth: 'smirk' }
+  };
 
-  // Bright doorway backlight plane behind door
-  const doorBacklight = new T.Mesh(new T.PlaneGeometry(1.75, 3.15), new T.MeshBasicMaterial({ color: 0xffd275 }));
-  doorBacklight.position.set(2.38, 1.58, -3.65);
-  stageHouse.add(doorBacklight);
+  function makeActor(opts = {}) {
+    const { ink = '#181527', face = '#f8f7f3', shirt = '#1f4e78', accent = '#e89b3c', scale = 1,
+      headShape = 'bean', mustache = null, hair = null, limbWidth = 0.021 } = opts;
+    const acv = document.createElement('canvas'); acv.width = acv.height = 768;
+    const ctx = acv.getContext('2d'), map = new T.CanvasTexture(acv);
+    map.colorSpace = T.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = T.LinearFilter;
+    const mesh = new T.Mesh(
+      new T.PlaneGeometry(2.56, 2.56).translate(0, 1.12, 0),
+      new T.MeshBasicMaterial({ map, alphaTest: 0.43, side: T.DoubleSide, depthWrite: true })
+    );
+    mesh.scale.setScalar(scale);
+    mesh.castShadow = true;
+    mesh.customDepthMaterial = new T.MeshDepthMaterial({
+      depthPacking: T.RGBADepthPacking, map, alphaTest: 0.43, side: T.DoubleSide
+    });
+    scene.add(mesh);
 
-  // ── 8. STAGE C: 3D ASIA-PACIFIC OCEAN DIORAMA MAP (x = 80) ──
-  const stageMap = new T.Group();
-  stageMap.position.set(80, 0, 0);
-  scene.add(stageMap);
+    const cShad = new T.Mesh(new T.CircleGeometry(1, 32), new T.MeshBasicMaterial({
+      color: 0x0d0b1a, transparent: true, opacity: 0.32, depthWrite: false
+    }));
+    cShad.rotation.x = -Math.PI / 2; cShad.scale.set(0.36 * scale, 0.13 * scale, 1);
+    scene.add(cShad);
 
-  const seaPlane = new T.Mesh(new T.PlaneGeometry(46, 46), oceanMat);
-  seaPlane.rotation.x = -Math.PI / 2;
-  seaPlane.receiveShadow = true;
-  stageMap.add(seaPlane);
+    function path(pts, lw = 0.032, col = ink, solid = false) {
+      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      if (solid) { ctx.closePath(); ctx.fillStyle = col; ctx.fill(); }
+      if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = solid ? ink : col; ctx.stroke(); }
+    }
+    function oval(x, y, rx, ry, col = ink, lw = 0) {
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+      if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = ink; ctx.stroke(); }
+    }
+    function traceHead(sh) {
+      ctx.beginPath();
+      if (sh === 'wide') {
+        ctx.moveTo(0, .265); ctx.bezierCurveTo(.24, .265, .355, .185, .355, -.01);
+        ctx.bezierCurveTo(.355, -.195, .23, -.285, 0, -.29); ctx.bezierCurveTo(-.23, -.285, -.355, -.195, -.355, -.01);
+        ctx.bezierCurveTo(-.355, .185, -.24, .265, 0, .265); ctx.closePath();
+      } else if (sh === 'squircle') {
+        ctx.moveTo(0, .305); ctx.bezierCurveTo(.23, .305, .33, .22, .325, .01);
+        ctx.bezierCurveTo(.32, -.19, .245, -.305, 0, -.31); ctx.bezierCurveTo(-.245, -.305, -.32, -.19, -.325, .01);
+        ctx.bezierCurveTo(-.33, .22, -.23, .305, 0, .305); ctx.closePath();
+      } else {
+        ctx.moveTo(0, .295); ctx.bezierCurveTo(.235, .298, .335, .22, .348, .025);
+        ctx.bezierCurveTo(.36, -.165, .245, -.30, 0, -.308); ctx.bezierCurveTo(-.245, -.30, -.36, -.165, -.348, .025);
+        ctx.bezierCurveTo(-.335, .22, -.235, .298, 0, .295); ctx.closePath();
+      }
+    }
 
-  // Stylized Asian Mainland (Teal-Green Raised Diorama)
-  const asiaLand = inked(new T.Mesh(new T.BoxGeometry(7.2, 0.75, 5.2), mat(0x3ba884, 0.8)));
-  asiaLand.position.set(-4.6, 0.375, -2.2);
-  stageMap.add(asiaLand);
+    function pose(cam, p = {}) {
+      const { at = [0, 0, 0], hip = [0, .56], lean = 0, tilt = 0, gaze = 0, blink = 0, expression = 'deadpan',
+        feet = [[-.135, .018], [.135, .018]], hands = [[-.28, .58], [.28, .58]], mouth = 0, sweat = false } = p;
+      mesh.position.set(...at);
+      mesh.rotation.y = p.yaw ?? Math.atan2(cam.position.x - at[0], cam.position.z - at[2]);
+      cShad.position.set(at[0], (p.floor ?? at[1]) + 0.004, at[2]);
+      cShad.visible = p.shadow !== false;
 
-  // Stylized Philippines Archipelago (Warm Golden Highlight!)
-  const phGroup = new T.Group();
-  phGroup.position.set(1.2, 0, 0.6);
-  const luzon = inked(new T.Mesh(new T.BoxGeometry(1.35, 0.85, 1.95), goldMat)); luzon.position.set(0, 0.42, -1.1);
-  const visayas = inked(new T.Mesh(new T.BoxGeometry(1.45, 0.72, 0.95), goldMat)); visayas.position.set(0.25, 0.36, 0.35);
-  const mindanao = inked(new T.Mesh(new T.BoxGeometry(1.55, 0.82, 1.25), goldMat)); mindanao.position.set(0.45, 0.41, 1.55);
-  phGroup.add(luzon, visayas, mindanao);
-  stageMap.add(phGroup);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 768, 768);
+      ctx.setTransform(300, 0, 0, -300, 384, 720); ctx.lineCap = ctx.lineJoin = 'round';
+      const [x, y] = hip, sx = x + lean, sy = y + .49;
+      const drawing = { ctx, oval, path, ink, pose: p };
 
-  // Giant Floating "-1 DAY" Clock Badge above Philippines
-  const lagTex = makeLabelTex('#fff6df', '#d63a2f', [
-    { text: 'PILIPINAS', size: 52, y: 72 },
-    { text: '-1 DAY', size: 112, y: 270, color: '#d63a2f' },
-    { text: 'BEHIND ASIA', size: 42, y: 400, color: '#181527' }
-  ], '#181527', '#1f335c', '#ffe14d');
-  const lagSign = inked(new T.Mesh(new T.BoxGeometry(2.6, 1.9, 0.14), new T.MeshStandardMaterial({ map: lagTex, roughness: 0.45 })));
-  lagSign.position.set(1.2, 2.75, 0.2);
-  stageMap.add(lagSign);
+      for (const [i, s] of [-1, 1].entries()) {
+        const leg = limb([x + s * .082, y - .06], feet[i], .285, .285, s);
+        path(leg, limbWidth); oval(leg[2][0] + .01 * s, leg[2][1], .024, .012);
+      }
+      const torso = [[x - .22, y - .135], [sx - .168, sy + .01], [sx, sy + .055], [sx + .168, sy + .01], [x + .22, y - .135]];
+      path(torso, .032, shirt, true);
+      ctx.save(); ctx.beginPath(); torso.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.closePath(); ctx.clip();
+      ctx.fillStyle = 'rgba(20,16,38,0.22)'; ctx.fillRect(sx + .06, y - .16, .25, .76);
+      ctx.fillStyle = 'rgba(255,240,210,0.12)'; ctx.fillRect(sx - .25, y - .16, .12, .76);
+      ctx.restore();
+      path(torso, .032, ink, false);
+      path([[sx - .105, sy + .012], [sx, sy - .115], [sx + .105, sy + .012]], .024, accent, true);
+      opts.outfit?.(drawing);
 
-  // Miniature Spanish Galleon sailing across the ocean
-  const galleon = new T.Group();
-  const hull = inked(new T.Mesh(new T.BoxGeometry(1.4, 0.42, 0.58), darkWoodMat)); hull.position.y = 0.22;
-  const mast = inked(new T.Mesh(new T.CylinderGeometry(0.04, 0.05, 1.45, 6), woodMat)); mast.position.y = 0.92;
-  const sail = inked(new T.Mesh(new T.BoxGeometry(0.08, 0.82, 0.95), wallMat)); sail.position.set(0.08, 1.02, 0);
-  galleon.add(hull, mast, sail);
-  stageMap.add(galleon);
+      for (const [i, s] of [-1, 1].entries()) {
+        const arm = limb([sx + s * .155, sy - .045], hands[i], .245, .235, s);
+        path(arm, limbWidth * 1.05); oval(...arm[2], .025, .025);
+      }
 
-  // ── 9. STAGE D: GOVERNOR-GENERAL PALACE DESK & 3D CALENDAR TIMELINE (x = 120) ──
-  const stagePalace = new T.Group();
-  stagePalace.position.set(120, 0, 0);
-  scene.add(stagePalace);
+      ctx.save(); ctx.translate(sx, sy + .318); ctx.rotate(tilt);
+      traceHead(headShape); ctx.fillStyle = face; ctx.fill();
+      ctx.save(); ctx.clip();
+      const hg = ctx.createRadialGradient(-.10, .10, .05, 0, 0, .39);
+      hg.addColorStop(0, 'rgba(255,250,235,0.20)'); hg.addColorStop(0.68, 'rgba(255,255,255,0)'); hg.addColorStop(1, 'rgba(18,15,34,0.18)');
+      ctx.fillStyle = hg; ctx.fillRect(-.42, -.42, .84, .84);
+      ctx.restore();
+      if (hair === 'bun') {
+        oval(0, .35, .13, .11, ink);
+        ctx.save(); traceHead(headShape); ctx.clip();
+        ctx.fillStyle = ink; ctx.fillRect(-.38, .18, .76, .20);
+        ctx.restore();
+      }
+      traceHead(headShape); ctx.lineWidth = .034; ctx.strokeStyle = ink; ctx.stroke();
 
-  const palaceFloor = inked(new T.Mesh(new T.BoxGeometry(16, 0.2, 14), mat(0x7c4a2d, 0.65)));
-  palaceFloor.position.y = -0.1; palaceFloor.receiveShadow = true;
-  const palaceWall = inked(new T.Mesh(new T.BoxGeometry(16, 6.2, 0.3), mat(0xefe1c6, 0.85)));
-  palaceWall.position.set(0, 3.1, -3.4);
-  const palaceTrim = inked(new T.Mesh(new T.BoxGeometry(16, 0.28, 0.36), goldMat));
-  palaceTrim.position.set(0, 1.4, -3.35);
-  const desk = inked(new T.Mesh(new T.BoxGeometry(4.2, 1.05, 1.55), darkWoodMat));
-  desk.position.set(0, 0.525, 0.2);
-  desk.castShadow = desk.receiveShadow = true;
-  stagePalace.add(palaceFloor, palaceWall, palaceTrim, desk);
+      const pr = EXPR[expression] || EXPR.deadpan;
+      const eyes = [pr.eyesL, pr.eyesR], brows = [pr.browL, pr.browR];
+      ctx.save(); ctx.translate(.058 * gaze, -.01);
+      for (const [idx, s] of [-1, 1].entries()) {
+        const ex = .095 * s, ey = .028;
+        const st = blink > 0.82 ? 'closed' : eyes[idx];
+        if (st === 'closed') path([[ex - .038, ey], [ex, ey - .009], [ex + .038, ey]], .021);
+        else if (st === 'flat') { path([[ex - .042, ey], [ex + .042, ey]], .022); oval(ex + gaze * .012, ey - .006, .019, .010, ink); }
+        else {
+          const isSh = st === 'shock', isDr = st === 'drowsy', isLid = st === 'halflid' || isDr;
+          if (isSh) oval(ex, ey, .054, .066, 'white', .018);
+          const eh = (isSh ? .021 : .036) * (1 - blink) * (isDr ? .48 : isLid ? .62 : 1);
+          oval(ex + gaze * .015, ey - (isLid ? .011 : 0), isSh ? .016 : .024, eh, ink);
+          if (isLid) path([[ex - .044, ey + .016], [ex + .044, ey + .016]], .021);
+        }
+        const [by, sl] = brows[idx];
+        path([[ex - s * .042, by - sl / 2], [ex + s * .042, by + sl / 2]], .022);
+      }
+      if (mustache === 'handlebar') {
+        path([[-.145, -.025], [-.11, -.058], [-.04, -.045], [0, -.028], [.04, -.045], [.11, -.058], [.145, -.025]], .026);
+      }
+      if (pr.mouth === 'open' || pr.mouth === 'drop' || mouth > 0) {
+        oval(0, -.088, .044, .019 + .05 * (pr.mouth === 'drop' ? 0.78 : pr.mouth === 'open' ? 1 : mouth));
+      } else if (pr.mouth === 'smirk') {
+        path([[-.036, -.084], [.004, -.086], [.040, -.066]], .021);
+      } else if (pr.mouth === 'line' || pr.mouth === 'flat') {
+        path([[-.034, -.080], [.034, -.084]], .020);
+      } else {
+        path(Array.from({ length: 9 }, (_, i) => [(i - 4) * .015, -.084 - .045 * Math.sin(i * Math.PI / 8)]), .020);
+      }
+      ctx.restore();
 
-  // Giant Red Stamp / Eraser ("BURADO!") on desk
-  const stampGroup = new T.Group();
-  const stampHandle = inked(new T.Mesh(new T.CylinderGeometry(0.14, 0.18, 0.62, 10), darkWoodMat));
-  stampHandle.position.y = 0.45;
-  const stampBase = inked(new T.Mesh(new T.BoxGeometry(0.95, 0.22, 0.55), redMat));
-  stampBase.position.y = 0.11;
-  stampGroup.add(stampHandle, stampBase);
-  stampGroup.position.set(0.3, 1.05, 0.35);
-  stagePalace.add(stampGroup);
-
-  // 3 Kinetic Calendar Blocks for 66.0–69.6s (DEC 30 | DEC 31 [shatters!] | JAN 1)
-  const blk30Tex = makeLabelTex('#ffffff', '#181527', [{ text: 'DEC', size: 60, y: 72 }, { text: '30', size: 220, y: 315 }], '#181527', '#2b4f8c');
-  const blk31Tex = makeLabelTex('#ffffff', '#d63a2f', [{ text: 'DEC', size: 60, y: 72 }, { text: '31', size: 220, y: 315, color: '#d63a2f' }], '#181527', '#d63a2f');
-  const blk01Tex = makeLabelTex('#ffffff', '#1f8c84', [{ text: 'JAN', size: 60, y: 72 }, { text: '1', size: 230, y: 315, color: '#1f8c84' }], '#181527', '#1f8c84');
-  const blk30 = inked(new T.Mesh(new T.BoxGeometry(1.45, 1.65, 0.26), new T.MeshStandardMaterial({ map: blk30Tex, roughness: 0.45 })));
-  const blk31 = inked(new T.Mesh(new T.BoxGeometry(1.45, 1.65, 0.26), new T.MeshStandardMaterial({ map: blk31Tex, roughness: 0.45 })));
-  const blk01 = inked(new T.Mesh(new T.BoxGeometry(1.45, 1.65, 0.26), new T.MeshStandardMaterial({ map: blk01Tex, roughness: 0.45 })));
-  const calBlocksGroup = new T.Group();
-  calBlocksGroup.position.set(0, 2.35, 1.6);
-  calBlocksGroup.add(blk30, blk31, blk01);
-  stagePalace.add(calBlocksGroup);
-
-  // Shatter shards for DEC 31 block
-  const shards = [];
-  for (let i = 0; i < 14; i++) {
-    const sh = inked(new T.Mesh(new T.BoxGeometry(0.28, 0.28, 0.14), i % 2 === 0 ? redMat : wallMat));
-    const ang = (i / 14) * Math.PI * 2;
-    sh.userData = { vx: Math.cos(ang) * (2.2 + (i % 3) * 0.8), vy: 1.5 + (i % 4) * 0.7, vz: ((i % 3) - 1) * 1.4 };
-    calBlocksGroup.add(sh);
-    shards.push(sh);
+      // 2D Comic Sweat Drop VFX beside temple
+      if (sweat) {
+        ctx.save(); ctx.translate(.34, .10);
+        ctx.beginPath(); ctx.moveTo(0, .09); ctx.quadraticCurveTo(.065, -.02, 0, -.075);
+        ctx.quadraticCurveTo(-.065, -.02, 0, .09); ctx.closePath();
+        ctx.fillStyle = '#56ccf2'; ctx.fill(); ctx.lineWidth = .020; ctx.strokeStyle = ink; ctx.stroke();
+        ctx.restore();
+      }
+      opts.head?.(drawing);
+      ctx.restore();
+      map.needsUpdate = true;
+    }
+    return { mesh, pose };
   }
 
-  // ── 10. SERIES CHARACTER BIBLE (Expressive 2D Stickmen with #181527 outlines & real shadows) ──
-  const pedro = actor(scene, {
-    headShape: 'bean',
-    face: '#fff8ee',
-    shirt: '#f2e8d5',
-    accent: '#d9532f',
-    hair: 'wavy',
-    scale: 1.16,
-    outfit: ({ path, pose }) => {
-      // Colonial camisa red neckerchief + wooden belt
-      path([[-0.18, 0.56], [0.18, 0.56]], 0.036, '#5c341d');
-      if (pose.holdingSpoon) {
-        const rh = pose.hands?.[1] || [0.28, 0.58];
-        path([[rh[0], rh[1]], [rh[0] - 0.14, rh[1] + 0.22]], 0.024, '#7a4522');
-      }
-    },
-    head: ({ path, oval, pose }) => {
-      if (pose.hat) {
-        // Straw Salakot conical hat
-        path([[-0.48, 0.22], [0, 0.48], [0.48, 0.22]], 0.032, '#e2be74', true);
-        path([[-0.22, 0.24], [0.22, 0.24]], 0.025, '#b83c2a');
-      }
-      if (pose.sweat) {
-        oval(0.29, 0.14, 0.045, 0.075, '#4cc9f0', 0.018);
-      }
-      if (pose.lightbulb) {
-        oval(0.36, 0.34, 0.09, 0.09, '#ffe14d', 0.02);
-        path([[0.36, 0.22], [0.36, 0.18]], 0.025, '#181527');
-      }
+  // Cast (Series Character Bible)
+  const mangBerto = makeActor({
+    headShape: 'bean', shirt: '#1e3a5f', accent: '#d99a38', scale: 1.02,
+    head(d) {
+      d.path([[-.39, .21], [.39, .21]], .036);
+      d.path([[-.26, .21], [-.20, .43], [.20, .43], [.26, .21]], .030, '#272c40', true);
+      d.path([[-.22, .25], [.22, .25]], .032, '#d99a38');
     }
   });
 
-  const rosa = actor(scene, {
-    headShape: 'wide',
-    face: '#fff8ee',
-    shirt: '#147a74',
-    accent: '#f2b84b',
-    scale: 1.15,
-    outfit: ({ path }) => {
-      // Cream sari-sari apron
-      path([[-0.14, 0.44], [0.14, 0.44], [0.18, 0.72], [-0.18, 0.72]], 0.024, '#fff5e0', true);
-    },
-    head: ({ oval, path, pose }) => {
-      // Traditional hair bun on top
-      oval(0, 0.34, 0.15, 0.12, '#181527', 0.022);
-      path([[-0.16, 0.27], [0.16, 0.27]], 0.022, '#f2b84b');
-      if (pose.angerVein) {
-        path([[0.22, 0.18], [0.28, 0.22], [0.22, 0.26]], 0.022, '#ff4040');
-        path([[0.32, 0.18], [0.28, 0.22], [0.32, 0.26]], 0.022, '#ff4040');
-      }
+  const alingRosa = makeActor({
+    headShape: 'squircle', shirt: '#8f3d47', accent: '#f3d5a5', hair: 'bun', scale: 1.0,
+    outfit(d) { d.path([[-.16, .45], [.16, .45], [.18, .92], [-.18, .92]], .026, '#e6dcc8', true); }
+  });
+
+  const kuyaLito = makeActor({
+    headShape: 'wide', shirt: '#1d2d44', accent: '#f2c14e', mustache: 'handlebar', scale: 1.04,
+    head(d) {
+      d.path([[-.32, .22], [.32, .22], [.28, .40], [-.28, .40]], .030, '#1d2d44', true);
+      d.path([[-.34, .21], [.36, .18]], .038, '#120f1e');
+      d.oval(0, .31, .055, .045, '#f2c14e', .018);
     }
   });
 
-  const governor = actor(scene, {
-    headShape: 'squircle',
-    face: '#fff6ea',
-    shirt: '#1f335c',
-    accent: '#c9382b',
-    mustache: 'handlebar',
-    scale: 1.22,
-    outfit: ({ path, oval }) => {
-      // Diagonal red ceremonial sash + gold epaulets
-      path([[-0.16, 0.98], [0.18, 0.48]], 0.055, '#d63a2f');
-      oval(-0.18, 0.99, 0.07, 0.04, '#f2be42', 0.02);
-      oval(0.18, 0.99, 0.07, 0.04, '#f2be42', 0.02);
-    },
-    head: ({ path, oval }) => {
-      // Colonial Officer Bicorn Hat with gold crest
-      path([[-0.42, 0.22], [-0.26, 0.48], [0, 0.54], [0.26, 0.48], [0.42, 0.22]], 0.032, '#18243d', true);
-      oval(0, 0.36, 0.06, 0.06, '#f2be42', 0.018);
+  // ── 6. ONE CONTINUOUS GLIDING CAMERA PATH (ZERO HARD CUTS, SPEED-LIMIT SAFE) ──
+  const waypoints = [
+    { time: 0.0,  pos: [-4.6, 4.1, 13.4], lookAt: [-1.2, 1.45, 7.2],  fov: 48 },
+    { time: 4.5,  pos: [-0.9, 2.0, 10.6], lookAt: [-1.1, 1.42, 6.2],  fov: 43 },
+    { time: 8.2,  pos: [0.25, 1.88, 3.8], lookAt: [0.10, 1.50, -3.2], fov: 42 },
+    { time: 11.8, pos: [-1.45, 1.98, 1.55],lookAt: [-0.05, 1.48, -3.4], fov: 42 },
+    { time: 16.5, pos: [-1.10, 1.92, 1.25],lookAt: [0.05, 1.48, -3.4], fov: 40 },
+    { time: 20.5, pos: [-2.8, 2.35, 6.6], lookAt: [2.2,  1.85, 13.5], fov: 46 },
+    { time: 24.5, pos: [-2.6, 2.25, 6.6], lookAt: [0.85, 1.85, 12.2], fov: 42 },
+    { time: 30.0, pos: [-1.9, 2.22, 7.0], lookAt: [0.85, 1.92, 12.2], fov: 39 }
+  ];
+  const posCurve = new T.CatmullRomCurve3(waypoints.map(wp => new T.Vector3(...wp.pos)), false, 'catmullrom', 0.45);
+  const lookCurve = new T.CatmullRomCurve3(waypoints.map(wp => new T.Vector3(...wp.lookAt)), false, 'catmullrom', 0.45);
+
+  function sampleCam(t) {
+    const n = waypoints.length;
+    if (t <= 0) return { pos: posCurve.getPoint(0), look: lookCurve.getPoint(0), fov: waypoints[0].fov };
+    if (t >= DURATION) return { pos: posCurve.getPoint(1), look: lookCurve.getPoint(1), fov: waypoints[n - 1].fov };
+    let seg = 0;
+    for (let i = 0; i < n - 1; i++) {
+      if (t >= waypoints[i].time && t <= waypoints[i + 1].time) { seg = i; break; }
     }
-  });
+    const localU = clamp((t - waypoints[seg].time) / Math.max(0.001, waypoints[seg + 1].time - waypoints[seg].time));
+    const eU = smooth(localU);
+    const gU = clamp((seg + eU) / (n - 1));
+    return { pos: posCurve.getPoint(gU), look: lookCurve.getPoint(gU), fov: mix(waypoints[seg].fov, waypoints[seg + 1].fov, eU) };
+  }
 
-  const town1 = actor(scene, { headShape: 'bean', shirt: '#d98c36', accent: '#fff2d6', scale: 1.1 });
-  const town2 = actor(scene, { headShape: 'oval', shirt: '#b84b68', accent: '#ffe18c', scale: 1.08 });
-  const town3 = actor(scene, { headShape: 'tapered', shirt: '#3a6ea5', accent: '#f4d35e', scale: 1.12 });
-
-  // ── 11. 2D COMIC CAPTIONS & VFX HUD OVERLAY (comic-captions-vfx + animation-post-finish) ──
-  const hud = document.createElement('canvas');
-  hud.width = w; hud.height = h;
-  const hctx = hud.getContext('2d');
-  const hudTex = new T.CanvasTexture(hud);
-  hudTex.colorSpace = T.SRGBColorSpace;
-  hudTex.minFilter = T.LinearFilter;
+  // ── 7. 2D HUD OVERLAY (Kinetic Tagalog Comic Captions + Speed Lines + Impact Bursts + Vignette) ──
+  const hudCv = document.createElement('canvas'); hudCv.width = w; hudCv.height = h;
+  const hudCtx = hudCv.getContext('2d');
+  const hudTex = new T.CanvasTexture(hudCv); hudTex.colorSpace = T.SRGBColorSpace;
   const hudScene = new T.Scene();
   const hudCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  hudScene.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ map: hudTex, transparent: true, depthTest: false })));
+  const hudQuad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ map: hudTex, transparent: true, depthTest: false }));
+  hudScene.add(hudQuad);
 
-  // Exact 1–2 word caption cues synced to the verified 91.09s Tagalog voiceover
-  const CUES = [
-    [0.05, 0.72, 'NANGUTANG', '#FFE14D'], [0.72, 1.48, 'ANG LALAKING ITO'], [1.48, 2.77, 'ISANG SAKONG BIGAS', '#FFE14D'],
-    [3.04, 3.95, 'SINADYANG PILIIN'], [3.95, 5.10, 'ARAW NG BAYARAN', '#FFE14D'], [5.10, 6.20, 'NA ALAM NIYANG'], [6.20, 7.56, 'HINDI DARATING!', '#FF595E'],
-    [8.61, 9.55, 'ISANG LUNES'], [9.55, 10.42, 'SA MAYNILA', '#FFE14D'], [10.65, 11.75, 'PUMUNTA SI PEDRO'], [11.75, 13.03, 'KAY ALING ROSA', '#FFE14D'],
-    [13.44, 14.12, 'ALING ROSA!'], [14.33, 15.25, 'PAUTANG PO'], [15.25, 16.18, 'ISANG SAKO', '#FFE14D'], [16.44, 17.55, 'MAGBABAYAD AKO'], [17.55, 18.60, 'DISYEMBRE 31!', '#FFE14D'],
-    [19.15, 20.94, 'NAPATAAS ANG KILAY'], [21.33, 22.18, 'BUKAS NA \'YON!', '#FF595E'], [22.43, 23.83, 'YUNG HULING BUKAS'], [24.01, 25.37, 'DALAWANG PASKO!', '#FFE14D'],
-    [25.84, 27.75, 'NGUMITI SI PEDRO'], [28.09, 29.37, 'ISULAT SA PAPEL!', '#FFE14D'],
-    [29.81, 31.15, 'KAYA IBINIGAY'], [31.15, 32.44, 'ISANG SAKONG BIGAS', '#FFE14D'],
-    [33.34, 34.23, 'PAGDATING NG GABI'], [34.49, 36.18, 'MAHIMBING NATULOG'],
-    [36.46, 38.29, 'NANG MAGISING SIYA'], [38.53, 40.10, 'NAGULAT ANG BAYAN!', '#FF595E'],
-    [40.37, 41.75, 'MULA LUNES...'], [41.97, 43.63, 'NAGING MIYERKULES!', '#FFE14D'],
-    [43.91, 45.35, 'MAS NAKAKAPAGTAKA'], [45.59, 46.81, 'BAGONG TAON AGAD!', '#FFE14D'],
-    [47.28, 48.82, 'PAANO NANGYARI?', '#FF595E'],
-    [49.50, 51.53, 'PANAHON NG KASTILA'], [51.76, 53.30, 'ISANG ARAW HULI', '#FFE14D'], [53.30, 54.64, 'ANG PILIPINAS'], [54.82, 56.84, 'SA KARATIG ASYA', '#FFE14D'],
-    [57.24, 58.65, 'TAONG 1844', '#FFE14D'], [58.65, 60.17, 'INIUTOS NG GOBERNADOR'], [60.46, 62.60, 'BURAHIN ANG ARAW!', '#FF595E'], [62.60, 65.68, 'SA KALENDARYO', '#FFE14D'],
-    [66.04, 67.60, 'DISYEMBRE 30...'], [67.60, 69.53, 'DIRETSO ENERO 1!', '#FFE14D'],
-    [69.88, 70.68, 'IBIG SABIHIN'], [70.90, 72.80, 'HINDI DUMATING', '#FF595E'], [72.80, 74.74, 'ARAW NG BAYARAN!', '#FFE14D'],
-    [75.45, 76.75, 'TUWANG-TUWA'], [76.75, 78.08, 'NAGSASAING!', '#FFE14D'],
-    [78.54, 80.10, 'BAGO MAKASUBO...'], [80.31, 81.98, 'MAY KUMATOK!', '#FF595E'],
-    [82.28, 83.19, 'SI ALING ROSA!', '#FF595E'], [83.39, 84.79, 'HAWAK ANG LISTAHAN', '#FFE14D'],
-    [85.20, 85.67, 'PEDRO!', '#FF595E'], [85.92, 88.13, 'PETSA LANG BINURA'], [88.37, 89.13, 'YUNG UTANG MO...', '#FFE14D'], [89.33, 91.50, 'AKO ANG MAGBURA!', '#FF595E']
+  const CAPTIONS = [
+    { start: 0.4,  end: 2.8,  text: '11:58 PM...', hi: '11:58' },
+    { start: 3.0,  end: 5.2,  text: 'HULING TREN NA!', hi: 'HULING' },
+    { start: 6.8,  end: 9.8,  text: 'TEKA, TULOG PA?!', hi: 'TULOG' },
+    { start: 11.4, end: 13.4, text: 'ISANG TIKET PO!', hi: 'TIKET' },
+    { start: 13.6, end: 15.6, text: 'BILIS, AALIS NA!', hi: 'BILIS,' },
+    { start: 16.0, end: 17.8, text: 'SIGE... GOOD LUCK.', hi: 'GOOD' },
+    { start: 18.4, end: 20.8, text: 'AYAN NA ANG TREN!', hi: 'TREN!' },
+    { start: 21.0, end: 23.8, text: 'TAKBOOO!!', hi: 'TAKBOOO!!' },
+    { start: 25.0, end: 27.6, text: 'BOSS... GARAGE LANG.', hi: 'GARAGE' },
+    { start: 27.8, end: 29.8, text: 'SAYANG PAMASAHE...', hi: 'SAYANG' }
   ];
 
   function drawHUD(t, showText) {
-    hctx.clearRect(0, 0, w, h);
+    const cx = hudCtx;
+    cx.clearRect(0, 0, w, h);
 
-    // Subtle cinematic comic vignette (animation-post-finish polish baked cleanly)
-    const vig = hctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.34, w * 0.5, h * 0.5, h * 0.68);
+    // Subtle built-in cinematic vignette (matches Blender/post-finish look directly out of GitHub!)
+    const vig = cx.createRadialGradient(w * 0.5, h * 0.48, w * 0.30, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(24,18,38,0.28)');
-    hctx.fillStyle = vig;
-    hctx.fillRect(0, 0, w, h);
+    vig.addColorStop(0.72, 'rgba(8,10,24,0.16)');
+    vig.addColorStop(1, 'rgba(6,8,18,0.52)');
+    cx.fillStyle = vig; cx.fillRect(0, 0, w, h);
 
-    // Radial Anime Speed Lines during high-impact beats (calendar skip, stamp slam, Aling Rosa reveal)
-    const speedActive =
-      (t >= 41.7 && t <= 43.7) ||
-      (t >= 62.2 && t <= 63.6) ||
-      (t >= 80.1 && t <= 81.3) ||
-      (t >= 82.2 && t <= 85.8);
-    if (speedActive) {
-      const jitter = Math.floor(t * 24) * 0.19;
-      hctx.save();
-      hctx.translate(w / 2, h * 0.44);
-      hctx.strokeStyle = (t >= 82.2) ? 'rgba(255,65,65,0.45)' : 'rgba(24,21,39,0.42)';
-      hctx.lineWidth = 5;
+    const sc = w / 1080;
+
+    // 2D Comic Speed Lines during Mang Berto's sprint (21.0s - 23.8s)
+    if (t >= 21.0 && t <= 23.9) {
+      const jitter = Math.floor(t * 24);
+      cx.save(); cx.translate(w * 0.5, h * 0.5);
+      cx.strokeStyle = 'rgba(255,255,255,0.42)';
       for (let i = 0; i < 36; i++) {
-        const ang = (i / 36) * Math.PI * 2 + jitter;
-        const r0 = w * (0.36 + (i % 3) * 0.05);
-        const r1 = h * 0.85;
-        hctx.beginPath();
-        hctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
-        hctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
-        hctx.stroke();
+        const ang = (i / 36) * Math.PI * 2 + ((jitter * 0.13) % 0.17);
+        const rIn = (0.40 + ((i * 37 + jitter * 19) % 10) * 0.015) * Math.max(w, h);
+        const rOut = 0.78 * Math.max(w, h);
+        cx.lineWidth = (2.5 + (i % 3) * 1.8) * sc;
+        cx.beginPath();
+        cx.moveTo(Math.cos(ang) * rIn, Math.sin(ang) * rIn);
+        cx.lineTo(Math.cos(ang) * rOut, Math.sin(ang) * rOut);
+        cx.stroke();
       }
-      hctx.restore();
+      cx.restore();
     }
 
-    // Comic VFX pop-up callout badges
-    const uiScale = w / 1080;
-    function drawBadge(text, bx, by, bg, fg, sc) {
-      if (sc <= 0.01) return;
-      hctx.save();
-      hctx.translate(bx, by);
-      hctx.scale(sc * uiScale, sc * uiScale);
-      hctx.font = '900 52px "Arial Black", sans-serif';
-      const tw = Math.min(900, hctx.measureText(text).width + 56);
-      hctx.fillStyle = bg;
-      hctx.strokeStyle = '#181527';
-      hctx.lineWidth = 10;
-      hctx.beginPath();
-      hctx.roundRect(-tw / 2, -44, tw, 88, 22);
-      hctx.fill(); hctx.stroke();
-      hctx.fillStyle = fg;
-      hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
-      hctx.fillText(text, 0, 2, tw - 36);
-      hctx.restore();
+    // 2D Comic Impact Starburst on coin slam (13.6s) & stamp thud (16.0s)
+    for (const [impT, ix, iy, word] of [[13.6, 0.52, 0.56, 'KLING!'], [16.0, 0.55, 0.55, 'THUD!']]) {
+      const dt = t - impT;
+      if (dt >= 0 && dt < 0.45) {
+        const u = backOut(clamp(dt / 0.14));
+        const alpha = 1 - smooth((dt - 0.25) / 0.20);
+        cx.save(); cx.globalAlpha = alpha;
+        cx.translate(w * ix, h * iy); cx.scale(u * sc, u * sc);
+        cx.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          const r = i % 2 === 0 ? 115 : 54;
+          i ? cx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : cx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        cx.closePath();
+        cx.fillStyle = '#ffe14d'; cx.fill();
+        cx.lineWidth = 8; cx.strokeStyle = '#130f1d'; cx.stroke();
+        cx.font = '900 44px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.fillStyle = '#130f1d'; cx.fillText(word, 0, 2);
+        cx.restore();
+      }
     }
 
-    if (t >= 23.8 && t <= 25.5) drawBadge('2 PASKO!!', w * 0.5, h * 0.20, '#FFE14D', '#181527', spring(t, 23.8, 0.25));
-    if (t >= 33.4 && t <= 36.1) drawBadge('Zzz...', w * 0.68, h * 0.28, '#2b345c', '#FFE14D', 0.9 + Math.sin(t * 4) * 0.08);
-    if (t >= 47.2 && t <= 48.9) drawBadge('? ? ?', w * 0.5, h * 0.22, '#FFFFFF', '#d63a2f', spring(t, 47.2, 0.25));
-    if (t >= 62.3 && t <= 65.5) drawBadge('BURADO!', w * 0.5, h * 0.23, '#d63a2f', '#FFE14D', spring(t, 62.3, 0.22));
-    if (t >= 80.1 && t <= 81.8) drawBadge('TOK! TOK! TOK!', w * 0.5, h * 0.22, '#FF595E', '#FFFFFF', spring(t, 80.1, 0.2));
-
-    // Bold 1–2 word comic captions around 70% height (comic-captions-vfx)
+    // Kinetic 1-3 Word Bold Tagalog Captions in 9:16 Safe Zone (70% height)
     if (showText) {
-      let active = null;
-      for (let i = 0; i < CUES.length; i++) {
-        if (t >= CUES[i][0] && t < CUES[i][1]) { active = CUES[i]; break; }
-      }
-      if (active) {
-        const [st, , text, accentCol] = active;
-        const pop = clamp(spring(t, st, 0.14, 1.9), 0.72, 1.08);
-        hctx.save();
-        hctx.translate(w * 0.5, h * 0.72);
-        hctx.scale(pop * uiScale, pop * uiScale);
-        hctx.font = '900 76px "Arial Black", "Impact", sans-serif';
-        hctx.textAlign = 'center';
-        hctx.textBaseline = 'middle';
-        hctx.lineJoin = 'round';
-        const maxW = 920;
-        // Hard drop shadow
-        hctx.fillStyle = 'rgba(24,21,39,0.72)';
-        hctx.fillText(text, 6, 9, maxW);
-        // Heavy dark ink outline
-        hctx.strokeStyle = '#181527';
-        hctx.lineWidth = 20;
-        hctx.strokeText(text, 0, 0, maxW);
-        // Crisp white or punchline accent fill
-        hctx.fillStyle = accentCol || '#FFFFFF';
-        hctx.fillText(text, 0, 0, maxW);
-        hctx.restore();
+      const cap = CAPTIONS.find(c => t >= c.start && t <= c.end);
+      if (cap) {
+        const dt = t - cap.start;
+        const pop = dt < 0.12 ? 0.85 + 0.22 * backOut(dt / 0.12) : 1.0;
+        const fontSize = Math.round(78 * sc);
+        cx.save();
+        cx.translate(w * 0.5, h * 0.71);
+        cx.scale(pop, pop);
+        cx.font = `900 ${fontSize}px "DejaVu Sans", Arial, sans-serif`;
+        cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.lineJoin = 'round';
+
+        const words = cap.text.split(' ');
+        const totalW = cx.measureText(cap.text).width;
+        const maxW = w * 0.86;
+        if (totalW > maxW) cx.scale(maxW / totalW, maxW / totalW);
+
+        let cursorX = -totalW / 2;
+        for (const word of words) {
+          const wStr = word + ' ';
+          const ww = cx.measureText(wStr).width;
+          const centerW = cursorX + cx.measureText(word).width / 2;
+          cx.shadowColor = 'rgba(0,0,0,0.65)'; cx.shadowBlur = 14 * sc; cx.shadowOffsetY = 6 * sc;
+          cx.lineWidth = 14 * sc; cx.strokeStyle = '#130f1d';
+          cx.strokeText(word, centerW, 0);
+          cx.shadowColor = 'transparent';
+          cx.fillStyle = (word === cap.hi) ? '#ffe14d' : '#ffffff';
+          cx.fillText(word, centerW, 0);
+          cursorX += ww;
+        }
+        cx.restore();
       }
     }
     hudTex.needsUpdate = true;
   }
 
-  // ── 12. CAMERA SHOTS & IMPACT SHAKE TRIGGERS ──
-  const SHAKES = [
-    { time: 62.35, amp: 0.26, dur: 0.35 },
-    { time: 67.30, amp: 0.24, dur: 0.35 },
-    { time: 80.12, amp: 0.20, dur: 0.22 },
-    { time: 80.42, amp: 0.22, dur: 0.22 },
-    { time: 80.72, amp: 0.25, dur: 0.26 },
-    { time: 88.14, amp: 0.18, dur: 0.24 }
-  ];
-
-  function updateCamera(t) {
-    let eye = [0, 2.2, 6.2], target = [0, 1.4, 0], fov = 42, roll = 0;
-
-    if (t < 2.8) {
-      // Hook: Aerial crane-down into Pedro hefting rice sack
-      const u = smooth(t / 2.8);
-      eye = lerp3([-4.2, 7.5, 11.5], [-0.4, 1.95, 4.9], u);
-      target = lerp3([0, 1.5, -1.0], [0.1, 1.38, 0.2], u);
-      fov = mix(48, 38, u);
-    } else if (t < 7.8) {
-      // Dolly-in on Pedro + floating DEC 31 calendar
-      const u = smooth((t - 2.8) / 5.0);
-      eye = lerp3([-0.4, 1.95, 4.9], [0.25, 1.75, 3.65], u);
-      target = lerp3([0.1, 1.38, 0.2], [0.35, 1.62, 0.1], u);
-      fov = mix(38, 32, u);
-    } else if (t < 8.6) {
-      // Snappy Whip-Pan into Aling Rosa's Tindahan
-      const u = whipMix(t, 7.8, 8.6, 3.2);
-      eye = lerp3([0.25, 1.75, 3.65], [-3.8, 2.0, 5.2], u);
-      target = lerp3([0.35, 1.62, 0.1], [0.0, 1.45, -2.2], u);
-      fov = 42 + Math.sin(u * Math.PI) * 14;
-    } else if (t < 13.4) {
-      // Foreground parallax lateral dolly as Pedro walks up to Tindahan
-      const u = smooth((t - 8.6) / 4.8);
-      eye = lerp3([-3.8, 2.0, 5.2], [1.6, 1.85, 3.8], u);
-      target = lerp3([-0.5, 1.45, -1.8], [0.0, 1.4, -2.0], u);
-      fov = 40;
-    } else if (t < 18.6) {
-      // Medium 2-shot at counter
-      const u = smooth((t - 13.4) / 5.2);
-      eye = lerp3([1.6, 1.85, 3.8], [0.8, 1.72, 2.85], u);
-      target = lerp3([0.0, 1.4, -2.0], [0.0, 1.45, -2.0], u);
-      fov = 38;
-    } else if (t < 25.6) {
-      // Telephoto deadpan zoom punch on Aling Rosa
-      const u = clamp((t - 18.6) / 0.35);
-      eye = [0.2, 1.78, 1.55];
-      target = [0.15, 1.58, -2.6];
-      fov = mix(38, 26, backOut(u, 1.2));
-    } else if (t < 29.6) {
-      // Reverse close-up on smug Pedro
-      const u = smooth((t - 25.6) / 4.0);
-      eye = lerp3([-1.4, 1.72, 1.2], [-1.0, 1.68, 0.85], u);
-      target = [-0.55, 1.5, -1.35];
-      fov = 30;
-    } else if (t < 32.6) {
-      // Medium 2-shot: Aling Rosa scribbles & hands over rice sack
-      const u = smooth((t - 29.6) / 3.0);
-      eye = lerp3([0.8, 1.8, 2.9], [1.4, 1.9, 3.5], u);
-      target = [0.0, 1.35, -2.0];
-      fov = 39;
-    } else if (t < 33.3) {
-      // Whip-Pan to Stage B (Pedro's Nighttime Bedroom, x = 40)
-      const u = whipMix(t, 32.6, 33.3, 3.2);
-      eye = lerp3([1.4, 1.9, 3.5], [38.4, 2.1, 3.6], u);
-      target = lerp3([0.0, 1.35, -2.0], [38.4, 1.0, -1.2], u);
-      fov = 40 + Math.sin(u * Math.PI) * 14;
-    } else if (t < 36.3) {
-      // Gentle dolly over sleeping Pedro
-      const u = smooth((t - 33.3) / 3.0);
-      eye = lerp3([38.4, 2.1, 3.6], [39.1, 1.9, 2.7], u);
-      target = [38.4, 0.95, -1.2];
-      fov = 38;
-    } else if (t < 40.3) {
-      // Morning snap back to Manila Town Plaza (x = 0) — shocked townsfolk!
-      const u = smooth((t - 36.3) / 4.0);
-      eye = lerp3([0.0, 3.8, 9.2], [0.4, 2.1, 5.8], u);
-      target = [0.0, 1.8, -1.0];
-      fov = mix(46, 40, u);
-    } else if (t < 44.0) {
-      // Dramatic low-angle orbit on Giant Town Calendar flipping Monday -> Wednesday
-      const u = smooth((t - 40.3) / 3.7);
-      const ang = mix(-0.35, 0.32, u);
-      eye = [Math.sin(ang) * 4.6, 2.35, -1.2 + Math.cos(ang) * 4.6];
-      target = [0, 2.5, -1.1];
-      fov = 36;
-    } else if (t < 47.1) {
-      // Wide festive shock shot with 1845 fireworks
-      const u = smooth((t - 44.0) / 3.1);
-      eye = lerp3([0.2, 2.1, 6.2], [-0.4, 2.4, 7.6], u);
-      target = [0, 2.5, -1.2];
-      fov = 44;
-    } else if (t < 49.0) {
-      // Telephoto zoom punch on confused townsperson
-      const u = clamp((t - 47.1) / 0.35);
-      eye = [-1.8, 1.65, 3.4];
-      target = [-2.2, 1.48, 0.8];
-      fov = mix(42, 27, backOut(u, 1.2));
-    } else if (t < 57.0) {
-      // Stage C: Orbiting 3D Asia-Pacific Ocean Map (x = 80)
-      const u = smooth((t - 49.0) / 8.0);
-      const ang = mix(-0.48, 0.42, u);
-      const r = mix(10.5, 8.2, u);
-      eye = [80 + Math.sin(ang) * r, mix(6.2, 4.6, u), Math.cos(ang) * r];
-      target = [80.2, 1.2, 0.0];
-      fov = 40;
-    } else if (t < 65.8) {
-      // Stage D: Governor-General's Palace Desk (x = 120)
-      const u = smooth((t - 57.0) / 8.8);
-      eye = lerp3([120 - 1.6, 2.2, 4.8], [120 + 0.5, 1.95, 3.2], u);
-      target = [120, 1.5, -0.1];
-      fov = t >= 62.2 ? mix(38, 30, clamp((t - 62.2) / 0.25)) : 38;
-    } else if (t < 69.6) {
-      // Kinetic 3-Block Calendar Timeline (DEC 30 | DEC 31 shatters | JAN 1)
-      const u = smooth((t - 65.8) / 3.8);
-      eye = lerp3([120, 2.4, 8.2], [120, 2.35, 7.2], u);
-      target = [120, 2.35, 1.6];
-      fov = 39;
-    } else if (t < 75.2) {
-      // Stage B: Back to Pedro's House (x = 40) — victorious happy dance!
-      const u = smooth((t - 69.6) / 5.6);
-      eye = lerp3([40.0, 2.0, 5.2], [40.8, 1.85, 4.0], u);
-      target = [40.5, 1.35, -0.8];
-      fov = 40;
-    } else if (t < 82.1) {
-      // Cozy Kitchen Palayok Shot -> Freeze on BOOM! BOOM! BOOM! knocks
-      const u = smooth((t - 75.2) / 6.9);
-      eye = lerp3([40.4, 1.9, 2.6], [40.2, 1.8, 2.2], u);
-      target = [40.4, 1.32, -1.5];
-      fov = t >= 80.1 ? mix(38, 32, clamp((t - 80.1) / 0.25)) : 38;
-    } else if (t < 85.1) {
-      // Dramatic low-angle doorway reveal of Aling Rosa!
-      const u = smooth((t - 82.1) / 3.0);
-      eye = lerp3([42.1, 1.45, 0.9], [42.2, 1.5, 0.2], u);
-      target = [42.15, 1.55, -2.95];
-      fov = mix(36, 28, u);
-    } else if (t < 88.3) {
-      // Tight intense zoom on Aling Rosa waving LISTAHAN
-      const u = clamp((t - 85.1) / 0.3);
-      eye = [42.15, 1.52, -0.45];
-      target = [42.3, 1.55, -2.95];
-      fov = mix(34, 24, backOut(u, 1.2));
-    } else {
-      // Final Payoff 2-Shot: Towering Aling Rosa & terrified sweating Pedro
-      const u = smooth((t - 88.3) / 3.3);
-      eye = lerp3([41.5, 1.85, 3.2], [41.6, 1.78, 2.65], u);
-      target = [41.45, 1.42, -1.8];
-      fov = mix(40, 34, u);
-    }
-
-    // Handheld micro-breathing
-    eye[0] += Math.sin(t * 1.65 + 0.4) * 0.022;
-    eye[1] += Math.cos(t * 1.25 + 1.1) * 0.016;
-
-    // Impact camera shakes
-    for (let i = 0; i < SHAKES.length; i++) {
-      const sh = SHAKES[i];
-      const d = shake(t, sh.time, sh.dur, sh.amp, 54);
-      eye[0] += d[0]; eye[1] += d[1]; roll += d[2] * 0.15;
-    }
-
-    aim(camera, eye, target, fov, roll);
-  }
-
-  // ── 13. MAIN DETERMINISTIC FRAME UPDATE ──
-  function updateScene(t) {
-    // Sky & lighting mood transitions
-    const isNight = t >= 32.8 && t < 36.3;
-    const isInterior = (t >= 32.8 && t < 36.3) || (t >= 57.0 && t < 91.7);
-    const isMap = t >= 49.0 && t < 57.0;
-    const skyCol = isNight ? 0x1a1d38 : isMap ? 0x76c7e8 : (t >= 82.1 ? 0x3b232a : 0x8fd3f4);
-    scene.background.setHex(skyCol);
-    scene.fog.color.setHex(skyCol);
-    scene.fog.density = isMap ? 0.006 : isNight ? 0.018 : 0.008;
-
-    sun.intensity = isNight ? 0.45 : isInterior ? 1.75 : 2.35;
-    sun.color.setHex(isNight ? 0x8ea8ff : 0xffe8c2);
-    hemi.intensity = isNight ? 0.45 : 0.95;
-
-    // Keep shadow camera centered on active stage
-    const stageX = t >= 69.6 || (t >= 32.8 && t < 36.3) ? 40 : (t >= 57.0 && t < 69.6) ? 120 : (t >= 49.0 && t < 57.0) ? 80 : 0;
-    sun.position.set(stageX + 14, 24, 16);
-    sun.target.position.set(stageX, 0, 0);
-    sun.target.updateMatrixWorld();
-
-    // Practical warm hearth light inside Pedro's house
-    if (stageX === 40) {
-      practical.position.set(41.5, 1.3, -1.1);
-      practical.intensity = isNight ? 1.8 : 2.6 + Math.sin(t * 9) * 0.3;
-      practical.color.setHex(0xff9b3d);
-    } else {
-      practical.intensity = 0;
-    }
-
-    // Living 3D background motion (clouds, swaying trees, ocean scroll, passing cart, galleon, steam)
-    cloudGroup.position.x = stageX;
-    cloudGroup.visible = !isInterior || isMap;
-    for (let i = 0; i < clouds.length; i++) {
-      const c = clouds[i];
-      c.cg.position.x = (((c.sx + t * c.sp + 36) % 72) + 72) % 72 - 36;
-    }
-    for (let i = 0; i < swayNodes.length; i++) {
-      const s = swayNodes[i];
-      s.node.rotation.z = Math.sin(t * s.speed + s.phase) * s.amp;
-    }
-    oceanTex.offset.x = (t * 0.08) % 1;
-    oceanTex.offset.y = (t * 0.03) % 1;
-
-    // Passing wooden spoked cart in Plaza foreground parallax
-    const cartX = -14 + ((t * 2.4) % 28);
-    passingCart.position.set(cartX, 0, 2.35);
-    passingCart.rotation.y = 0;
-    passingCart.visible = stageX === 0 && (t < 15.0 || (t >= 36.3 && t < 49.0));
-    passingCart.userData.wheels.forEach(w => { w.rotation.z = -cartX * 1.45; });
-
-    // Galleon bobbing on Asia-Pacific Map
-    galleon.position.set(-2.2 + Math.sin(t * 0.4) * 1.6, 0.06 + Math.sin(t * 2.8) * 0.06, 2.2);
-    galleon.rotation.y = 0.4 + Math.cos(t * 0.4) * 0.25;
-    galleon.rotation.z = Math.sin(t * 2.2) * 0.08;
-    lagSign.position.y = 2.75 + Math.sin(t * 2.6) * 0.12;
-
-    // Steam puffs rising from palayok
-    for (let i = 0; i < steamPuffs.length; i++) {
-      const cyc = (t * 0.85 + i / steamPuffs.length) % 1;
-      steamPuffs[i].position.set(Math.sin(t * 2 + i) * 0.16, 1.48 + cyc * 1.35, Math.cos(t * 1.7 + i) * 0.1);
-      const sc = Math.sin(cyc * Math.PI) * 1.1;
-      steamPuffs[i].scale.setScalar(Math.max(0.01, sc));
-    }
-
-    // Plaza Calendar Monolith visibility & tear-off animation (40.3–47.5s)
-    plazaCalGroup.visible = t >= 36.3 && t < 49.0;
-    if (t >= 41.7) {
-      const u = clamp((t - 41.7) / 0.85);
-      calTearPage.position.set(u * 4.5, 2.55 + Math.sin(u * Math.PI) * 1.6 - u * 1.4, 0.32 + u * 2.4);
-      calTearPage.rotation.set(u * 2.2, u * 1.8, -u * 2.6);
-      calTearPage.visible = u < 0.99;
-    } else {
-      calTearPage.position.set(0, 2.55, 0.32);
-      calTearPage.rotation.set(0, 0, 0);
-      calTearPage.visible = true;
-    }
-
-    // Fireworks burst (44.8–47.0s)
-    sparkGroup.visible = t >= 44.8 && t < 47.0;
-    if (sparkGroup.visible) {
-      const u = clamp((t - 44.8) / 1.8);
-      for (let i = 0; i < sparks.length; i++) {
-        const d = sparks[i].userData;
-        sparks[i].position.set(d.dx * u * 2.1, d.dy * u * 2.1 - u * u * 1.4, d.dz * u);
-        sparks[i].scale.setScalar(Math.max(0.01, 1 - u));
-      }
-    }
-
-    // Floating DEC 31 calendar in Hook (2.7–7.8s)
-    floatCal.visible = t >= 2.7 && t < 7.8;
-    if (floatCal.visible) {
-      const sc = spring(t, 2.7, 0.35);
-      floatCal.scale.setScalar(sc);
-      floatCal.position.set(0.68, 2.25 + Math.sin(t * 3.0) * 0.08, 0.15);
-      floatCal.scale.multiplyScalar(0.76);
-      floatCal.rotation.y = -0.25 + Math.sin(t * 2.0) * 0.12;
-    }
-
-    // 2 Pasko Parol stars (23.8–25.6s)
-    parols.forEach((p, idx) => {
-      p.visible = t >= 23.8 && t < 25.6;
-      if (p.visible) {
-        const sc = spring(t, 23.8 + idx * 0.14, 0.25);
-        p.scale.set(sc, sc, sc * 0.35);
-        p.position.set(idx === 0 ? -0.95 : 1.15, 2.45 + Math.sin(t * 5 + idx) * 0.08, -2.1);
-        p.rotation.y = t * 2.5;
-      }
-    });
-
-    // Governor's Stamp Slam (62.35s) & 3-Block Calendar Timeline (65.8–69.6s)
-    const slamU = t >= 62.1 && t < 63.2 ? clamp((t - 62.1) / 0.25) : 0;
-    stampGroup.position.set(0.35, 1.05 + (t < 62.35 && t >= 60.5 ? 0.85 * (1 - slamU) : 0), 0.35);
-    calBlocksGroup.visible = t >= 65.8 && t < 69.6;
-    if (calBlocksGroup.visible) {
-      const shU = t >= 67.3 ? clamp((t - 67.3) / 0.9) : 0;
-      const closeGap = t >= 67.5 ? smooth((t - 67.5) / 0.55) : 0;
-      blk30.position.set(mix(-1.85, -0.82, closeGap), 0, 0);
-      blk01.position.set(mix(1.85, 0.82, closeGap), 0, 0);
-      blk31.position.set(0, 0, 0);
-      blk31.visible = t < 67.3;
-      shards.forEach(sh => {
-        sh.visible = shU > 0 && shU < 0.98;
-        if (sh.visible) {
-          const d = sh.userData;
-          sh.position.set(d.vx * shU, d.vy * shU - 3.2 * shU * shU, d.vz * shU);
-          sh.rotation.set(shU * 7, shU * 5, shU * 6);
-          sh.scale.setScalar(Math.max(0.01, 1 - shU));
-        }
-      });
-    }
-
-    // Pedro's House Door Shake (80.1–81.2s) & Dramatic Swing Open (82.0–83.0s)
-    if (t >= 82.0) {
-      doorPivot.rotation.y = -mix(0, 1.72, smooth((t - 82.0) / 0.75));
-    } else if (t >= 80.1 && t < 81.2) {
-      doorPivot.rotation.y = Math.sin(t * 58) * 0.07;
-    } else {
-      doorPivot.rotation.y = 0;
-    }
-
-    // ── 14. EXPRESSIVE WHOLE-BODY CHARACTER ACTING & PERSISTENT PROP CONTINUITY ──
-    const blink = (t % 3.6) > 3.45 ? 1 : 0;
-    const talk = (active) => active ? 0.35 + Math.abs(Math.sin(t * 22)) * 0.55 : 0;
-
-    // Hide off-stage actors cleanly
-    const hide = (a) => a.pose(camera, { at: [0, -20, 0], shadow: false });
-    hide(pedro); hide(rosa); hide(governor); hide(town1); hide(town2); hide(town3);
-    heroSack.visible = false;
-    listahan.visible = false;
-
-    if (t < 7.8) {
-      // Hook: Pedro smugly holding rice sack in Manila plaza
-      pedro.pose(camera, {
-        at: [-0.2, 0, 0.2],
-        hip: [0, 0.56 + Math.sin(t * 3.5) * 0.02],
-        lean: 0.04,
-        tilt: Math.sin(t * 2.2) * 0.04,
-        gaze: t >= 2.7 ? 0.65 : 0,
-        blink,
-        expression: 'smug',
-        hat: true,
-        lightbulb: t >= 3.2,
-        hands: [[-0.25, 0.92], t >= 2.8 ? [0.46, 0.98] : [0.28, 0.58]]
-      });
-      heroSack.visible = true;
-      heroSack.position.set(-0.62, 0.95 + Math.sin(t * 3.5) * 0.02, 0.25);
-      heroSack.rotation.set(0, 0.2, 0.38);
-    } else if (t < 32.6) {
-      // Aling Rosa's Tindahan Scene (8.6–32.6s)
-      const walkU = clamp((t - 8.6) / 3.4);
-      const px = mix(-4.8, -0.55, smooth(walkU));
-      const stride = walkU < 1 ? Math.sin(t * 11) * 0.16 : 0;
-      const pedroTalk = (t >= 13.44 && t <= 18.6) || (t >= 28.09 && t <= 29.37);
-      const rosaTalk = (t >= 21.33 && t <= 25.37);
-
-      pedro.pose(camera, {
-        at: [px, 0, -1.25],
-        hip: [0, 0.56 + Math.abs(stride) * 0.14],
-        lean: walkU < 1 ? 0.08 : 0.04,
-        gaze: 0.45,
-        blink,
-        hat: true,
-        expression: t >= 25.6 ? 'smug' : 'happy',
-        mouth: talk(pedroTalk),
-        feet: [[-0.14 + stride, 0.02], [0.14 - stride, 0.02]],
-        hands: t >= 31.2 ? [[-0.22, 0.85], [0.24, 0.85]] : (pedroTalk ? [[-0.22, 0.68], [0.42, 0.88]] : [[-0.26, 0.56], [0.26, 0.56]])
-      });
-
-      rosa.pose(camera, {
-        at: [0.25, 0, -2.55],
-        hip: [0, 0.58],
-        lean: rosaTalk ? -0.06 : 0,
-        gaze: -0.45,
-        blink,
-        angerVein: t >= 18.8 && t <= 25.6,
-        expression: t >= 18.8 && t <= 25.6 ? 'angry' : 'deadpan',
-        mouth: talk(rosaTalk),
-        hands: rosaTalk ? [[-0.38, 0.94], [0.25, 0.68]] : [[-0.18, 0.66], [0.18, 0.66]]
-      });
-
-      // Listahan pops in at 27.8s and Aling Rosa writes on it at 29.8–32.0s
-      if (t >= 27.8) {
-        listahan.visible = true;
-        const sc = spring(t, 27.8, 0.28);
-        listahan.scale.setScalar(sc * 0.72);
-        listahan.position.set(0.32, 1.38, -2.18);
-        listahan.rotation.set(-0.3, -0.2, 0);
-      }
-
-      // Rice sack slides across counter onto Pedro at 31.0s
-      if (t >= 30.8) {
-        heroSack.visible = true;
-        const slideU = smooth((t - 30.8) / 0.85);
-        heroSack.position.set(mix(0.65, -0.55, slideU), mix(1.06, 0.98, slideU), mix(-2.65, -1.15, slideU));
-        heroSack.rotation.set(0, 0, 0);
-      }
-    } else if (t < 36.3) {
-      // Nighttime Bedroom: Pedro sleeping happily hugging his rice sack
-      pedro.pose(camera, {
-        at: [38.2, 0.55, -1.2],
-        hip: [0, 0.42],
-        tilt: 0.15,
-        blink: 1,
-        expression: 'happy',
-        hands: [[-0.15, 0.68], [0.22, 0.65]]
-      });
-      heroSack.visible = true;
-      heroSack.position.set(38.65, 0.68, -1.05);
-      heroSack.rotation.set(0, 0, -0.55);
-    } else if (t < 49.0) {
-      // Morning Plaza Shock: 3 townsfolk jumping & gaping at the Town Calendar!
-      const hop = Math.abs(Math.sin(t * 7.5)) * (t < 46.8 ? 0.12 : 0.02);
-      town1.pose(camera, { at: [-2.2, 0, 0.8], hip: [0, 0.56 + hop], expression: t >= 47.0 ? 'deadpan' : 'surprised', gaze: 0.35, hands: [[-0.36, 1.05], [0.36, 1.05]] });
-      town2.pose(camera, { at: [2.1, 0, 0.6], hip: [0, 0.56 + hop * 0.8], expression: 'surprised', gaze: -0.4, hands: [[-0.32, 1.08], [0.32, 1.08]] });
-      town3.pose(camera, { at: [-0.8, 0, 1.9], hip: [0, 0.56 + hop * 0.9], expression: 'surprised', gaze: 0.2, hands: [[-0.34, 0.95], [0.34, 1.02]] });
-    } else if (t < 57.0) {
-      // Stage C: Asia-Pacific Map (no stickmen needed, pure diorama focus!)
-    } else if (t < 65.8) {
-      // Stage D: Governor-General Narciso Clavería slamming BURADO stamp!
-      const raiseArm = t >= 60.5 && t < 62.35;
-      const slammed = t >= 62.35;
-      governor.pose(camera, {
-        at: [120, 0, -0.95],
-        hip: [0, 0.58],
-        lean: slammed ? 0.08 : 0,
-        blink,
-        expression: slammed ? 'smug' : 'angry',
-        mouth: talk(t >= 58.6 && t <= 63.0),
-        hands: [[-0.28, 0.62], raiseArm ? [0.35, 1.25] : [0.32, 0.72]]
-      });
-    } else if (t < 69.6) {
-      // Kinetic 3-Block Calendar Timeline
-    } else if (t < 82.1) {
-      // Stage B: Pedro dancing happily (69.6–75.2) -> cooking rice in palayok (75.2–80.1) -> FREEZE on knocks!
-      const isDance = t < 75.2;
-      const isShock = t >= 80.1;
-      const danceY = isDance ? Math.abs(Math.sin(t * 9.5)) * 0.16 : 0;
-      pedro.pose(camera, {
-        at: [40.75, 0, -0.85],
-        hip: [0, 0.56 + danceY],
-        lean: isShock ? -0.1 : (isDance ? Math.sin(t * 6) * 0.08 : 0.05),
-        gaze: isShock ? 0.85 : 0.3,
-        blink: isShock ? 0 : blink,
-        sweat: isShock,
-        holdingSpoon: !isDance,
-        expression: isShock ? 'surprised' : 'happy',
-        mouth: isShock ? 0.9 : 0,
-        hands: isDance
-          ? [[-0.42, 1.12 + Math.sin(t * 9) * 0.12], [0.42, 1.12 - Math.sin(t * 9) * 0.12]]
-          : isShock
-            ? [[-0.36, 0.98], [0.38, 1.04]]
-            : [[-0.24, 0.62], [0.36 + Math.sin(t * 6) * 0.08, 0.85]]
-      });
-      heroSack.visible = true;
-      heroSack.position.set(39.6, 0, -1.25);
-      heroSack.rotation.set(0, 0.25, 0);
-    } else {
-      // Final Payoff (82.1–91.6s): Aling Rosa in doorway with LISTAHAN + terrified shrinking Pedro!
-      const rosaTalk = t >= 85.2 && t <= 90.85;
-      rosa.pose(camera, {
-        at: [42.3, 0, -2.95],
-        hip: [0, 0.60],
-        lean: -0.06,
-        gaze: -0.5,
-        angerVein: true,
-        expression: 'angry',
-        mouth: talk(rosaTalk),
-        hands: [[-0.42, 0.98], [0.32, 0.72]]
-      });
-      listahan.visible = true;
-      listahan.scale.setScalar(0.82);
-      listahan.position.set(41.78, 1.48 + Math.sin(t * 8) * (rosaTalk ? 0.05 : 0.01), -2.65);
-      listahan.rotation.set(0, -0.35, Math.sin(t * 10) * (rosaTalk ? 0.08 : 0));
-
-      const tremble = Math.sin(t * 48) * 0.03;
-      pedro.pose(camera, {
-        at: [40.55 + tremble, 0, -0.75],
-        hip: [0, 0.46],
-        lean: -0.14,
-        gaze: 0.75,
-        sweat: true,
-        expression: 'surprised',
-        mouth: t >= 84.8 && t <= 85.5 ? 0.85 : 0.25,
-        hands: [[-0.32, 0.95], [0.32, 0.95]]
-      });
-      heroSack.visible = true;
-      heroSack.position.set(39.6, 0, -1.25);
-    }
-  }
-
+  // ── 8. FRAME UPDATE (100% DETERMINISTIC FOR 15-CHUNK PARALLEL RENDER) ──
   function drawAt(t, showText = true) {
     t = clamp(t, 0, DURATION);
-    updateCamera(t);
-    updateScene(t);
+
+    // Camera glide + micro-breathing + coin slam (13.6s) + stamp (16.0s) + train rumble (20.2s)
+    const c = sampleCam(t);
+    const sh1 = shake(t, 13.6, 0.28, 0.14, 58);
+    const sh2 = shake(t, 16.0, 0.22, 0.10, 52);
+    const sh3 = shake(t, 20.0, 1.4, 0.08, 34);
+    const hh = 0.022;
+    camera.position.set(
+      c.pos.x + Math.sin(t * 1.6 + 0.3) * hh + sh1[0] + sh2[0] + sh3[0],
+      Math.max(0.75, c.pos.y + Math.cos(t * 1.2 + 1.1) * hh * 0.7 + sh1[1] + sh2[1] + sh3[1]),
+      c.pos.z + sh1[2] + sh2[2] + sh3[2]
+    );
+    camera.lookAt(c.look.x + Math.sin(t * 1.1 + 2.0) * hh * 0.4, c.look.y, c.look.z);
+    camera.fov = c.fov; camera.updateProjectionMatrix();
+
+    // Living world updates
+    updateClockFace(t);
+    signPivot.rotation.x = Math.sin(t * 2.3) * 0.08;
+    platLamps[0].light.intensity = 5.3 + Math.sin(t * 5.2) * 0.25;
+    platLamps[1].light.intensity = 5.4 + Math.cos(t * 4.7) * 0.25;
+
+    // Rain streaks fall continuously
+    const rAttr = rainGeo.attributes.position;
+    for (let i = 0; i < rainCount; i++) {
+      const [rx, ry0, rz, spd] = rainSeed[i];
+      const y = 9.5 - ((ry0 + t * spd) % 9.5);
+      rAttr.setXYZ(i * 2, rx, y, rz);
+      rAttr.setXYZ(i * 2 + 1, rx - 0.06, y - 0.42, rz);
+    }
+    rAttr.needsUpdate = true;
+
+    // 1952 Vintage Locomotive arrival (glides in smoothly from x=36 -> x=-0.5 across t=17.6..23.6s)
+    const trainU = smooth((t - 17.2) / 6.2);
+    const trainX = mix(19.0, -0.5, trainU);
+    trainGrp.position.x = trainX;
+    twistSign.visible = t >= 24.4;
+    if (twistSign.visible) {
+      const popS = backOut(clamp((t - 24.4) / 0.28));
+      twistSign.scale.setScalar(popS);
+    }
+
+    // Billowing steam puffs from smokestack
+    for (let i = 0; i < steamPuffs.length; i++) {
+      const age = ((t * 1.6 + i * 0.35) % 3.5) / 3.5;
+      steamPuffs[i].position.set(trainX - 3.1 + age * 3.8, 3.2 + age * 2.8, 14.2 + Math.sin(age * 6 + i) * 0.4);
+      steamPuffs[i].scale.setScalar(0.35 + age * 1.45);
+      steamPuffs[i].visible = t >= 17.0;
+    }
+
+    // Counter props (coin slam at 13.6s, stamp thud at 16.0s)
+    if (t < 13.4) {
+      coinMesh.position.set(-0.6, -5, -3.2);
+    } else if (t < 13.6) {
+      const cu = smooth((t - 13.4) / 0.2);
+      coinMesh.position.set(mix(-0.8, -0.25, cu), mix(1.65, 1.18, cu), -3.12);
+    } else {
+      const bnc = Math.abs(Math.sin((t - 13.6) * 24)) * Math.exp(-(t - 13.6) * 8) * 0.08;
+      coinMesh.position.set(-0.25, 1.18 + bnc, -3.12);
+    }
+    const stampLift = t >= 15.7 && t <= 16.0 ? Math.sin(clamp((t - 15.7) / 0.3) * Math.PI) * 0.36 : 0;
+    stampMesh.position.set(0.32, 1.26 + stampLift, -3.22);
+
+    // ── ACTORS CHOREOGRAPHY ──
+    // Mang Berto: waits under lamp (0..4.5s) -> walks into booth (4.5..11.2s) -> frantic at counter (11.2..17.6s) -> sprints to train (17.6..24.2s) -> deadpan freeze (24.2..30s)
+    let bx = -1.2, bz = 6.6, bExpr = 'tired', bGaze = 0.2, bTilt = 0.04, bSweat = false, bWalk = 0;
+    let bHands = [[-.24, .64], [.28, .80]];
+    if (t < 4.5) {
+      bExpr = t < 2.4 ? 'tired' : 'squint';
+      bHands = [[-.22, .68], [.14, .82]]; // checking pocket watch
+    } else if (t < 11.2) {
+      const u = smooth((t - 4.5) / 6.7);
+      bx = mix(-1.2, -0.75, u); bz = mix(6.6, -2.15, u);
+      bWalk = 1; bExpr = 'squint';
+    } else if (t < 17.6) {
+      bx = -0.75; bz = -2.15;
+      bExpr = t < 13.6 ? 'surprised' : (t < 16.0 ? 'oneEye' : 'happy');
+      bGaze = 0.5; bTilt = t < 13.6 ? 0.08 : -0.05;
+      bHands = t < 13.6 ? [[-.32, .92], [.36, .96]] : [[-.24, .68], [.34, .82]];
+    } else if (t < 24.0) {
+      const u = smooth((t - 17.6) / 6.4);
+      bx = mix(-0.75, -0.45, u); bz = mix(-2.15, 10.5, u);
+      bWalk = t > 20.8 ? 1.8 : 1.1; // full sprint!
+      bExpr = 'surprised'; bGaze = 0.4;
+    } else {
+      bx = -0.45; bz = 10.5;
+      bExpr = t < 26.2 ? 'surprised' : 'deadpan';
+      bSweat = t >= 26.2;
+      bTilt = t >= 26.2 ? -0.06 : 0.08;
+      bHands = t < 26.2 ? [[-.36, .94], [.36, .94]] : [[-.22, .56], [.22, .56]];
+    }
+    const stride = bWalk > 0 ? Math.sin(t * 10.5 * bWalk) * 0.24 : 0;
+    const bob = bWalk > 0 ? Math.abs(Math.cos(t * 10.5 * bWalk)) * 0.05 : Math.sin(t * 2.0) * 0.012;
+    mangBerto.pose(camera, {
+      at: [bx, 0.01, bz], hip: [0, 0.56 + bob],
+      lean: bWalk > 1.2 ? 0.14 : (bWalk > 0 ? 0.06 : 0.0),
+      tilt: bTilt, gaze: bGaze, expression: bExpr, sweat: bSweat,
+      blink: (Math.abs((t % 3.9) - 2.1) < 0.06) ? 0.95 : 0,
+      feet: [[-.135 - stride, .018 + Math.max(0, stride * 0.28)], [.135 + stride, .018 + Math.max(0, -stride * 0.28)]],
+      hands: bWalk > 0 ? [[-.28 + stride * 0.8, .62], [.28 - stride * 0.8, .62]] : bHands
+    });
+
+    // Aling Rosa behind ticket booth counter
+    let rExpr = 'yawn', rTilt = 0.03;
+    if (t >= 11.2 && t < 14.5) { rExpr = 'oneEye'; rTilt = -0.06; }
+    else if (t >= 14.5 && t < 16.2) { rExpr = 'sly'; rTilt = 0.04; }
+    else if (t >= 16.2) { rExpr = 'wakeSmirk'; rTilt = -0.05; }
+    alingRosa.pose(camera, {
+      at: [0.65, 0.01, -4.25], hip: [0, 0.58 + Math.sin(t * 1.8 + 1.0) * 0.012],
+      tilt: rTilt, gaze: -0.45, expression: rExpr,
+      hands: (t >= 15.8 && t <= 16.3) ? [[-.32, .85], [.26, .75]] : [[-.24, .72], [.24, .76]]
+    });
+
+    // Kuya Lito conductor leaning out of locomotive cab at twist (t >= 23.6s)
+    kuyaLito.mesh.visible = t >= 22.8;
+    if (kuyaLito.mesh.visible) {
+      kuyaLito.pose(camera, {
+        at: [trainX + 2.45, 0.95, 12.62], floor: 0.0, shadow: false,
+        hip: [0, 0.56 + Math.sin(t * 2.4) * 0.015],
+        tilt: -0.05, gaze: -0.3, expression: 'wakeSmirk',
+        hands: [[-.32, .86], [.32, .86]]
+      });
+    }
+
     drawHUD(t, showText);
     renderer.clear();
     renderer.render(scene, camera);
@@ -1226,6 +907,7 @@ function createStory(T, cv, w, h) {
 
   return {
     duration: DURATION,
+    title: 'Ang Huling Tren sa Estasyon (1952)',
     renderer,
     ready: Promise.resolve(),
     drawAt
