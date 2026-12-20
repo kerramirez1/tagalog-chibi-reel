@@ -1692,6 +1692,7 @@ function createStory(T, canvas, width = 1080, height = 1920) {
   return {
     title: 'Ang Utang ni Pedro (Disyembre 31, 1844 — Maynila)',
     duration: DURATION,
+    renderer,
     ready: Promise.resolve(),
     drawAt
   };
