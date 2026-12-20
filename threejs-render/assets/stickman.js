@@ -1,4 +1,4 @@
-// Optional drawing + motion primitives. All time comes from the caller, in seconds.
+// Optional drawing + motion + inked-3D environment primitives. All time comes from the caller, in seconds.
 // Local coordinates are meters with the origin on the floor and +Y up.
 function stickmanKit(T) {
   const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
@@ -34,6 +34,84 @@ function stickmanKit(T) {
     const d=Math.max(Math.abs(a-b)+1e-6,Math.min(len,a+b-1e-6));
     const p=(a*a-b*b+d*d)/(2*d),h=sign*Math.sqrt(Math.max(0,a*a-p*p));
     return [root,[root[0]+p*nx-h*ny,root[1]+p*ny+h*nx],[root[0]+d*nx,root[1]+d*ny]];
+  }
+  function inked(mesh,threshold=18,color=0x181527){
+    const edges=new T.EdgesGeometry(mesh.geometry,threshold);
+    const lines=new T.LineSegments(edges,new T.LineBasicMaterial({color}));
+    lines.renderOrder=1;
+    mesh.add(lines);
+    return mesh;
+  }
+  function truss(parent,a,b,width=1.2,bays=4,mat=null,thickness=.09,outline=true){
+    const A=new T.Vector3(...a),B=new T.Vector3(...b),dir=B.clone().sub(A),len=dir.length();
+    const grp=new T.Group();
+    grp.position.copy(A);
+    grp.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.clone().normalize());
+    const m=mat||new T.MeshStandardMaterial({color:0x1f2533,roughness:.6,metalness:.35});
+    const hw=width*.5,boxGeo=new T.BoxGeometry(1,1,1);
+    function strut(p1,p2,r=thickness){
+      const v1=new T.Vector3(...p1),v2=new T.Vector3(...p2),d=v2.clone().sub(v1);
+      const mesh=new T.Mesh(boxGeo,m);
+      mesh.scale.set(r,d.length(),r);
+      mesh.position.copy(v1).lerp(v2,.5);
+      mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
+      mesh.castShadow=mesh.receiveShadow=true;
+      if(outline)inked(mesh,25);
+      grp.add(mesh);
+    }
+    const corners=[[-hw,-hw],[hw,-hw],[hw,hw],[-hw,hw]];
+    for(const [cx,cz] of corners)strut([cx,0,cz],[cx,len,cz],thickness*1.2);
+    for(let i=0;i<=bays;i++){
+      const y=len*i/bays,yn=len*(i+1)/bays;
+      for(let c=0;c<4;c++){
+        const [x1,z1]=corners[c],[x2,z2]=corners[(c+1)%4];
+        strut([x1,y,z1],[x2,y,z2],thickness*.85);
+        if(i<bays){
+          strut([x1,y,z1],[x2,yn,z2],thickness*.68);
+          strut([x2,y,z2],[x1,yn,z1],thickness*.68);
+        }
+      }
+    }
+    parent.add(grp);
+    return grp;
+  }
+  function canyonTex(seed=101){
+    let s=seed>>>0;const rnd=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+    const cv=document.createElement('canvas');cv.width=cv.height=512;
+    const c=cv.getContext('2d');
+    const bands=['#f8cd7e','#ee964b','#d96b27','#c24c22','#e8833a','#f3b263','#b54324','#e47a35'];
+    for(let y=0;y<512;){
+      const h=14+Math.floor(rnd()*34);
+      c.fillStyle=bands[Math.floor(rnd()*bands.length)];
+      c.fillRect(0,y,512,h);
+      c.fillStyle='rgba(78,26,18,.18)';
+      c.fillRect(0,y+h-3,512,3);
+      y+=h;
+    }
+    for(let i=0;i<260;i++){
+      const x=rnd()*512,y=rnd()*512,h=40+rnd()*140;
+      c.fillStyle=rnd()<.5?'rgba(95,30,20,.14)':'rgba(255,232,175,.14)';
+      c.fillRect(x,y,2+rnd()*4,h);
+    }
+    const tex=new T.CanvasTexture(cv);
+    tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
+    return tex;
+  }
+  function waterTex(seed=202){
+    let s=seed>>>0;const rnd=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+    const cv=document.createElement('canvas');cv.width=cv.height=512;
+    const c=cv.getContext('2d');
+    const g=c.createLinearGradient(0,0,512,512);
+    g.addColorStop(0,'#2eaec4');g.addColorStop(.5,'#3cc4d4');g.addColorStop(1,'#248ea8');
+    c.fillStyle=g;c.fillRect(0,0,512,512);
+    c.strokeStyle='rgba(232,252,255,.72)';c.lineWidth=3.2;c.lineCap='round';
+    for(let i=0;i<95;i++){
+      const x=rnd()*512,y=rnd()*512,r=10+rnd()*22;
+      c.beginPath();c.arc(x,y,r,.15*Math.PI,.85*Math.PI);c.stroke();
+    }
+    const tex=new T.CanvasTexture(cv);
+    tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
+    return tex;
   }
   function actor(scene,options={}){
     const {ink='#181527',face='#f8f7f3',shirt='#14828b',accent='#e87c2a',scale=1,
@@ -201,5 +279,5 @@ function stickmanKit(T) {
     }
     return {mesh,shadow,pose,dispose};
   }
-  return {mix,ease,backOut,spring,whipMix,shake,keys,aim,limb,actor};
+  return {mix,ease,backOut,spring,whipMix,shake,keys,aim,limb,inked,truss,canyonTex,waterTex,actor};
 }
