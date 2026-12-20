@@ -1,0 +1,162 @@
+name: Three.js Stickman Render (8 Chunks Parallel)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'threejs-render/story.js'
+      - 'threejs-render/audio.*'
+      - 'threejs-render/soundtrack.*'
+  workflow_dispatch:
+    inputs:
+      width:
+        description: 'Output width (px)'
+        default: '1080'
+      height:
+        description: 'Output height (px)'
+        default: '1920'
+      fps:
+        description: 'Frames per second'
+        default: '60'
+      motion_blur:
+        description: 'Sub-frame motion blur samples (1=off, 2-4=smooth whip-pans)'
+        default: '1'
+      output_name:
+        description: 'Output MP4 filename'
+        default: 'final-stickman.mp4'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: threejs-render
+    outputs:
+      width: ${{ steps.cfg.outputs.width }}
+      height: ${{ steps.cfg.outputs.height }}
+      fps: ${{ steps.cfg.outputs.fps }}
+      motion_blur: ${{ steps.cfg.outputs.motion_blur }}
+      output_name: ${{ steps.cfg.outputs.output_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Read render config
+        id: cfg
+        run: |
+          python3 - << 'EOF'
+          import json, os
+          cfg = {}
+          if os.path.exists('render.json'):
+              with open('render.json', encoding='utf-8') as f:
+                  cfg = json.load(f)
+          def pick(inp, key, default):
+              v = os.environ.get(inp, '').strip()
+              return v if v else str(cfg.get(key, default))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write(f"width={pick('IN_WIDTH', 'width', 1080)}\n")
+              out.write(f"height={pick('IN_HEIGHT', 'height', 1920)}\n")
+              out.write(f"fps={pick('IN_FPS', 'fps', 60)}\n")
+              out.write(f"motion_blur={pick('IN_BLUR', 'motion_blur', 1)}\n")
+              out.write(f"output_name={pick('IN_OUT', 'output_name', 'final-stickman.mp4')}\n")
+          EOF
+        env:
+          IN_WIDTH: ${{ github.event.inputs.width }}
+          IN_HEIGHT: ${{ github.event.inputs.height }}
+          IN_FPS: ${{ github.event.inputs.fps }}
+          IN_BLUR: ${{ github.event.inputs.motion_blur }}
+          IN_OUT: ${{ github.event.inputs.output_name }}
+      - name: Install Three.js & esbuild
+        run: npm install --no-save three@0.180.0 esbuild@0.25.11
+      - name: Build offline movie.html
+        run: python3 scripts/build.py movie.html --project . --scene story.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: threejs-built-movie-html
+          path: threejs-render/movie.html
+          retention-days: 1
+
+  render-chunks:
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: threejs-render
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: threejs-built-movie-html
+          path: threejs-render
+      - name: Install FFmpeg & Playwright Chromium
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install -q playwright
+          python3 -m playwright install chromium --with-deps
+      - name: Render chunk ${{ matrix.chunk }}/8
+        run: |
+          python3 scripts/render.py movie.html "chunk_${{ matrix.chunk }}.mp4" \
+            --width "${{ needs.build.outputs.width }}" \
+            --height "${{ needs.build.outputs.height }}" \
+            --fps "${{ needs.build.outputs.fps }}" \
+            --motion-blur "${{ needs.build.outputs.motion_blur }}" \
+            --chunk-index "${{ matrix.chunk }}" \
+            --chunk-count 8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: threejs-chunk-${{ matrix.chunk }}
+          path: threejs-render/chunk_${{ matrix.chunk }}.mp4
+          retention-days: 1
+
+  merge-and-mux:
+    needs: [build, render-chunks]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: threejs-render
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all 8 chunks
+        uses: actions/download-artifact@v4
+        with:
+          pattern: threejs-chunk-*
+          path: threejs-render
+          merge-multiple: true
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Concatenate chunks & mux audio
+        run: |
+          for i in 0 1 2 3 4 5 6 7; do
+            echo "file 'chunk_${i}.mp4'" >> concat.txt
+          done
+          ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i concat.txt -c copy silent.mp4
+          OUT="${{ needs.build.outputs.output_name }}"
+          AUDIO=""
+          for f in soundtrack.wav audio.wav soundtrack.mp3 audio.mp3 soundtrack.m4a audio.m4a; do
+            if [ -f "$f" ]; then AUDIO="$f"; break; fi
+          done
+          if [ -n "$AUDIO" ]; then
+            echo "Muxing audio track: $AUDIO"
+            ffmpeg -hide_banner -loglevel error -y -i silent.mp4 -i "$AUDIO" \
+              -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart "$OUT"
+          else
+            mv silent.mp4 "$OUT"
+          fi
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames,r_frame_rate -of default=nw=1 "$OUT"
+      - name: Upload final video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-stickman-video
+          path: threejs-render/${{ needs.build.outputs.output_name }}
+          retention-days: 30

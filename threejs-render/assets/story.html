@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fil"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stickman animation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10121c;color:#faf9f5;font:14px system-ui;display:grid;place-items:center;min-height:100dvh}
+canvas{display:block;margin:auto;max-height:calc(100dvh - 62px);max-width:100vw;width:auto;height:auto}
+nav{display:flex;gap:10px;padding:10px 12px;align-items:center;max-width:min(96vw,740px);margin:auto}
+button{background:#f1cb7a;color:#171627;border:0;padding:8px 10px;border-radius:6px;font-weight:700}
+input{min-width:60px;flex:1;accent-color:#f1cb7a}output{font-variant-numeric:tabular-nums}
+</style>
+<main><canvas></canvas><nav><button>Play</button><input type="range" aria-label="Oras" step="any" min="0" value="0"><output></output></nav></main>
+<script>/*__ENGINE__*/</script>
+<script>/*__SCENE__*/</script>
+<script>
+(async()=>{
+ const q=new URLSearchParams(location.search),cv=document.querySelector('canvas'),btn=document.querySelector('button');
+ const slider=document.querySelector('input'),clock=document.querySelector('output');
+ const w=+(q.get('width')||createStory.width||540),h=+(q.get('height')||createStory.height||Math.round(w*16/9));
+ const story=window.app=createStory(THREE,cv,w,h);
+ await story.ready;
+ if(!Number.isFinite(story.duration)||story.duration<=0)throw Error('Provide a positive duration in seconds');
+ if(story.title)document.title=story.title;
+ if(q.has('render')){document.querySelector('nav').hidden=true;return}
+ let playing=false,anchor=0,time=0;
+ slider.max=story.duration;
+ function paint(s){
+   time=Math.max(0,Math.min(story.duration,s));
+   story.drawAt(Math.min(time,Math.max(0,story.duration-1e-6)),true);
+   clock.value=time.toFixed(2)+' / '+story.duration.toFixed(2)+' s';slider.value=time;
+ }
+ function pause(){playing=false;btn.textContent='Play'}
+ function tick(now){
+   if(!playing)return;
+   paint((now-anchor)/1000);
+   if(time>=story.duration)pause();else requestAnimationFrame(tick);
+ }
+ btn.onclick=()=>{
+   if(playing)return pause();
+   if(time>=story.duration)time=0;
+   anchor=performance.now()-1000*time;playing=true;btn.textContent='Pause';requestAnimationFrame(tick)
+ };
+ slider.oninput=()=>{pause();paint(Number(slider.value))};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+ paint(0);
+})();
+</script></html>
