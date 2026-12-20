@@ -97,7 +97,7 @@ jobs:
           path: build-bundle
           retention-days: 1
 
-  # Stage 2: 8 parallel muted video-only chunk renders on SwiftShader-on-ANGLE
+  # Stage 2: 15 parallel muted video-only chunk renders on SwiftShader-on-ANGLE
   render-chunk:
     needs: prepare
     runs-on: ubuntu-latest
@@ -105,7 +105,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
     steps:
       - name: Checkout repository
@@ -164,7 +164,7 @@ jobs:
           CONCURRENCY: ${{ inputs.concurrency || '2' }}
           TOTAL_FRAMES: ${{ needs.prepare.outputs.total_frames }}
           CHUNK_IDX: ${{ matrix.chunk }}
-          NUM_CHUNKS: '8'
+          NUM_CHUNKS: '15'
         run: |
           BASE=$(( TOTAL_FRAMES / NUM_CHUNKS ))
           REM=$(( TOTAL_FRAMES % NUM_CHUNKS ))
@@ -225,7 +225,7 @@ jobs:
           if [ -z "$SAFE_NAME" ]; then SAFE_NAME="reel_output"; fi
           mkdir -p out
           : > chunks/list.txt
-          for i in 0 1 2 3 4 5 6 7; do
+          for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
             if [ ! -f "chunks/chunk-${i}.mp4" ]; then
               echo "Missing chunks/chunk-${i}.mp4"
               exit 1
