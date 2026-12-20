@@ -37,7 +37,7 @@ function stickmanKit(T) {
   }
   function actor(scene,options={}){
     const {ink='#181527',face='#fffaf0',shirt='#158b92',accent='#ffc967',scale=1,
-      rimShade=true,castShadow=true}=options;
+      rimShade=true,castShadow=true,headShape='tapered'}=options;
     const canvas=document.createElement('canvas');canvas.width=canvas.height=768;
     const ctx=canvas.getContext('2d'),map=new T.CanvasTexture(canvas);
     map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter;
@@ -62,6 +62,30 @@ function stickmanKit(T) {
     function oval(x,y,rx,ry,color=ink,width=0){
       ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
       if(width){ctx.lineWidth=width;ctx.strokeStyle=ink;ctx.stroke()}
+    }
+    function traceHead(shape=headShape){
+      ctx.beginPath();
+      if(shape==='oval'){
+        ctx.ellipse(0,0,.295,.355,0,0,Math.PI*2);
+      }else if(shape==='squircle'){
+        // Soft-jawed squircle silhouette (less circular, sturdy brow & jaw).
+        ctx.moveTo(0,.345);
+        ctx.bezierCurveTo(.23,.345,.32,.25,.315,.03);
+        ctx.bezierCurveTo(.31,-.19,.24,-.335,0,-.34);
+        ctx.bezierCurveTo(-.24,-.335,-.31,-.19,-.315,.03);
+        ctx.bezierCurveTo(-.32,.25,-.23,.345,0,.345);
+        ctx.closePath();
+      }else if(shape==='round'){
+        ctx.ellipse(0,0,.338,.332,0,0,Math.PI*2);
+      }else{
+        // Default 'tapered': natural slightly-elongated comic head with gentle cheek & chin taper.
+        ctx.moveTo(0,.355);
+        ctx.bezierCurveTo(.225,.355,.318,.215,.308,.02);
+        ctx.bezierCurveTo(.298,-.155,.185,-.335,0,-.348);
+        ctx.bezierCurveTo(-.185,-.335,-.298,-.155,-.308,.02);
+        ctx.bezierCurveTo(-.318,.215,-.225,.355,0,.355);
+        ctx.closePath();
+      }
     }
     function pose(camera,p={}){
       const {at=[0,0,0],hip=[0,.62],lean=0,tilt=0,gaze=0,blink=0,expression='neutral',
@@ -90,34 +114,39 @@ function stickmanKit(T) {
         const arm=limb([sx+s*.155,sy-.035],hands[i],.249,.239,p.elbows?.[i]??s);
         path(arm,.038);oval(...arm[2],.038,.038);actorHands.push(arm[2]);
       }
-      ctx.save();ctx.translate(sx,sy+.353);ctx.rotate(tilt);
-      oval(0,0,.352,.342,face,.035);
+      ctx.save();ctx.translate(sx,sy+.362);ctx.rotate(tilt);
+      traceHead(p.headShape??headShape);
+      ctx.fillStyle=face;ctx.fill();
       if(rimShade){
-        const hgrad=ctx.createRadialGradient(-.08,.1,.04,0,0,.36);
-        hgrad.addColorStop(0,'rgba(255,255,255,.22)');hgrad.addColorStop(.72,'rgba(255,255,255,0)');hgrad.addColorStop(1,'rgba(24,21,39,.12)');
-        oval(0,0,.334,.324,hgrad,0);
+        ctx.save();ctx.clip();
+        const hgrad=ctx.createRadialGradient(-.08,.11,.04,0,0,.38);
+        hgrad.addColorStop(0,'rgba(255,255,255,.22)');hgrad.addColorStop(.72,'rgba(255,255,255,0)');hgrad.addColorStop(1,'rgba(24,21,39,.13)');
+        ctx.fillStyle=hgrad;ctx.fillRect(-.4,-.4,.8,.8);
+        ctx.restore();
       }
+      traceHead(p.headShape??headShape);
+      ctx.lineWidth=.035;ctx.strokeStyle=ink;ctx.stroke();
       if(!p.back){
         const happy=expression==='happy',sad=expression==='sad',mad=expression==='angry',
           shock=expression==='surprised',smug=expression==='smug',drowsy=expression==='drowsy';
-        ctx.save();ctx.translate(.068*gaze,0);
+        ctx.save();ctx.translate(.062*gaze,0);
         for(const s of [-1,1]){
-          const ex=.121*s,ey=.02;
-          if(blink>.82)path([[ex-.046,ey],[ex,ey+.011],[ex+.046,ey]],.021);
+          const ex=.112*s,ey=.024;
+          if(blink>.82)path([[ex-.044,ey],[ex,ey+.011],[ex+.044,ey]],.021);
           else{
-            if(shock)oval(ex,ey,.067,.081,'white',.019);
+            if(shock)oval(ex,ey,.064,.078,'white',.019);
             const eh=(shock?.024:.05)*(1-blink)*(drowsy?.48:smug?.65:1);
-            oval(ex+gaze*.019,ey-(drowsy?.014:0),shock?.017:.026,eh,ink);
-            if(drowsy||smug)path([[ex-.052,ey+.024],[ex+.052,ey+.024]],.022);
+            oval(ex+gaze*.018,ey-(drowsy?.014:0),shock?.017:.025,eh,ink);
+            if(drowsy||smug)path([[ex-.05,ey+.024],[ex+.05,ey+.024]],.022);
           }
-          const slope=mad?.049:sad?-.044:smug?-.018:0,by=shock?.171:drowsy?.095:.127;
-          path([[ex-s*.055,by-slope/2],[ex+s*.052,by+slope/2]],.024);
+          const slope=mad?.049:sad?-.044:smug?-.018:0,by=shock?.174:drowsy?.098:.131;
+          path([[ex-s*.053,by-slope/2],[ex+s*.05,by+slope/2]],.024);
         }
-        if(shock||mouth>0)oval(0,-.122,.055,.023+.061*(shock?1:mouth));
-        else if(drowsy)path([[-.045,-.12],[.045,-.12]],.021);
+        if(shock||mouth>0)oval(0,-.128,.052,.023+.058*(shock?1:mouth));
+        else if(drowsy)path([[-.042,-.124],[.042,-.124]],.021);
         else{
-          const dy=happy?-.059:smug?-.038:sad||mad?.041:0;
-          path(Array.from({length:11},(_,i)=>[(i-5)*.018,-.115+dy*Math.sin(i*Math.PI/10)]),.021);
+          const dy=happy?-.056:smug?-.036:sad||mad?.039:0;
+          path(Array.from({length:11},(_,i)=>[(i-5)*.017,-.12+dy*Math.sin(i*Math.PI/10)]),.021);
         }
         ctx.restore();
       }
