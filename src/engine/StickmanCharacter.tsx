@@ -117,7 +117,7 @@ function getArchetypePalette(a: CharacterArchetype, hairGrey = 0) {
     return { skin: '#744b30', skinShade: '#52321e', hair: '#643d24', shirt: '#85583a', pants: '#684128', hat: '#744b30', shoe: '#382215', badge: '#d8a878' };
   }
   if (a === 'marites') {
-    return { skin: '#fff7f0', skinShade: '#e5d0c0', hair: '#201822', shirt: '#e66c84', pants: '#663858', hat: '#e66c84', shoe: '#eab308', badge: '#fde047' };
+    return { skin: '#fff7f0', skinShade: '#e5d0c0', hair: mixHex('#201822', '#c9ccd1', hairGrey), shirt: '#e66c84', pants: '#663858', hat: '#e66c84', shoe: '#eab308', badge: '#fde047' };
   }
   if (a === 'nestor') {
     return { skin: '#fff5ec', skinShade: '#dfcab8', hair: '#221c22', shirt: '#4990aa', pants: '#2c3d59', hat: '#4990aa', shoe: '#334155', badge: '#bae6fd' };
@@ -201,128 +201,27 @@ function drawCartoonHand(
   inkColor = CHAR_INK,
   angle = 0
 ) {
+  // USER CORRECTION (2026-12-20, binding, supersedes round fingertips):
+  // "yung bilog lang sana ang buong kamao" — the WHOLE fist/hand is ONE
+  // simple circle (classic stickman ball hand). No fingers, no bumps, no
+  // grooves, for every style (open/wave/point/fist/grip/thumbs_up).
+  void style; void side; void angle; void skinColor;
+  // User approved round fist, one change: "gawin mo lang itim" — BLACK
+  // circle hands (#181527). Pale rim so they read on dark scenes.
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(angle);
-  // Hands render ~30px wide in proof stills: draw them oversized/chunky so
-  // fingers survive downscaling instead of collapsing into a target blob.
-  ctx.scale(1.24, 1.24);
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.fillStyle = skinColor;
+  ctx.strokeStyle = 'rgba(245,234,216,0.85)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 24.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = inkColor;
   ctx.strokeStyle = inkColor;
-  ctx.lineWidth = 5.5;
-
-  if (style === 'thumbs_up') {
-    // Fist palm
-    ctx.beginPath();
-    ctx.roundRect(-16, -12, 32, 28, 12);
-    ctx.fill();
-    ctx.stroke();
-    // Prominent comic thumb pointing up!
-    ctx.beginPath();
-    ctx.roundRect(-7 * side - 8, -38, 16, 30, 8);
-    ctx.fill();
-    ctx.stroke();
-    // Finger curl lines
-    ctx.lineWidth = 4.2;
-    ctx.beginPath();
-    ctx.moveTo(-8, -2); ctx.lineTo(8, -2);
-    ctx.moveTo(-8, 6); ctx.lineTo(8, 6);
-    ctx.stroke();
-  } else if (style === 'open' || style === 'wave') {
-    // Open hand: chunky mitten — four fat finger capsules merged into one
-    // silhouette, separated by ink grooves drawn ON TOP (gaps between skin
-    // capsules vanish at proof size; grooves do not). Prominent side thumb.
-    // (Concentric ink/skin circles read as a target/eye — do not regress.)
-    const fingers: Array<[number, number, number]> = [
-      // [baseX, length, fanAngle]
-      [-15, 24, -0.30], [-5, 30, -0.10], [5, 28, 0.11], [14.5, 21, 0.33],
-    ];
-    const drawFinger = (fx: number, len: number, fan: number, w: number, col: string) => {
-      ctx.save();
-      ctx.translate(fx, -6);
-      ctx.rotate(fan);
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.roundRect(-w / 2, -len, w, len + 10, w / 2); ctx.fill();
-      ctx.restore();
-    };
-    // Thumb, angled out on the inner side, fat enough to read at 30px
-    const drawThumb = (w: number, col: string) => {
-      ctx.save();
-      ctx.translate(-15 * side, 5);
-      ctx.rotate(0.82 * side);
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.roundRect(-w / 2, -22, w, 28, w / 2); ctx.fill();
-      ctx.restore();
-    };
-    // First pass: ink silhouettes (fingers + thumb + palm), fat outline
-    for (const [fx, len, fan] of fingers) drawFinger(fx, len + 4, fan, 16, inkColor);
-    drawThumb(16.5, inkColor);
-    ctx.fillStyle = inkColor;
-    ctx.beginPath(); ctx.roundRect(-18, -11, 36, 31, 13); ctx.fill();
-    // Second pass: skin fill, leaving a thick ink rim
-    for (const [fx, len, fan] of fingers) drawFinger(fx, len, fan, 12, skinColor);
-    drawThumb(12.5, skinColor);
-    ctx.fillStyle = skinColor;
-    ctx.beginPath(); ctx.roundRect(-15.5, -8.5, 31, 27, 11); ctx.fill();
-    // Ink grooves between fingers, from the fingertip valleys down the palm
-    ctx.strokeStyle = inkColor;
-    ctx.lineWidth = 3.0;
-    for (const gx of [-10, 0, 9.8]) {
-      ctx.beginPath();
-      ctx.moveTo(gx, -24);
-      ctx.quadraticCurveTo(gx * 0.92, -14, gx * 0.85, -4);
-      ctx.stroke();
-    }
-    // Thumb separation groove
-    ctx.beginPath();
-    ctx.moveTo(-11 * side, -2);
-    ctx.quadraticCurveTo(-14 * side, 5, -12 * side, 12);
-    ctx.stroke();
-  } else if (style === 'point') {
-    // Knuckle block (never a circle) + one fat pointing finger
-    ctx.beginPath();
-    ctx.roundRect(-16, -8, 32, 26, 12);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.roundRect(-7, -38, 14, 34, 7);
-    ctx.fill();
-    ctx.stroke();
-    ctx.lineWidth = 3.8;
-    ctx.beginPath();
-    ctx.moveTo(-9, 2); ctx.lineTo(-9, 12);
-    ctx.moveTo(9, 2); ctx.lineTo(9, 12);
-    ctx.stroke();
-  } else {
-    // Curled fist / grip / clutch: wide knuckle block, four fat curled
-    // finger bumps along the top, thick segment grooves, thumb across the
-    // front. Reads as a fist at 30px; no circles/arcs anywhere.
-    ctx.beginPath();
-    ctx.roundRect(-18, -13, 36, 31, 13);
-    ctx.fill();
-    ctx.stroke();
-    // Curled finger bumps
-    for (const fx of [-13.5, -4.5, 4.5, 13.5]) {
-      ctx.beginPath();
-      ctx.roundRect(fx - 5.5, -19, 11, 15, 5.5);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    for (const fx of [-9, 0, 9]) {
-      ctx.moveTo(fx, -16); ctx.quadraticCurveTo(fx + 1.5 * side, -6, fx, 2);
-    }
-    ctx.stroke();
-    // Thumb capsule across the front, fat with its own ink outline
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.roundRect(side > 0 ? -19 : 2, 3, 17, 12, 6);
-    ctx.fill();
-    ctx.stroke();
-  }
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 23, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -1166,8 +1065,9 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
       ctx.strokeStyle = CHAR_INK; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(ox, -th - 4, 28, 0, Math.PI); ctx.fill(); ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(24, 21, 39, 0.14)';
-    ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
+    { const g = ctx.createLinearGradient(tw * 0.05, 0, tw * 1.15, 0);
+      g.addColorStop(0, 'rgba(24,21,39,0)'); g.addColorStop(1, 'rgba(24,21,39,0.17)');
+      ctx.fillStyle = g; ctx.fillRect(tw * 0.05, -th - 10, tw * 1.1, th + 40); }
   } else if (opts.archetype === 'nestor') {
     // Plain teal home tee + plaid navy pajama pants!
     ctx.fillStyle = pal.pants;
@@ -1185,8 +1085,9 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
       ctx.strokeStyle = 'rgba(24, 21, 39, 0.35)'; ctx.lineWidth = 4;
       ctx.strokeRect(14 + ox, -th + 54, 26, 22);
     }
-    ctx.fillStyle = 'rgba(24, 21, 39, 0.15)';
-    ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
+    { const g = ctx.createLinearGradient(tw * 0.05, 0, tw * 1.15, 0);
+      g.addColorStop(0, 'rgba(24,21,39,0)'); g.addColorStop(1, 'rgba(24,21,39,0.17)');
+      ctx.fillStyle = g; ctx.fillRect(tw * 0.05, -th - 10, tw * 1.1, th + 40); }
   } else if (opts.archetype === 'marco' || opts.archetype === 'bert' || opts.archetype === 'tatay') {
     // Plain restobar tee / white sando + trousers band
     ctx.fillStyle = pal.pants;
@@ -1215,8 +1116,9 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
         }
       }
     }
-    ctx.fillStyle = 'rgba(24, 21, 39, 0.14)';
-    ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
+    { const g = ctx.createLinearGradient(tw * 0.05, 0, tw * 1.15, 0);
+      g.addColorStop(0, 'rgba(24,21,39,0)'); g.addColorStop(1, 'rgba(24,21,39,0.17)');
+      ctx.fillStyle = g; ctx.fillRect(tw * 0.05, -th - 10, tw * 1.1, th + 40); }
   } else if (opts.archetype === 'inventor') {
     // Inventor: cream shirt, trousers band, red tie, pocket protector with pens
     ctx.fillStyle = pal.pants;
@@ -1236,8 +1138,9 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
       ctx.strokeStyle = '#c0392b';
       ctx.beginPath(); ctx.moveTo(36 + ox, -th + 40); ctx.lineTo(36 + ox, -th + 22); ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(24, 21, 39, 0.14)';
-    ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
+    { const g = ctx.createLinearGradient(tw * 0.05, 0, tw * 1.15, 0);
+      g.addColorStop(0, 'rgba(24,21,39,0)'); g.addColorStop(1, 'rgba(24,21,39,0.17)');
+      ctx.fillStyle = g; ctx.fillRect(tw * 0.05, -th - 10, tw * 1.1, th + 40); }
   } else {
     // Green ranger trousers lower band
     ctx.fillStyle = pal.pants;
@@ -1275,8 +1178,9 @@ export function drawCharacterToCanvas(ctx: CanvasRenderingContext2D, opts: DrawC
       ctx.beginPath(); ctx.moveTo(0, -th + 10); ctx.lineTo(0, -52); ctx.stroke();
     }
     // Lower-right soft cel shadow
-    ctx.fillStyle = 'rgba(24, 21, 39, 0.16)';
-    ctx.fillRect(tw * 0.25, -th - 10, tw, th + 40);
+    { const g = ctx.createLinearGradient(tw * 0.05, 0, tw * 1.15, 0);
+      g.addColorStop(0, 'rgba(24,21,39,0)'); g.addColorStop(1, 'rgba(24,21,39,0.17)');
+      ctx.fillStyle = g; ctx.fillRect(tw * 0.05, -th - 10, tw * 1.1, th + 40); }
     // Soot patch on shirt
     if ((opts.sootAmount ?? 0) > 0.1) {
       ctx.fillStyle = `rgba(38, 34, 48, ${0.42 * (opts.sootAmount ?? 0)})`;
@@ -1519,6 +1423,25 @@ export interface StickmanCharacterProps extends DrawCharacterOptions {
   gripOffset?: [number, number, number];
   /** Prop rotation [x, y, z] radians about the hand centre. Z tilt also tilts the fingers. */
   gripRotation?: [number, number, number];
+  /** Additive (Sahod pass 3): shift the finger stack sideways from the prop
+   *  centre so flat props (phone/envelope) are gripped at one EDGE instead
+   *  of fingers splaying across the face/screen. Character-local x. */
+  gripFingerOffsetX?: number;
+  /** Additive: fingertip reach past centre (default 1 single / 0.25 both).
+   *  Lower = fingers hug the edge, less screen/label coverage. */
+  gripReach?: number;
+  /** Additive: thumb wraps BEHIND the prop (z negated) instead of crossing
+   *  its front — the edge-grip read for phones/cards. */
+  gripThumbBehind?: boolean;
+  /** Additive: two-hand carry ball spread — |x| of each black ball fist from
+   *  the prop centre. Set to prop half-width + ~0.7 ball radius so the ball
+   *  is TANGENT to the prop edge, never penetrating the prop body. */
+  gripBallSpread?: number;
+  /** Additive (Sahod pass 4): explicit black ball fist radius. Sahod passes
+   *  the canvas fist size (23px in world units) so grip<->free hand swaps
+   *  never change fist size and tangent math is exact. Default: legacy
+   *  radius-derived size (Pringles tube grip unchanged). */
+  gripBallRadius?: number;
 }
 
 interface GripSegment {
@@ -1529,27 +1452,32 @@ interface GripSegment {
 }
 
 /**
- * Wrap-around grip hand for a vertical cylinder of radius `radius` centred
- * on the local origin. Four SEPARATED finger capsules (ink/label gaps
- * between them, never a merged slab) wrap only the front ~60% of the tube
- * width from the palm side, fingertips varied in length and ending just
- * past centre so the label stays mostly readable. A thumb crosses low on
- * the OPPOSITE side, and a wrist bridge runs from the palm heel outward
- * toward the arm so the hand visibly connects to the body. Fill is the
- * character's skinShade (warm tan, same as every flat cartoon hand) —
- * ink appears only as the thin halo outline/grooves.
+ * Grip hand — USER CORRECTION (2026-12-20, binding, supersedes round
+ * fingertips): "yung bilog lang sana ang buong kamao" — the whole fist is
+ * ONE simple circle/ball overlapping the prop's front edge so grip contact
+ * reads, arm/wrist bridge connecting to the ball. No fingers, bumps or
+ * thumb at all. Same API for every held prop (phone, envelope, wallet,
+ * coin, cup, card, Pringles tube); two-hand carry = one ball per hand.
  */
 const GripFingers: React.FC<{
   radius: number; palmSide: 1 | -1; skin: string; reachScale?: number;
-  /** Two-hand carry: thumbs root at the palm heel on the SAME side (the
-   *  single-grip opposite-side thumb becomes a floating stub crossing the
-   *  other hand), and the wrist bridge runs longer/thicker down-out to
-   *  where the forearm emerges beside the prop — in a carry both canvas
-   *  arm endpoints sit INSIDE the prop silhouette, so a short bridge
-   *  reads as a detached stub. */
   bothHands?: boolean;
+  thumbBehind?: boolean;
+  ballSpread?: number;
+  ballRadius?: number;
+  /** Actual IK hand end in this group's local coords (Sahod pass 4): the
+   *  wrist bridge is drawn ball -> wrist, so the arm ALWAYS connects to
+   *  the ball even when the ball sits at a prop edge away from the hand
+   *  target. Omit for the legacy fixed-direction stub. */
+  wristLocal?: [number, number];
 }> =
-  ({ radius, palmSide, skin, reachScale = 1, bothHands = false }) => {
+  ({ radius, palmSide, bothHands = false, ballSpread, ballRadius, wristLocal }) => {
+  const R = Math.max(radius, 0.068);
+  const ballR = ballRadius ?? Math.max(R * 0.68, 0.046);
+  // Tangent contact: ball sits at the prop edge (callers offset/spread it
+  // to half-width + ~0.7 ball radius), in FRONT of the near face only —
+  // never slicing through or visible through the prop body.
+  const ballX = bothHands ? palmSide * (ballSpread ?? radius * 1.02) : palmSide * radius * 0.55;
   const segments = useMemo<GripSegment[]>(() => {
     const segs: GripSegment[] = [];
     const up = new THREE.Vector3(0, 1, 0);
@@ -1563,109 +1491,60 @@ const GripFingers: React.FC<{
         r,
       });
     };
-    // Arc across the cylinder front. Angle 0 = front centre (+z),
-    // +/-PI/2 = silhouette edges. Radius tapers toward the fingertip.
-    const addArc = (y0: number, y1: number, a0: number, a1: number, fr: number, steps: number) => {
-      let prev: THREE.Vector3 | null = null;
-      let prevR = fr;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const a = a0 + (a1 - a0) * t;
-        const rr = fr * (t < 0.55 ? 1 + t * 0.1 : 1.055 - (t - 0.55) * 0.55);
-        const R = radius + rr * 0.42;
-        const p = new THREE.Vector3(Math.sin(a) * R, y0 + (y1 - y0) * t, Math.cos(a) * R);
-        if (prev) pushSeg(prev, p, (prevR + rr) / 2);
-        prev = p; prevR = rr;
+    // Wrist bridge: ball -> arm, so the hand visibly connects to the body.
+    // Pass 4: when the caller supplies the actual IK wrist position, bridge
+    // straight to it (arm thickness ~ canvas limb 16px); a ball already at
+    // the wrist needs no bridge. Legacy stub otherwise (Pringles).
+    if (wristLocal) {
+      const dx = wristLocal[0] - ballX;
+      const dy = wristLocal[1];
+      if (Math.hypot(dx, dy) > ballR * 0.55) {
+        pushSeg(
+          new THREE.Vector3(ballX, 0, -ballR * 0.4),
+          new THREE.Vector3(wristLocal[0], wristLocal[1], -ballR * 0.4),
+          Math.min(0.026, Math.max(0.014, R * 0.17)),
+        );
       }
-    };
-    // Finger radius 0.125r, pitch 0.38r: at the composition size
-    // (gripRadius 0.147, tube ~70px wide in a 540px proof) each finger is
-    // ~9px of skin with a ~2-3px gap — distinct fingers, not a slab, and
-    // not so thin they vanish. Wrap: palm-side edge (1.28 rad, x~0.96r)
-    // to just past centre (x~-0.1..-0.33r) = front ~60% of the width.
-    const fr = radius * 0.14;
-    const fingers: Array<[number, number]> = [
-      // [y in radii, fingertip reach past centre in radians] index..pinky
-      [0.60, 0.14 * reachScale], [0.20, 0.25 * reachScale],
-      [-0.20, 0.19 * reachScale], [-0.60, 0.05 * reachScale],
-    ];
-    for (const [fy, reach] of fingers) {
-      addArc(fy * radius, fy * radius - radius * 0.10,
-        palmSide * 1.28, -palmSide * reach, fr, 5);
-    }
-    if (bothHands) {
-      // Thumb: rooted in the palm heel on the palm side, sweeping across
-      // the front below the pinky toward centre — merged with the heel,
-      // never a stub floating over the other hand's fingers.
-      addArc(-radius * 0.94, -radius * 0.70,
-        palmSide * 1.18, palmSide * 0.30, fr * 1.25, 4);
-      // Wrist/forearm bridge: two tapering segments from the heel
-      // down-out past the prop silhouette to elbow space beside the
-      // torso, so the hand visibly connects to the arm line that
-      // emerges above/behind the prop.
+    } else if (bothHands) {
       pushSeg(
-        new THREE.Vector3(palmSide * radius * 0.92, -radius * 0.08, radius * 0.30),
-        new THREE.Vector3(palmSide * radius * 1.52, -radius * 0.40, radius * 0.10),
-        radius * 0.20,
-      );
-      pushSeg(
-        new THREE.Vector3(palmSide * radius * 1.52, -radius * 0.40, radius * 0.10),
-        new THREE.Vector3(palmSide * radius * 2.02, -radius * 0.74, -radius * 0.06),
-        radius * 0.14,
+        new THREE.Vector3(ballX, -R * 0.15, -R * 0.35),
+        new THREE.Vector3(palmSide * R * 2.1, -R * 0.85, -R * 0.05),
+        R * 0.17,
       );
     } else {
-      // Thumb: low on the opposite side, sweeping diagonally up toward
-      // centre below the pinky, slightly fatter than the fingers.
-      addArc(-radius * 0.98, -radius * 0.66,
-        -palmSide * 1.05, -palmSide * (0.38 - 0.2 * reachScale), fr * 1.3, 4);
-      // Wrist bridge: palm heel -> outward toward the arm (the arm line
-      // crosses the tube silhouette on the palm side), angled down-out so
-      // raised and low holds both read as connected, never detached.
       pushSeg(
-        new THREE.Vector3(palmSide * radius * 0.88, -radius * 0.10, radius * 0.30),
-        new THREE.Vector3(palmSide * radius * 1.64, -radius * 0.62, radius * 0.02),
-        radius * 0.15,
+        new THREE.Vector3(ballX, -R * 0.15, -R * 0.35),
+        new THREE.Vector3(palmSide * R * 1.95, -R * 0.78, R * 0.02),
+        R * 0.15,
       );
     }
     return segs;
-  }, [radius, palmSide, reachScale, bothHands]);
+  }, [R, palmSide, bothHands, ballX, ballR, wristLocal]);
 
   return (
     <group>
-      {/* Palm heel at the palm-side edge, smaller than the old slab heel.
-          Carry mode: bigger and further out so all four finger roots, the
-          thumb root and the wrist bridge merge into one palm mass. */}
-      <mesh position={[palmSide * radius * (bothHands ? 1.00 : 0.94), -radius * 0.06, radius * (bothHands ? 0.20 : 0.16)]}
-        scale={bothHands
-          ? [radius * 0.40, radius * 0.80, radius * 0.38]
-          : [radius * 0.36, radius * 0.66, radius * 0.36]}>
-        <sphereGeometry args={[1, 18, 14]} />
-        <meshBasicMaterial color={CHAR_INK} />
-      </mesh>
-      <mesh position={[palmSide * radius * (bothHands ? 1.03 : 0.97), -radius * 0.06, radius * (bothHands ? 0.30 : 0.26)]}
-        scale={bothHands
-          ? [radius * 0.33, radius * 0.71, radius * 0.33]
-          : [radius * 0.29, radius * 0.58, radius * 0.29]}>
-        <sphereGeometry args={[1, 18, 14]} />
-        <meshBasicMaterial color={skin} />
-      </mesh>
       {segments.map((s, i) => (
         <group key={i}>
-          {/* Thin ink halo behind each capsule: outline + the dark groove
-              that separates one finger from the next against the label */}
-          <mesh
-            position={[s.pos[0] * 0.97, s.pos[1], s.pos[2] - s.r * 0.6]}
-            quaternion={s.quat}
-          >
-            <capsuleGeometry args={[s.r + radius * 0.032, s.len, 4, 12]} />
+          <mesh position={[s.pos[0], s.pos[1], s.pos[2] - s.r * 0.6]} quaternion={s.quat}>
+            <capsuleGeometry args={[s.r + R * 0.03, s.len, 4, 12]} />
             <meshBasicMaterial color={CHAR_INK} />
           </mesh>
           <mesh position={s.pos} quaternion={s.quat}>
             <capsuleGeometry args={[s.r, s.len, 4, 12]} />
-            <meshBasicMaterial color={skin} />
+            <meshBasicMaterial color={CHAR_INK} />
           </mesh>
         </group>
       ))}
+      {/* The whole fist: ONE round ball on the prop edge (ink halo + skin). */}
+      {/* Black ball fist ("gawin mo lang itim"); pale rim reads on dark. */}
+      <mesh position={[ballX, 0, ballR * 0.55]}>
+        <circleGeometry args={[ballR * 1.14, 24]} />
+        <meshBasicMaterial color="#f5ead8" transparent opacity={0.9} />
+      </mesh>
+      <mesh position={[ballX, 0, ballR * 0.92]}>
+        <sphereGeometry args={[ballR, 20, 16]} />
+        <meshBasicMaterial color={CHAR_INK} />
+      </mesh>
     </group>
   );
 };
@@ -1690,6 +1569,11 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
   gripRadius = 0.11,
   gripOffset = [0, 0, 0],
   gripRotation = [0, 0, 0],
+  gripFingerOffsetX = 0,
+  gripReach,
+  gripThumbBehind = false,
+  gripBallSpread,
+  gripBallRadius,
   ...drawOpts
 }) => {
   const { canvas, tex } = useMemo(() => {
@@ -1797,18 +1681,37 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
             // the shared anchor for a two-hand carry (pose hand targets
             // should flank the prop, ~±40 canvas px from centre).
             const [hx, hy] = gripHand === 'both' ? anchor : handLocal(g.hand);
+            // Ball group origin + ball centre (local, pre-rotation) so the
+            // wrist bridge can target the REAL IK hand end. Ball centre x
+            // mirrors GripFingers' ballX formula.
+            const grpX = hx + gripOffset[0] + gripFingerOffsetX;
+            const grpY = hy + (gripHand === 'both' ? (i === 0 ? gripRadius * 0.55 : -gripRadius * 0.55) : 0);
+            const ballOffX = gripHand === 'both'
+              ? g.palmSide * (gripBallSpread ?? gripRadius * 1.02)
+              : g.palmSide * gripRadius * 0.55;
+            const [wx, wy] = handLocal(g.hand);
+            const rotZ = gripRotation[2];
+            const cosR = Math.cos(rotZ); const sinR = Math.sin(rotZ);
+            // wrist in group-local coords (undo group rotation about origin)
+            const wristLocal: [number, number] = [
+              (wx - grpX) * cosR + (wy - grpY) * sinR,
+              -(wx - grpX) * sinR + (wy - grpY) * cosR,
+            ];
+            void ballOffX;
             return (
               <group
                 key={i}
                 // Carry: hands stacked a full finger-span apart (±0.55r)
                 // so the two stacks read as two hands, not one interleaved
                 // 8-row slab; fingertips meet at centre (reachScale 0.25).
-                position={[hx + gripOffset[0], hy + (gripHand === 'both' ? (i === 0 ? gripRadius * 0.55 : -gripRadius * 0.55) : 0), propZ]}
+                position={[hx + gripOffset[0] + gripFingerOffsetX, hy + (gripHand === 'both' ? (i === 0 ? gripRadius * 0.55 : -gripRadius * 0.55) : 0), propZ]}
                 rotation={[0, 0, gripRotation[2]]}
               >
                 <GripFingers radius={gripRadius} palmSide={g.palmSide} skin={skin}
-                  reachScale={gripHand === 'both' ? 0.25 : 1}
-                  bothHands={gripHand === 'both'} />
+                  reachScale={gripReach ?? (gripHand === 'both' ? 0.25 : 1)}
+                  bothHands={gripHand === 'both'} thumbBehind={gripThumbBehind}
+                  ballSpread={gripBallSpread} ballRadius={gripBallRadius}
+                  wristLocal={gripBallRadius !== undefined ? wristLocal : undefined} />
               </group>
             );
           })}

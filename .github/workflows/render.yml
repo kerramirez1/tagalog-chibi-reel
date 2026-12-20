@@ -17,15 +17,15 @@ on:
       composition_id:
         description: 'Remotion composition ID to render'
         required: true
-        default: 'PringlesCssTest'
+        default: 'SahodDumadaanLang'
       output_name:
         description: 'Output MP4 filename (without .mp4)'
         required: true
-        default: 'Pringles_CSS_Test_Hook'
+        default: 'Ang_Sahod_Na_Dumadaan_Lang_V1'
       audio_file:
         description: 'Mastered continuous audio file relative to repo root'
         required: true
-        default: 'public/audio/pringles_css_test_master.mp3'
+        default: 'public/audio/sahod_master.mp3'
       concurrency:
         description: 'Render worker concurrency per chunk job'
         required: true
@@ -60,7 +60,7 @@ jobs:
       - name: Determine exact composition totalFrames
         id: meta
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'PringlesCssTest' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'SahodDumadaanLang' }}
         run: |
           TOTAL=$(node -e '
             const fs = require("fs");
@@ -68,6 +68,7 @@ jobs:
             const map = {
               VasaWarship: "src/vasa/vasaTimeline.ts",
               PringlesCanBurial: "src/pringles/pringlesTimeline.ts",
+              SahodDumadaanLang: "src/sahod/sahodTimeline.ts",
               PringlesCssTest: "src/pringles-css/timing.ts",
               Napagiiwanan: "src/napagiiwanan/napagiiwananTimeline.ts",
               MarcoRestobar: "src/marcorestobar/marcoRestobarTimeline.ts",
@@ -159,7 +160,7 @@ jobs:
 
       - name: Render muted video chunk
         env:
-          COMPOSITION_ID: ${{ inputs.composition_id || 'PringlesCssTest' }}
+          COMPOSITION_ID: ${{ inputs.composition_id || 'SahodDumadaanLang' }}
           CONCURRENCY: ${{ inputs.concurrency || '2' }}
           TOTAL_FRAMES: ${{ needs.prepare.outputs.total_frames }}
           CHUNK_IDX: ${{ matrix.chunk }}
@@ -216,8 +217,8 @@ jobs:
 
       - name: Concatenate chunks losslessly and mux mastered audio
         env:
-          OUTPUT_NAME: ${{ inputs.output_name || 'The_Man_Buried_In_A_Pringles_Can_V1' }}
-          AUDIO_FILE: ${{ inputs.audio_file || 'public/audio/pringles_master.mp3' }}
+          OUTPUT_NAME: ${{ inputs.output_name || 'Ang_Sahod_Na_Dumadaan_Lang_V1' }}
+          AUDIO_FILE: ${{ inputs.audio_file || 'public/audio/sahod_master.mp3' }}
           EXPECTED_FRAMES: ${{ needs.prepare.outputs.total_frames }}
         run: |
           SAFE_NAME=$(echo "$OUTPUT_NAME" | tr -cd 'A-Za-z0-9_-')
@@ -259,6 +260,6 @@ jobs:
       - name: Upload final rendered MP4 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.output_name || 'The_Man_Buried_In_A_Pringles_Can_V1' }}
+          name: ${{ inputs.output_name || 'Ang_Sahod_Na_Dumadaan_Lang_V1' }}
           path: out/*.mp4
           retention-days: 14

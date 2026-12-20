@@ -26,6 +26,8 @@ import { PringlesComposition } from './pringles/PringlesComposition';
 import { PringlesCssComposition } from './pringles-css/PringlesCssComposition';
 import { CSS_TEST } from './pringles-css/timing';
 import { PRINGLES_TIMELINE } from './pringles/pringlesTimeline';
+import { SahodComposition } from './sahod/SahodComposition';
+import { SAHOD_TIMELINE } from './sahod/sahodTimeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -123,6 +125,14 @@ export const RemotionRoot: React.FC = () => {
         component={PringlesCssComposition}
         durationInFrames={CSS_TEST.totalFrames}
         fps={CSS_TEST.fps}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="SahodDumadaanLang"
+        component={SahodComposition}
+        durationInFrames={SAHOD_TIMELINE.totalFrames}
+        fps={SAHOD_TIMELINE.fps}
         width={1080}
         height={1920}
       />

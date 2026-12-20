@@ -1,0 +1,950 @@
+{
+ "durationSec": 75.56,
+ "words": [
+  {
+   "w": "Napansin",
+   "start": 0.0,
+   "end": 0.36
+  },
+  {
+   "w": "mo",
+   "start": 0.36,
+   "end": 0.48
+  },
+  {
+   "w": "ba?",
+   "start": 0.48,
+   "end": 0.64
+  },
+  {
+   "w": "Ang",
+   "start": 1.24,
+   "end": 1.36
+  },
+  {
+   "w": "sahod",
+   "start": 1.36,
+   "end": 1.9
+  },
+  {
+   "w": "mo,",
+   "start": 1.9,
+   "end": 2.1
+  },
+  {
+   "w": "hindi",
+   "start": 2.56,
+   "end": 2.74
+  },
+  {
+   "w": "mo",
+   "start": 2.74,
+   "end": 3.02
+  },
+  {
+   "w": "na",
+   "start": 3.02,
+   "end": 3.16
+  },
+  {
+   "w": "nahahawakan.",
+   "start": 3.16,
+   "end": 4.2
+  },
+  {
+   "w": "Dumadaan",
+   "start": 4.2,
+   "end": 4.96
+  },
+  {
+   "w": "lang",
+   "start": 4.96,
+   "end": 5.06
+  },
+  {
+   "w": "ito",
+   "start": 5.06,
+   "end": 5.2
+  },
+  {
+   "w": "sa",
+   "start": 5.2,
+   "end": 5.32
+  },
+  {
+   "w": "kamay",
+   "start": 5.32,
+   "end": 5.58
+  },
+  {
+   "w": "mo.",
+   "start": 5.58,
+   "end": 5.72
+  },
+  {
+   "w": "Araw",
+   "start": 6.28,
+   "end": 6.64
+  },
+  {
+   "w": "ng",
+   "start": 6.64,
+   "end": 6.74
+  },
+  {
+   "w": "sahod,",
+   "start": 6.74,
+   "end": 7.32
+  },
+  {
+   "w": "binuksan",
+   "start": 7.66,
+   "end": 8.02
+  },
+  {
+   "w": "mo",
+   "start": 8.02,
+   "end": 8.12
+  },
+  {
+   "w": "ang",
+   "start": 8.12,
+   "end": 8.22
+  },
+  {
+   "w": "cellphone",
+   "start": 8.22,
+   "end": 8.48
+  },
+  {
+   "w": "mo.",
+   "start": 8.48,
+   "end": 8.8
+  },
+  {
+   "w": "Nakita",
+   "start": 9.16,
+   "end": 9.44
+  },
+  {
+   "w": "mo",
+   "start": 9.44,
+   "end": 9.6
+  },
+  {
+   "w": "ang",
+   "start": 9.6,
+   "end": 9.7
+  },
+  {
+   "w": "pumasok",
+   "start": 9.7,
+   "end": 10.1
+  },
+  {
+   "w": "na",
+   "start": 10.1,
+   "end": 10.24
+  },
+  {
+   "w": "pera.",
+   "start": 10.24,
+   "end": 11.02
+  },
+  {
+   "w": "Tapos,",
+   "start": 11.12,
+   "end": 11.62
+  },
+  {
+   "w": "isa-isa",
+   "start": 12.02,
+   "end": 12.38
+  },
+  {
+   "w": "mo",
+   "start": 12.38,
+   "end": 12.5
+  },
+  {
+   "w": "itong",
+   "start": 12.5,
+   "end": 12.72
+  },
+  {
+   "w": "pinakawalan.",
+   "start": 12.72,
+   "end": 13.38
+  },
+  {
+   "w": "Renta,",
+   "start": 13.88,
+   "end": 14.32
+  },
+  {
+   "w": "kuryente,",
+   "start": 14.76,
+   "end": 15.26
+  },
+  {
+   "w": "tubig,",
+   "start": 15.74,
+   "end": 16.12
+  },
+  {
+   "w": "padala",
+   "start": 16.52,
+   "end": 16.93
+  },
+  {
+   "w": "kay",
+   "start": 16.93,
+   "end": 17.13
+  },
+  {
+   "w": "nanay,",
+   "start": 17.13,
+   "end": 17.47
+  },
+  {
+   "w": "tuition",
+   "start": 17.47,
+   "end": 17.94
+  },
+  {
+   "w": "ng",
+   "start": 17.94,
+   "end": 18.1
+  },
+  {
+   "w": "kapatid",
+   "start": 18.1,
+   "end": 18.48
+  },
+  {
+   "w": "mo.",
+   "start": 18.48,
+   "end": 18.66
+  },
+  {
+   "w": "Wala",
+   "start": 19.2,
+   "end": 19.42
+  },
+  {
+   "w": "pang",
+   "start": 19.42,
+   "end": 19.72
+  },
+  {
+   "w": "isang",
+   "start": 19.72,
+   "end": 19.96
+  },
+  {
+   "w": "oras,",
+   "start": 19.96,
+   "end": 20.44
+  },
+  {
+   "w": "halos",
+   "start": 20.8,
+   "end": 21.22
+  },
+  {
+   "w": "ubos",
+   "start": 21.22,
+   "end": 21.58
+  },
+  {
+   "w": "na.",
+   "start": 21.58,
+   "end": 21.78
+  },
+  {
+   "w": "At",
+   "start": 22.22,
+   "end": 22.42
+  },
+  {
+   "w": "ikaw,",
+   "start": 22.42,
+   "end": 22.66
+  },
+  {
+   "w": "nakatingin",
+   "start": 23.02,
+   "end": 23.4
+  },
+  {
+   "w": "lang",
+   "start": 23.4,
+   "end": 23.54
+  },
+  {
+   "w": "sa",
+   "start": 23.54,
+   "end": 23.7
+  },
+  {
+   "w": "natitirang",
+   "start": 23.7,
+   "end": 24.12
+  },
+  {
+   "w": "numero",
+   "start": 24.12,
+   "end": 24.38
+  },
+  {
+   "w": "sa",
+   "start": 24.38,
+   "end": 24.6
+  },
+  {
+   "w": "screen.",
+   "start": 24.6,
+   "end": 24.88
+  },
+  {
+   "w": "Minsan,",
+   "start": 25.94,
+   "end": 26.5
+  },
+  {
+   "w": "naiisip",
+   "start": 26.5,
+   "end": 27.06
+  },
+  {
+   "w": "mo,",
+   "start": 27.06,
+   "end": 27.2
+  },
+  {
+   "w": "para",
+   "start": 27.78,
+   "end": 28.14
+  },
+  {
+   "w": "kanino",
+   "start": 28.14,
+   "end": 28.46
+  },
+  {
+   "w": "ba",
+   "start": 28.46,
+   "end": 28.62
+  },
+  {
+   "w": "talaga",
+   "start": 28.62,
+   "end": 28.86
+  },
+  {
+   "w": "ako",
+   "start": 28.86,
+   "end": 29.06
+  },
+  {
+   "w": "nagtatrabaho?",
+   "start": 29.06,
+   "end": 29.76
+  },
+  {
+   "w": "Bakit",
+   "start": 30.3,
+   "end": 30.54
+  },
+  {
+   "w": "parang",
+   "start": 30.54,
+   "end": 30.92
+  },
+  {
+   "w": "lahat",
+   "start": 30.92,
+   "end": 31.48
+  },
+  {
+   "w": "ay",
+   "start": 31.48,
+   "end": 31.58
+  },
+  {
+   "w": "may",
+   "start": 31.58,
+   "end": 31.7
+  },
+  {
+   "w": "natatanggap",
+   "start": 31.7,
+   "end": 32.38
+  },
+  {
+   "w": "maliban",
+   "start": 32.68,
+   "end": 33.06
+  },
+  {
+   "w": "sa",
+   "start": 33.06,
+   "end": 33.28
+  },
+  {
+   "w": "akin?",
+   "start": 33.28,
+   "end": 33.56
+  },
+  {
+   "w": "Hindi",
+   "start": 34.18,
+   "end": 34.38
+  },
+  {
+   "w": "mo",
+   "start": 34.38,
+   "end": 34.5
+  },
+  {
+   "w": "naman",
+   "start": 34.5,
+   "end": 34.62
+  },
+  {
+   "w": "sinasabing",
+   "start": 34.62,
+   "end": 35.1
+  },
+  {
+   "w": "ayaw",
+   "start": 35.1,
+   "end": 35.44
+  },
+  {
+   "w": "mong",
+   "start": 35.44,
+   "end": 35.56
+  },
+  {
+   "w": "tumulong.",
+   "start": 35.56,
+   "end": 36.06
+  },
+  {
+   "w": "Mahal",
+   "start": 36.34,
+   "end": 36.58
+  },
+  {
+   "w": "mo",
+   "start": 36.58,
+   "end": 36.68
+  },
+  {
+   "w": "sila,",
+   "start": 36.68,
+   "end": 36.98
+  },
+  {
+   "w": "kaya",
+   "start": 37.34,
+   "end": 37.52
+  },
+  {
+   "w": "nga",
+   "start": 37.52,
+   "end": 37.78
+  },
+  {
+   "w": "ginagawa",
+   "start": 37.78,
+   "end": 38.34
+  },
+  {
+   "w": "mo",
+   "start": 38.34,
+   "end": 38.52
+  },
+  {
+   "w": "ito.",
+   "start": 38.52,
+   "end": 39.1
+  },
+  {
+   "w": "Pero",
+   "start": 39.22,
+   "end": 39.44
+  },
+  {
+   "w": "may",
+   "start": 39.44,
+   "end": 39.88
+  },
+  {
+   "w": "mga",
+   "start": 39.88,
+   "end": 40.06
+  },
+  {
+   "w": "gabing",
+   "start": 40.06,
+   "end": 40.36
+  },
+  {
+   "w": "pagod",
+   "start": 40.36,
+   "end": 40.86
+  },
+  {
+   "w": "ka",
+   "start": 40.86,
+   "end": 41.0
+  },
+  {
+   "w": "na",
+   "start": 41.0,
+   "end": 41.18
+  },
+  {
+   "w": "at",
+   "start": 41.18,
+   "end": 41.66
+  },
+  {
+   "w": "wala",
+   "start": 41.66,
+   "end": 41.86
+  },
+  {
+   "w": "kang",
+   "start": 41.86,
+   "end": 42.06
+  },
+  {
+   "w": "mabili",
+   "start": 42.06,
+   "end": 42.48
+  },
+  {
+   "w": "kahit",
+   "start": 42.48,
+   "end": 42.72
+  },
+  {
+   "w": "para",
+   "start": 42.72,
+   "end": 42.94
+  },
+  {
+   "w": "sa",
+   "start": 42.94,
+   "end": 43.1
+  },
+  {
+   "w": "sarili",
+   "start": 43.1,
+   "end": 43.42
+  },
+  {
+   "w": "mo.",
+   "start": 43.42,
+   "end": 43.58
+  },
+  {
+   "w": "Pakinggan",
+   "start": 44.18,
+   "end": 44.58
+  },
+  {
+   "w": "mo",
+   "start": 44.58,
+   "end": 44.7
+  },
+  {
+   "w": "ito.",
+   "start": 44.7,
+   "end": 44.94
+  },
+  {
+   "w": "Hindi",
+   "start": 45.46,
+   "end": 45.76
+  },
+  {
+   "w": "nawawala",
+   "start": 45.76,
+   "end": 46.42
+  },
+  {
+   "w": "ang",
+   "start": 46.42,
+   "end": 46.56
+  },
+  {
+   "w": "sahod",
+   "start": 46.56,
+   "end": 46.98
+  },
+  {
+   "w": "mo.",
+   "start": 46.98,
+   "end": 47.16
+  },
+  {
+   "w": "Napupunta",
+   "start": 47.66,
+   "end": 48.08
+  },
+  {
+   "w": "ito",
+   "start": 48.08,
+   "end": 48.28
+  },
+  {
+   "w": "sa",
+   "start": 48.28,
+   "end": 48.4
+  },
+  {
+   "w": "mga",
+   "start": 48.4,
+   "end": 48.56
+  },
+  {
+   "w": "taong",
+   "start": 48.56,
+   "end": 48.88
+  },
+  {
+   "w": "hindi",
+   "start": 48.88,
+   "end": 49.32
+  },
+  {
+   "w": "makakakain",
+   "start": 49.32,
+   "end": 50.18
+  },
+  {
+   "w": "kung",
+   "start": 50.18,
+   "end": 50.4
+  },
+  {
+   "w": "wala",
+   "start": 50.4,
+   "end": 50.76
+  },
+  {
+   "w": "ka.",
+   "start": 50.76,
+   "end": 50.98
+  },
+  {
+   "w": "Sa",
+   "start": 51.38,
+   "end": 51.62
+  },
+  {
+   "w": "bahay",
+   "start": 51.62,
+   "end": 51.92
+  },
+  {
+   "w": "na",
+   "start": 51.92,
+   "end": 52.0
+  },
+  {
+   "w": "may",
+   "start": 52.0,
+   "end": 52.1
+  },
+  {
+   "w": "ilaw",
+   "start": 52.1,
+   "end": 52.56
+  },
+  {
+   "w": "dahil",
+   "start": 52.56,
+   "end": 53.0
+  },
+  {
+   "w": "sayo.",
+   "start": 53.0,
+   "end": 53.34
+  },
+  {
+   "w": "Sa",
+   "start": 53.68,
+   "end": 53.9
+  },
+  {
+   "w": "kapatid",
+   "start": 53.9,
+   "end": 54.28
+  },
+  {
+   "w": "mong",
+   "start": 54.28,
+   "end": 54.52
+  },
+  {
+   "w": "nakakapag-aral",
+   "start": 54.52,
+   "end": 55.54
+  },
+  {
+   "w": "dahil",
+   "start": 55.54,
+   "end": 56.08
+  },
+  {
+   "w": "sayo.",
+   "start": 56.08,
+   "end": 56.86
+  },
+  {
+   "w": "Pero",
+   "start": 56.96,
+   "end": 57.36
+  },
+  {
+   "w": "may",
+   "start": 57.36,
+   "end": 57.96
+  },
+  {
+   "w": "nakalimutan",
+   "start": 57.96,
+   "end": 58.68
+  },
+  {
+   "w": "ka.",
+   "start": 58.68,
+   "end": 58.96
+  },
+  {
+   "w": "Kasama",
+   "start": 59.52,
+   "end": 60.02
+  },
+  {
+   "w": "ka",
+   "start": 60.02,
+   "end": 60.22
+  },
+  {
+   "w": "rin",
+   "start": 60.22,
+   "end": 60.36
+  },
+  {
+   "w": "sa",
+   "start": 60.36,
+   "end": 60.5
+  },
+  {
+   "w": "mga",
+   "start": 60.5,
+   "end": 60.66
+  },
+  {
+   "w": "dapat",
+   "start": 60.66,
+   "end": 60.96
+  },
+  {
+   "w": "mong",
+   "start": 60.96,
+   "end": 61.22
+  },
+  {
+   "w": "buhayin.",
+   "start": 61.22,
+   "end": 61.82
+  },
+  {
+   "w": "Kahit",
+   "start": 62.28,
+   "end": 62.52
+  },
+  {
+   "w": "maliit,",
+   "start": 62.52,
+   "end": 62.94
+  },
+  {
+   "w": "magtira",
+   "start": 62.94,
+   "end": 63.58
+  },
+  {
+   "w": "ka",
+   "start": 63.58,
+   "end": 63.76
+  },
+  {
+   "w": "para",
+   "start": 63.76,
+   "end": 64.14
+  },
+  {
+   "w": "sa",
+   "start": 64.14,
+   "end": 64.3
+  },
+  {
+   "w": "sarili",
+   "start": 64.3,
+   "end": 64.66
+  },
+  {
+   "w": "mo.",
+   "start": 64.66,
+   "end": 64.82
+  },
+  {
+   "w": "Hindi",
+   "start": 65.26,
+   "end": 65.46
+  },
+  {
+   "w": "yun",
+   "start": 65.46,
+   "end": 65.66
+  },
+  {
+   "w": "pagiging",
+   "start": 65.66,
+   "end": 66.08
+  },
+  {
+   "w": "makasarili.",
+   "start": 66.08,
+   "end": 66.64
+  },
+  {
+   "w": "Iyon",
+   "start": 67.16,
+   "end": 67.34
+  },
+  {
+   "w": "ang",
+   "start": 67.34,
+   "end": 67.44
+  },
+  {
+   "w": "dahilan",
+   "start": 67.44,
+   "end": 67.8
+  },
+  {
+   "w": "kung",
+   "start": 67.8,
+   "end": 67.96
+  },
+  {
+   "w": "bakit",
+   "start": 67.96,
+   "end": 68.3
+  },
+  {
+   "w": "ka",
+   "start": 68.3,
+   "end": 68.38
+  },
+  {
+   "w": "pa",
+   "start": 68.38,
+   "end": 68.5
+  },
+  {
+   "w": "rin",
+   "start": 68.5,
+   "end": 68.66
+  },
+  {
+   "w": "makakapagpatuloy",
+   "start": 68.66,
+   "end": 69.72
+  },
+  {
+   "w": "bukas.",
+   "start": 69.72,
+   "end": 70.32
+  },
+  {
+   "w": "Hindi",
+   "start": 70.8,
+   "end": 71.02
+  },
+  {
+   "w": "ka",
+   "start": 71.02,
+   "end": 71.16
+  },
+  {
+   "w": "ATM.",
+   "start": 71.16,
+   "end": 71.52
+  },
+  {
+   "w": "Tao",
+   "start": 72.14,
+   "end": 72.36
+  },
+  {
+   "w": "ka",
+   "start": 72.36,
+   "end": 72.58
+  },
+  {
+   "w": "rin.",
+   "start": 72.58,
+   "end": 72.84
+  },
+  {
+   "w": "At",
+   "start": 72.84,
+   "end": 73.22
+  },
+  {
+   "w": "kasama",
+   "start": 73.22,
+   "end": 73.7
+  },
+  {
+   "w": "ka",
+   "start": 73.7,
+   "end": 73.88
+  },
+  {
+   "w": "sa",
+   "start": 73.88,
+   "end": 74.04
+  },
+  {
+   "w": "mga",
+   "start": 74.04,
+   "end": 74.2
+  },
+  {
+   "w": "dapat",
+   "start": 74.2,
+   "end": 74.52
+  },
+  {
+   "w": "mong",
+   "start": 74.52,
+   "end": 74.74
+  },
+  {
+   "w": "alagaan.",
+   "start": 74.74,
+   "end": 75.28
+  }
+ ]
+}
