@@ -2938,8 +2938,17 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   z3Plaza.rotation.x = -Math.PI / 2; z3Plaza.position.set(0, 0.005, -2.0); z3Plaza.receiveShadow = true;
   Z3.add(z3Plaza);
 
-  const z3GrassL = props.buildInstancedGrass(Z3, { width: 4.2, depth: 12, count: 320, pos: [-6.4, 0, -3.8] });
-  const z3GrassR = props.buildInstancedGrass(Z3, { width: 4.2, depth: 12, count: 320, pos: [6.4, 0, -3.8] });
+  // Dedicated stone-bordered green park lawn beds (ZERO grass on cobblestone road or indoor floors!)
+  const lawnMat = new THREE.MeshStandardMaterial({ color: 0x3b6e35, roughness: 0.95 });
+  [-6.2, 6.2].forEach((gx) => {
+    const border = rBox(3.4, 0.14, 6.8, 0.03, trimStoneMat);
+    border.position.set(gx, 0.07, -4.6); border.receiveShadow = true;
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.16, 6.45), lawnMat);
+    soil.position.set(gx, 0.08, -4.6); soil.receiveShadow = true;
+    Z3.add(border, soil);
+  });
+  const z3GrassL = props.buildInstancedGrass(Z3, { width: 2.7, depth: 5.9, count: 240, pos: [-6.2, 0.15, -4.6] });
+  const z3GrassR = props.buildInstancedGrass(Z3, { width: 2.7, depth: 5.9, count: 240, pos: [6.2, 0.15, -4.6] });
 
   props.buildStorefront(Z3, { pos: [-6.4, 0, -8.8], rotY: 0.22, width: 5.4, height: 5.6, wallColor: 0xe6d3b3, awningColor: 0x8f2e24, lamp: true });
   props.buildStorefront(Z3, { pos: [6.4, 0, -8.8], rotY: -0.22, width: 5.4, height: 5.8, wallColor: 0xdfd4c0, awningColor: 0x2c5678, lamp: true });
@@ -2952,8 +2961,8 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   const z3Trees = [
     props.buildLeafyTree(Z3, { pos: [-5.6, 0, -4.2], scale: 1.05, leafColor: 0x3f7d3a }),
     props.buildLeafyTree(Z3, { pos: [5.6, 0, -4.4], scale: 1.12, leafColor: 0x488a40 }),
-    props.buildLeafyTree(Z3, { pos: [-8.0, 0, 1.2], scale: 0.95, leafColor: 0x377035 }),
-    props.buildLeafyTree(Z3, { pos: [7.8, 0, 1.4], scale: 1.0, leafColor: 0x44823d })
+    props.buildLeafyTree(Z3, { pos: [-6.4, 0.15, -2.6], scale: 0.92, leafColor: 0x377035 }),
+    props.buildLeafyTree(Z3, { pos: [6.4, 0.15, -2.6], scale: 0.95, leafColor: 0x44823d })
   ];
 
   // Giant Clean Town-Square Calendar Monument
