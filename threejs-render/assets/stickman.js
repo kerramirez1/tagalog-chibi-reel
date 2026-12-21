@@ -529,7 +529,8 @@ function stickmanKit(T) {
   function actionPushProp(t,start,end,fromX,toX,opts={}){
     const w=walkTo(t,start,end,fromX,toX,opts);
     const dir=Math.sign(toX-fromX)||1;
-    return {...w,propX:w.x+dir*(opts.gap??0.55)};
+    const hands=[[0.26*dir,0.60+w.bob],[0.26*dir,0.60+w.bob]];
+    return {...w,hands,propX:w.x+dir*(opts.propOffset??opts.gap??0.55)};
   }
   function actionPunch(t,hitTime,dir=1,opts={}){
     const ant=opts.anticipation??0.16,str=opts.strike??0.08,hold=opts.hitStop??0.05;
@@ -564,7 +565,10 @@ function stickmanKit(T) {
     const reach=u<0.25?smootherstep(u/0.25):1;
     const tug=(u>=0.25&&u<0.88)?(0.5+0.5*Math.sin((u-0.25)*Math.PI*4)):0;
     const pullAmt=u>=0.25?smootherstep((u-0.25)/0.65)*(o.dist??0.65):0;
-    return {dx:pullAmt*dir,lean:u<0.25?-0.14*dir*reach:(0.20+0.08*tug)*dir,tug,u};
+    const dx=pullAmt*dir;
+    const lean=u<0.25?-0.14*dir*reach:(0.20+0.08*tug)*dir;
+    const expression=u<0.25?'curious':'angry';
+    return {dx,lean,tug,u,puller:{dx,lean,expression,tug,u}};
   }
   function actionHandOver(t,start,end,from,to,opts={}){
     const dur=Math.max(0.2,end-start),u=clamp((t-start)/dur),e=smootherstep(u);
