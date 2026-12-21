@@ -655,8 +655,35 @@ function stickmanKit(T) {
     }
     return {map:_wrapTex(cC,rx,ry,true),bumpMap:_wrapTex(cB,rx,ry,false),roughnessMap:_wrapTex(cR,rx,ry,false)};
   }
+  function cinematicLights(scene,opts={}){
+    const {sky=0xffe4b8,ground=0x5c432c,hemiInt=0.68,keyColor=0xfff0cc,keyInt=2.35,
+      keyPos=[16,24,14],shadowBound=28,shadowMapSize=2048,rimColor=0x9ac2ff,
+      rimInt=0.8,rimPos=[-16,12,-18]}=opts;
+    const hemi=new T.HemisphereLight(sky,ground,hemiInt);scene.add(hemi);
+    const key=new T.DirectionalLight(keyColor,keyInt);
+    key.position.set(...keyPos);key.castShadow=true;
+    key.shadow.mapSize.set(shadowMapSize,shadowMapSize);
+    const sc=key.shadow.camera;
+    sc.left=-shadowBound;sc.right=shadowBound;sc.top=shadowBound;sc.bottom=-shadowBound;
+    sc.near=1;sc.far=90;sc.updateProjectionMatrix();
+    key.shadow.bias=-0.0004;key.shadow.normalBias=0.02;
+    scene.add(key);scene.add(key.target);
+    const rim=new T.DirectionalLight(rimColor,rimInt);
+    rim.position.set(...rimPos);scene.add(rim);scene.add(rim.target);
+    return {hemi,key,rim,sun:key,fill:rim};
+  }
+  function auditFrame(scene,camera,items=[]){
+    return items.map(it=>{
+      const p=new T.Vector3();
+      if(it&&it.obj&&it.obj.getWorldPosition)it.obj.getWorldPosition(p);
+      const v=p.clone().project(camera);
+      return {name:it&&it.name,x:v.x,y:v.y,z:v.z,
+        onScreen:Math.abs(v.x)<=1&&Math.abs(v.y)<=1&&v.z>=-1&&v.z<=1};
+    });
+  }
   return {mix,ease,backOut,spring,whipMix,shake,keys,aim,limb,inked,truss,canyonTex,waterTex,actor,
-    smootherstep,CHAR_RATIOS,patchStableShadows,snapShadowCenter,comicDaylight,glowLamp,lightShaft,
+    smootherstep,CHAR_RATIOS,patchStableShadows,snapShadowCenter,comicDaylight,cinematicLights,
+    auditFrame,glowLamp,lightShaft,
     softSmoke,lipSyncEnvelope,pillActor,walkTo,actionPushProp,actionPunch,actionPull,actionHandOver,
     pbrBrickTex,pbrWoodTex,pbrCobbleTex};
 }

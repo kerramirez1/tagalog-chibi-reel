@@ -1,2165 +1,2234 @@
-// 1961 Goldsboro B-52 Broken Arrow — What If the Last Switch Flipped?
-// Vertical 9:16 (1080x1920), 60 fps, 58.0 s — Deterministic Three.js 2D-in-3D Stickman Storytelling
-// Strictly follows world_blueprint.json & shot_list.json (Connected 3D World, zero-wobble flying camera).
+// Terracotta Army Discovery (Yang Zhifa, March 1974 — Xi'an, China)
+// Vertical 9:16 (1080x1920), 60 fps, 63.50 s — 100% deterministic drawAt(t)
+// Connected 3D World: Zone A (1974 Xiyang Village & Well Pit) -> Excavation Ramp -> Zone B (Pit 1 Vault & Qin Shi Huang Mausoleum)
 
-function createStory(THREE, targetCanvas, reqW, reqH) {
-  const T = THREE;
-  const kit = stickmanKit(T);
-  const {
-    mix, ease, smootherstep, backOut, spring, whipMix, shake,
-    handWorldPos, placeByHand, gaitPose, tintActorByLight,
-    walkTo, actionPull, actionPushProp, actionHandOver,
-    patchStableShadows, snapShadowCenter, CHAR_RATIOS,
-    pbrWoodTex, pbrBrickTex, pbrCobbleTex, glowLamp, lightShaft,
-    EXPR, actor
-  } = kit;
+function createStory(THREE, canvas, width, height) {
+  const W = width || 1080;
+  const H = height || 1920;
+  const DURATION = 63.5;
 
-  // Deterministic PRNG (zero non-deterministic RNG)
+  // Deterministic PRNG for one-time procedural texture/prop setup ONLY (zero Math.random anywhere)
   function mulberry32(seed) {
     let a = seed >>> 0;
     return function () {
-      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
       let t = Math.imul(a ^ (a >>> 15), 1 | a);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  const rand = mulberry32(19610124);
 
-  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const lerp = (a, b, u) => a + (b - a) * u;
-  const smoothstep = (e0, e1, x) => {
-    const u = clamp01((x - e0) / (e1 - e0));
-    return u * u * (3 - 2 * u);
-  };
+  // Strictly 1-argument kit.smootherstep(u) — NEVER 3-arg!
+  const win = (t, a, b) => sstep((t - a) / Math.max(1e-4, b - a));
+  const pulse = (t, a, peak, b) => (t <= a || t >= b ? 0 : t < peak ? win(t, a, peak) : 1 - win(t, peak, b));
 
-  // Renderer & Scene (offscreen WebGL -> composited with 2D comic captions/VFX onto targetCanvas)
-  const W = reqW || 1080, H = reqH || 1920;
-  const glCanvas = document.createElement('canvas');
-  glCanvas.width = W; glCanvas.height = H;
-  const renderer = new T.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+  // Renderer
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: true,
+  });
   renderer.setSize(W, H, false);
   renderer.setPixelRatio(1);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
-  if (patchStableShadows) patchStableShadows(renderer);
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
-  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.14;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.autoClear = false;
 
-  let outCanvas = targetCanvas;
-  if (!outCanvas || outCanvas.tagName !== 'CANVAS') {
-    outCanvas = document.createElement('canvas');
-    if (targetCanvas) { targetCanvas.innerHTML = ''; targetCanvas.appendChild(outCanvas); }
-  }
-  outCanvas.width = W;
-  outCanvas.height = H;
-  const hctx = outCanvas.getContext('2d');
-  // Subtle deterministic comic paper grain overlay (pre-baked once)
-  const grainCanvas = document.createElement('canvas');
-  grainCanvas.width = 256; grainCanvas.height = 256;
-  const gctx = grainCanvas.getContext('2d');
-  const gImg = gctx.createImageData(256, 256);
-  for (let i = 0; i < gImg.data.length; i += 4) {
-    const v = rand() > 0.5 ? 255 : 0;
-    gImg.data[i] = gImg.data[i + 1] = gImg.data[i + 2] = v;
-    gImg.data[i + 3] = 10;
-  }
-  gctx.putImageData(gImg, 0, 0);
-  const grainPattern = hctx.createPattern(grainCanvas, 'repeat');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd7b98b);
+  scene.fog = new THREE.FogExp2(0xd9be93, 0.0145);
 
-  const scene = new T.Scene();
-  scene.background = new T.Color('#0c1424');
-  scene.fog = new T.FogExp2('#0e1729', 0.011);
+  const camera = new THREE.PerspectiveCamera(48, W / H, 0.12, 160);
 
-  const camera = new T.PerspectiveCamera(52, W / H, 0.12, 160);
-  camera.position.set(0, 19.5, 4.0);
+  // Use stickmanKit(THREE)
+  const kit = stickmanKit(THREE);
+  kit.patchStableShadows();
+  const sstep = (u) => kit.smootherstep(u);
 
-  // ==================== LIGHTING RIG ====================
-  const hemi = new T.HemisphereLight('#92b4eb', '#2e2924', 1.12);
-  scene.add(hemi);
+  // Cloud-safe headgear height sync table (matches stickman.js BODY_PROFILES)
+  const BODY_HEAD_Y = { short: 1.218, thin: 1.378, tall: 1.538 };
 
-  const moonKey = new T.DirectionalLight('#cbe0ff', 1.75);
-  moonKey.position.set(-14, 28, 16);
-  moonKey.castShadow = true;
-  moonKey.shadow.mapSize.set(2048, 2048);
-  moonKey.shadow.camera.near = 2;
-  moonKey.shadow.camera.far = 75;
-  moonKey.shadow.camera.left = -32;
-  moonKey.shadow.camera.right = 34;
-  moonKey.shadow.camera.top = 26;
-  moonKey.shadow.camera.bottom = -16;
-  moonKey.shadow.bias = -0.0005;
-  scene.add(moonKey);
-
-  const rimLight = new T.DirectionalLight('#ff9d52', 0.65);
-  rimLight.position.set(22, 16, -14);
-  scene.add(rimLight);
-
-  // Zone-local practical lights
-  const farmPorchLight = new T.PointLight('#ffb75e', 3.4, 14, 1.5);
-  farmPorchLight.position.set(-8.5, 3.0, -3.0);
-  scene.add(farmPorchLight);
-
-  const cockpitAlarmLight = new T.PointLight('#ff2211', 0.0, 9, 1.6);
-  cockpitAlarmLight.position.set(0.0, 19.4, 1.6);
-  scene.add(cockpitAlarmLight);
-
-  const wingFireLight = new T.PointLight('#ff7711', 0.0, 18, 1.4);
-  wingFireLight.position.set(4.5, 18.8, -3.0);
-  scene.add(wingFireLight);
-
-  const bayFloodLight = new T.SpotLight('#eef6ff', 4.2, 18, Math.PI / 3.2, 0.45, 1.2);
-  bayFloodLight.position.set(12.2, 4.4, -2.2);
-  bayFloodLight.target.position.set(10.0, 2.0, -7.5);
-  scene.add(bayFloodLight, bayFloodLight.target);
-
-  const bayAlarmLight = new T.PointLight('#ff2211', 0.0, 14, 1.5);
-  bayAlarmLight.position.set(10.0, 3.6, -6.2);
-  scene.add(bayAlarmLight);
-
-  const warRoomLampL = new T.PointLight('#ffe2a8', 3.6, 14, 1.5);
-  warRoomLampL.position.set(22.0, 3.9, -3.2);
-  scene.add(warRoomLampL);
-
-  const warRoomLampR = new T.PointLight('#ffe2a8', 3.6, 14, 1.5);
-  warRoomLampR.position.set(26.0, 3.9, -3.2);
-  scene.add(warRoomLampR);
-
-  const warRoomAlertLight = new T.PointLight('#ff1f1f', 0.0, 18, 1.4);
-  warRoomAlertLight.position.set(24.0, 4.4, -7.8);
-  scene.add(warRoomAlertLight);
-
-  // ==================== HELPER BUILDERS ====================
-  function makeCanvasTex(w, h, drawFn) {
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
-    drawFn(ctx, w, h);
-    const tex = new T.CanvasTexture(c);
-    tex.colorSpace = T.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 1. PROCEDURAL PBR TEXTURES (Loess Earth, Qin Brick, Rammed Earth, Wood, Terracotta, Bronze)
+  // ═══════════════════════════════════════════════════════════════════════════
+  function makePBRTex(size, rx, ry, drawFn) {
+    const cC = document.createElement('canvas');
+    const cB = document.createElement('canvas');
+    const cR = document.createElement('canvas');
+    cC.width = cC.height = cB.width = cB.height = cR.width = cR.height = size;
+    const ctx = cC.getContext('2d');
+    const btx = cB.getContext('2d');
+    const rtx = cR.getContext('2d');
+    drawFn(ctx, btx, rtx, size);
+    const wrap = (cv, isCol) => {
+      const tx = new THREE.CanvasTexture(cv);
+      if (isCol) tx.colorSpace = THREE.SRGBColorSpace;
+      tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+      tx.repeat.set(rx, ry);
+      return tx;
+    };
+    return { map: wrap(cC, true), bumpMap: wrap(cB, false), roughnessMap: wrap(cR, false) };
   }
 
-  function addOutline(mesh, scale = 1.03, color = '#14121b') {
-    const om = new T.Mesh(
-      mesh.geometry,
-      new T.MeshBasicMaterial({ color, side: T.BackSide })
-    );
-    om.scale.setScalar(scale);
-    mesh.add(om);
-    return om;
-  }
-
-  function makeBox(w, h, d, mat, x, y, z, shadow = true, outline = false) {
-    const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
-    m.position.set(x, y, z);
-    m.castShadow = shadow;
-    m.receiveShadow = true;
-    if (outline) addOutline(m, 1.025);
-    return m;
-  }
-
-  // buildHoleWall: real open architectural doorway/window (zero solid wall clipping)
-  function buildHoleWall(parent, opts) {
-    const {
-      axis = 'x', pos = 16.0, spanMin = -10.0, spanMax = 4.0, height = 5.4,
-      thickness = 0.35, holeCenter = -3.0, holeW = 2.6, holeH = 3.4, mat, frameMat
-    } = opts;
-    const g = new T.Group();
-    const h0 = holeCenter - holeW / 2;
-    const h1 = holeCenter + holeW / 2;
-    const leftLen = h0 - spanMin;
-    const rightLen = spanMax - h1;
-    const topH = height - holeH;
-
-    function seg(len, h, cSpan, cY) {
-      const geo = axis === 'x'
-        ? new T.BoxGeometry(thickness, h, len)
-        : new T.BoxGeometry(len, h, thickness);
-      const m = new T.Mesh(geo, mat);
-      if (axis === 'x') m.position.set(pos, cY, cSpan);
-      else m.position.set(cSpan, cY, pos);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      g.add(m);
+  // Cracked Shaanxi drought loess earth
+  const loessPBR = makePBRTex(256, 12, 12, (ctx, btx, rtx, S) => {
+    const rnd = mulberry32(197401);
+    ctx.fillStyle = '#b9935f';
+    ctx.fillRect(0, 0, S, S);
+    btx.fillStyle = '#909090';
+    btx.fillRect(0, 0, S, S);
+    rtx.fillStyle = '#e5e5e5';
+    rtx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 420; i++) {
+      const x = rnd() * S, y = rnd() * S, r = 2 + rnd() * 9;
+      const d = Math.floor((rnd() - 0.5) * 28);
+      ctx.fillStyle = `rgb(${182 + d},${143 + d},${92 + d})`;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      const bv = Math.floor(130 + d * 1.4);
+      btx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      btx.beginPath(); btx.arc(x, y, r, 0, Math.PI * 2); btx.fill();
     }
-    if (leftLen > 0.05) seg(leftLen, height, spanMin + leftLen / 2, height / 2);
-    if (rightLen > 0.05) seg(rightLen, height, h1 + rightLen / 2, height / 2);
-    if (topH > 0.05) seg(holeW, topH, holeCenter, holeH + topH / 2);
-
-    if (frameMat) {
-      const ft = thickness + 0.12;
-      const fw = 0.16;
-      const postGeo = axis === 'x'
-        ? new T.BoxGeometry(ft, holeH, fw)
-        : new T.BoxGeometry(fw, holeH, ft);
-      const lintelGeo = axis === 'x'
-        ? new T.BoxGeometry(ft, fw, holeW + fw * 2)
-        : new T.BoxGeometry(holeW + fw * 2, fw, ft);
-      const pL = new T.Mesh(postGeo, frameMat);
-      const pR = new T.Mesh(postGeo, frameMat);
-      const lintel = new T.Mesh(lintelGeo, frameMat);
-      if (axis === 'x') {
-        pL.position.set(pos, holeH / 2, h0 - fw / 2);
-        pR.position.set(pos, holeH / 2, h1 + fw / 2);
-        lintel.position.set(pos, holeH + fw / 2, holeCenter);
-      } else {
-        pL.position.set(h0 - fw / 2, holeH / 2, pos);
-        pR.position.set(h1 + fw / 2, holeH / 2, pos);
-        lintel.position.set(holeCenter, holeH + fw / 2, pos);
-      }
-      g.add(pL, pR, lintel);
-    }
-    parent.add(g);
-    return g;
-  }
-
-  function makeSignBoard(text, subtext, w, h, bg = '#1e3c2a', fg = '#f8f5e8', border = '#f2e8cf') {
-    const tex = makeCanvasTex(512, Math.round(512 * (h / w)), (ctx, cw, ch) => {
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, cw, ch);
-      ctx.strokeStyle = border;
-      ctx.lineWidth = Math.max(8, ch * 0.06);
-      ctx.strokeRect(10, 10, cw - 20, ch - 20);
-      ctx.fillStyle = fg;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      let fs = Math.round(ch * (subtext ? 0.40 : 0.54));
-      ctx.font = `900 ${fs}px "Arial Black", Impact, sans-serif`;
-      const maxW = cw - 52;
-      while (fs > 18 && ctx.measureText(text).width > maxW) {
-        fs -= 2;
-        ctx.font = `900 ${fs}px "Arial Black", Impact, sans-serif`;
-      }
-      ctx.fillText(text, cw / 2, subtext ? ch * 0.36 : ch * 0.52, maxW);
-      if (subtext) {
-        let sfs = Math.round(ch * 0.26);
-        ctx.font = `800 ${sfs}px Arial, sans-serif`;
-        while (sfs > 14 && ctx.measureText(subtext).width > maxW) {
-          sfs -= 2;
-          ctx.font = `800 ${sfs}px Arial, sans-serif`;
-        }
-        ctx.fillStyle = '#ffd56b';
-        ctx.fillText(subtext, cw / 2, ch * 0.75, maxW);
-      }
-    });
-    const mat = new T.MeshStandardMaterial({
-      map: tex, roughness: 0.55, metalness: 0.1,
-      emissive: new T.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.25
-    });
-    const m = new T.Mesh(new T.BoxGeometry(w, h, 0.09), mat);
-    m.castShadow = true;
-    return m;
-  }
-
-  // ==================== SHARED PBR MATERIALS ====================
-  const soilTex = makeCanvasTex(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#382a1e';
-    ctx.fillRect(0, 0, w, h);
+    // Drought cracks
+    ctx.strokeStyle = 'rgba(72,49,28,0.48)';
+    btx.strokeStyle = '#181818';
+    ctx.lineWidth = 1.6;
+    btx.lineWidth = 2.4;
     for (let i = 0; i < 24; i++) {
-      ctx.fillStyle = i % 2 === 0 ? '#2e2217' : '#433223';
-      ctx.fillRect(0, i * (h / 24), w, h / 28);
-    }
-    for (let i = 0; i < 900; i++) {
-      ctx.fillStyle = rand() > 0.5 ? 'rgba(90,72,50,0.35)' : 'rgba(20,14,10,0.35)';
-      ctx.fillRect(rand() * w, rand() * h, 4 + rand() * 8, 3 + rand() * 5);
+      let x = rnd() * S, y = rnd() * S;
+      ctx.beginPath(); btx.beginPath();
+      ctx.moveTo(x, y); btx.moveTo(x, y);
+      for (let s = 0; s < 5; s++) {
+        x += (rnd() - 0.5) * 44;
+        y += (rnd() - 0.5) * 44;
+        ctx.lineTo(x, y); btx.lineTo(x, y);
+      }
+      ctx.stroke(); btx.stroke();
     }
   });
-  soilTex.wrapS = soilTex.wrapT = T.RepeatWrapping;
-  soilTex.repeat.set(8, 5);
 
-  const asphaltTex = makeCanvasTex(512, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#26282e';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1600; i++) {
-      const v = 30 + Math.floor(rand() * 28);
-      ctx.fillStyle = `rgb(${v},${v},${v + 4})`;
-      ctx.fillRect(rand() * w, rand() * h, 3, 3);
+  // Packed dirt road
+  const roadPBR = makePBRTex(256, 8, 2, (ctx, btx, rtx, S) => {
+    const rnd = mulberry32(197402);
+    ctx.fillStyle = '#a48358';
+    ctx.fillRect(0, 0, S, S);
+    btx.fillStyle = '#888888';
+    btx.fillRect(0, 0, S, S);
+    rtx.fillStyle = '#dcdcdc';
+    rtx.fillRect(0, 0, S, S);
+    // Wheel ruts
+    for (const ry of [74, 182]) {
+      ctx.fillStyle = 'rgba(84,62,38,0.34)';
+      ctx.fillRect(0, ry - 14, S, 28);
+      btx.fillStyle = '#404040';
+      btx.fillRect(0, ry - 12, S, 24);
     }
-    // Road edges
-    ctx.fillStyle = '#d6d4cc';
-    ctx.fillRect(0, 14, w, 6);
-    ctx.fillRect(0, h - 20, w, 6);
-    // Dashed yellow center line
-    ctx.fillStyle = '#e5b83b';
-    for (let x = 20; x < w; x += 110) ctx.fillRect(x, h / 2 - 4, 62, 8);
+    for (let i = 0; i < 320; i++) {
+      const x = rnd() * S, y = rnd() * S, r = 1 + rnd() * 3.5;
+      const v = Math.floor(135 + rnd() * 45);
+      ctx.fillStyle = `rgb(${v + 25},${v},${v - 28})`;
+      ctx.fillRect(x, y, r * 2, r);
+      btx.fillStyle = `rgb(${v},${v},${v})`;
+      btx.fillRect(x, y, r * 2, r);
+    }
   });
-  asphaltTex.wrapS = asphaltTex.wrapT = T.RepeatWrapping;
-  asphaltTex.repeat.set(12, 1);
 
-  const steelDeckTex = makeCanvasTex(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#333a42';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#23282e';
-    ctx.lineWidth = 4;
-    for (let x = 0; x <= w; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    for (let y = 0; y <= h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-    ctx.fillStyle = '#4c5560';
-    for (let x = 10; x < w; x += 64) {
-      for (let y = 10; y < h; y += 64) {
-        ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(x + 44, y + 44, 3, 0, Math.PI * 2); ctx.fill();
+  // Qin Dynasty grey brick floor (Pit 1)
+  const qinBrickPBR = makePBRTex(256, 10, 12, (ctx, btx, rtx, S) => {
+    const rnd = mulberry32(21001);
+    ctx.fillStyle = '#38363a';
+    ctx.fillRect(0, 0, S, S);
+    btx.fillStyle = '#202020';
+    btx.fillRect(0, 0, S, S);
+    rtx.fillStyle = '#d8d8d8';
+    rtx.fillRect(0, 0, S, S);
+    const rows = 8, cols = 4;
+    const bh = S / rows, bw = S / cols;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (bw * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        const x = c * bw + off, y = r * bh;
+        const v = Math.floor(88 + rnd() * 32);
+        const warm = Math.floor(rnd() * 14);
+        ctx.fillStyle = `rgb(${v + warm},${v + Math.floor(warm * 0.6)},${v - 2})`;
+        ctx.fillRect(x + 2, y + 2, bw - 4, bh - 4);
+        const bv = Math.floor(170 + rnd() * 55);
+        btx.fillStyle = `rgb(${bv},${bv},${bv})`;
+        btx.fillRect(x + 3, y + 3, bw - 6, bh - 6);
+        const rv = Math.floor(175 + rnd() * 55);
+        rtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+        rtx.fillRect(x + 2, y + 2, bw - 4, bh - 4);
       }
     }
   });
-  steelDeckTex.wrapS = steelDeckTex.wrapT = T.RepeatWrapping;
-  steelDeckTex.repeat.set(4, 4);
 
-  const linoTex = makeCanvasTex(512, 512, (ctx, w, h) => {
-    const s = 64;
-    for (let y = 0; y < h; y += s) {
-      for (let x = 0; x < w; x += s) {
-        ctx.fillStyle = ((x / s + y / s) % 2 === 0) ? '#3c4347' : '#2d3337';
-        ctx.fillRect(x, y, s, s);
+  // Stratified rammed-earth partition wall texture
+  const rammedEarthPBR = makePBRTex(256, 6, 2, (ctx, btx, rtx, S) => {
+    const rnd = mulberry32(21002);
+    ctx.fillStyle = '#8b6a48';
+    ctx.fillRect(0, 0, S, S);
+    btx.fillStyle = '#808080';
+    btx.fillRect(0, 0, S, S);
+    rtx.fillStyle = '#eaeaea';
+    rtx.fillRect(0, 0, S, S);
+    for (let y = 0; y < S; y += 16) {
+      const d = Math.floor((rnd() - 0.5) * 32);
+      ctx.fillStyle = `rgb(${138 + d},${106 + Math.floor(d * 0.8)},${72 + Math.floor(d * 0.6)})`;
+      ctx.fillRect(0, y, S, 15);
+      ctx.fillStyle = 'rgba(42,28,16,0.35)';
+      ctx.fillRect(0, y + 14, S, 2);
+      btx.fillStyle = `rgb(${150 + d},${150 + d},${150 + d})`;
+      btx.fillRect(0, y, S, 14);
+      btx.fillStyle = '#303030';
+      btx.fillRect(0, y + 14, S, 2);
+    }
+  });
+
+  // Shaanxi weathered timber / wood planks
+  const woodPBR = makePBRTex(256, 3, 2, (ctx, btx, rtx, S) => {
+    const rnd = mulberry32(197403);
+    ctx.fillStyle = '#6c4b30';
+    ctx.fillRect(0, 0, S, S);
+    btx.fillStyle = '#909090';
+    btx.fillRect(0, 0, S, S);
+    rtx.fillStyle = '#cfcfcf';
+    rtx.fillRect(0, 0, S, S);
+    for (let p = 0; p < 6; p++) {
+      const py = p * (S / 6);
+      const d = Math.floor((rnd() - 0.5) * 24);
+      ctx.fillStyle = `rgb(${108 + d},${76 + d},${48 + Math.floor(d * 0.7)})`;
+      ctx.fillRect(0, py + 2, S, S / 6 - 3);
+      for (let g = 0; g < 12; g++) {
+        ctx.fillStyle = 'rgba(38,24,12,0.18)';
+        ctx.fillRect(0, py + 4 + rnd() * (S / 6 - 8), S, 1.5);
+      }
+      btx.fillStyle = '#242424';
+      btx.fillRect(0, py, S, 2);
+    }
+  });
+
+  // Terracotta fired clay PBR texture
+  const clayPBR = makePBRTex(256, 2, 2, (ctx, btx, rtx, S) => {
+    const rnd = mulberry32(21003);
+    ctx.fillStyle = '#a66b4c';
+    ctx.fillRect(0, 0, S, S);
+    btx.fillStyle = '#888888';
+    btx.fillRect(0, 0, S, S);
+    rtx.fillStyle = '#d4d4d4';
+    rtx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 500; i++) {
+      const x = rnd() * S, y = rnd() * S, r = 1 + rnd() * 5;
+      const d = Math.floor((rnd() - 0.5) * 28);
+      ctx.fillStyle = `rgb(${164 + d},${108 + d},${78 + d})`;
+      ctx.fillRect(x, y, r, r);
+      const bv = Math.floor(136 + d * 2);
+      btx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      btx.fillRect(x, y, r, r);
+    }
+  });
+
+  // Grey stone courtyard tiles
+  const stonePBR = makePBRTex(256, 4, 4, (ctx, btx, rtx, S) => {
+    const rnd = mulberry32(197404);
+    ctx.fillStyle = '#5a5650';
+    ctx.fillRect(0, 0, S, S);
+    btx.fillStyle = '#282828';
+    btx.fillRect(0, 0, S, S);
+    rtx.fillStyle = '#dedede';
+    rtx.fillRect(0, 0, S, S);
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const v = Math.floor(118 + rnd() * 28);
+        ctx.fillStyle = `rgb(${v + 4},${v},${v - 6})`;
+        ctx.fillRect(c * 64 + 3, r * 64 + 3, 58, 58);
+        btx.fillStyle = `rgb(${v + 40},${v + 40},${v + 40})`;
+        btx.fillRect(c * 64 + 4, r * 64 + 4, 56, 56);
       }
     }
   });
-  linoTex.wrapS = linoTex.wrapT = T.RepeatWrapping;
-  linoTex.repeat.set(6, 5);
 
-  const barnWoodTex = makeCanvasTex(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#7e2a23';
-    ctx.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 32) {
-      ctx.fillStyle = x % 64 === 0 ? '#72241e' : '#8a3028';
-      ctx.fillRect(x, 0, 30, h);
-      ctx.fillStyle = '#3c1411';
-      ctx.fillRect(x + 30, 0, 2, h);
+  // Shared PBR Materials
+  const matLoess = new THREE.MeshStandardMaterial({ ...loessPBR, bumpScale: 0.08, roughness: 0.94, metalness: 0.0 });
+  const matRoad = new THREE.MeshStandardMaterial({ ...roadPBR, bumpScale: 0.06, roughness: 0.92, metalness: 0.0 });
+  const matStone = new THREE.MeshStandardMaterial({ ...stonePBR, bumpScale: 0.07, roughness: 0.88, metalness: 0.04 });
+  const matQinBrick = new THREE.MeshStandardMaterial({ ...qinBrickPBR, bumpScale: 0.08, roughness: 0.86, metalness: 0.05 });
+  const matRammed = new THREE.MeshStandardMaterial({ ...rammedEarthPBR, bumpScale: 0.12, roughness: 0.95, metalness: 0.0 });
+  const matWood = new THREE.MeshStandardMaterial({ ...woodPBR, bumpScale: 0.07, roughness: 0.82, metalness: 0.04 });
+  const matDarkWood = new THREE.MeshStandardMaterial({ color: 0x3b281a, bumpMap: woodPBR.bumpMap, bumpScale: 0.06, roughness: 0.86, metalness: 0.04 });
+  const matTerracotta = new THREE.MeshStandardMaterial({ ...clayPBR, color: 0xd49168, bumpScale: 0.11, roughness: 0.78, metalness: 0.05 });
+  const matTerracottaArmor = new THREE.MeshStandardMaterial({ ...clayPBR, color: 0xb97652, bumpScale: 0.13, roughness: 0.72, metalness: 0.08 });
+  const matTerracottaDark = new THREE.MeshStandardMaterial({ ...clayPBR, color: 0x8f593d, bumpScale: 0.10, roughness: 0.80, metalness: 0.05 });
+  const matBronze = new THREE.MeshStandardMaterial({ color: 0xd9a74a, roughness: 0.22, metalness: 0.90, emissive: 0x261804, emissiveIntensity: 0.18 });
+  const matBronzePatina = new THREE.MeshStandardMaterial({ color: 0x4b7760, roughness: 0.55, metalness: 0.45 });
+  const matRoofTile = new THREE.MeshStandardMaterial({ color: 0x4b4e57, roughness: 0.76, metalness: 0.12 });
+  const matFarmWall = new THREE.MeshStandardMaterial({ color: 0xc9b48e, bumpMap: rammedEarthPBR.bumpMap, bumpScale: 0.05, roughness: 0.92 });
+  const matCanvas = new THREE.MeshStandardMaterial({ color: 0xe6dac0, roughness: 0.92, side: THREE.DoubleSide });
+  const matRope = new THREE.MeshStandardMaterial({ color: 0xb5915b, roughness: 0.95 });
+  const matSoilDark = new THREE.MeshStandardMaterial({ color: 0x6f4d30, bumpMap: loessPBR.bumpMap, bumpScale: 0.1, roughness: 0.96 });
+  const matDryStalk = new THREE.MeshStandardMaterial({ color: 0xb99a56, roughness: 0.92 });
+  const matIron = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: 0.45, metalness: 0.75 });
+
+  // Helper to add a grounded inked box/mesh with cast/receive shadows
+  function addBox(parent, w, h, d, mat, pos, rot = [0, 0, 0], inkEdges = false) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(...pos);
+    m.rotation.set(...rot);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    if (inkEdges) kit.inked(m, 24, 0x1c1714);
+    parent.add(m);
+    return m;
+  }
+
+  function addAOShadow(parent, x, y, z, rx, rz, opacity = 0.28) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const cx = cv.getContext('2d');
+    const g = cx.createRadialGradient(32, 32, 4, 32, 32, 30);
+    g.addColorStop(0, `rgba(22,14,10,${opacity})`);
+    g.addColorStop(0.65, `rgba(22,14,10,${opacity * 0.45})`);
+    g.addColorStop(1, 'rgba(22,14,10,0)');
+    cx.fillStyle = g;
+    cx.fillRect(0, 0, 64, 64);
+    const tx = new THREE.CanvasTexture(cv);
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(rx * 2, rz * 2),
+      new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y + 0.008, z);
+    parent.add(m);
+    return m;
+  }
+
+  // Crisp readable 3D wooden/stone sign builder
+  function makeSignBoard(parent, text, pos, wh, style = 'wood', rotY = 0) {
+    const [sw, sh] = wh;
+    const grp = new THREE.Group();
+    grp.position.set(...pos);
+    grp.rotation.y = rotY;
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = Math.round(512 * (sh / sw));
+    const cx = cv.getContext('2d');
+    if (style === 'stone') {
+      cx.fillStyle = '#3b3938';
+      cx.fillRect(0, 0, cv.width, cv.height);
+      cx.strokeStyle = '#d4aa54';
+      cx.lineWidth = 10;
+      cx.strokeRect(8, 8, cv.width - 16, cv.height - 16);
+      cx.fillStyle = '#f6dc95';
+      cx.font = 'bold 40px Georgia, serif';
+    } else {
+      cx.fillStyle = '#efe2c6';
+      cx.fillRect(0, 0, cv.width, cv.height);
+      cx.strokeStyle = '#3c2918';
+      cx.lineWidth = 12;
+      cx.strokeRect(8, 8, cv.width - 16, cv.height - 16);
+      cx.fillStyle = '#24170c';
+      cx.font = 'bold 54px system-ui, sans-serif';
     }
-  });
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    cx.fillText(text, cv.width / 2, cv.height / 2);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(sw, sh, 0.12),
+      [
+        style === 'stone' ? matStone : matDarkWood,
+        style === 'stone' ? matStone : matDarkWood,
+        style === 'stone' ? matStone : matDarkWood,
+        style === 'stone' ? matStone : matDarkWood,
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72 }),
+        style === 'stone' ? matStone : matDarkWood,
+      ]
+    );
+    board.castShadow = true;
+    board.receiveShadow = true;
+    kit.inked(board, 25, 0x1b1410);
+    grp.add(board);
 
-  const concreteMat = new T.MeshStandardMaterial({ color: '#585c61', roughness: 0.9, metalness: 0.05 });
-  const darkMetalMat = new T.MeshStandardMaterial({ color: '#2b3138', roughness: 0.42, metalness: 0.72 });
-  const oliveMetalMat = new T.MeshStandardMaterial({ color: '#45513d', roughness: 0.52, metalness: 0.45 });
-  const brushedMetalTex = makeCanvasTex(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#aeb8c2';
-    ctx.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 2) {
-      const v = 160 + Math.floor((rand() - 0.5) * 26);
-      ctx.fillStyle = `rgb(${v},${v + 6},${v + 12})`;
-      ctx.fillRect(0, y, w, 2);
+    // Support posts down to ground
+    const postH = pos[1];
+    if (style === 'stone') {
+      addBox(grp, sw * 1.08, 0.35, 0.36, matStone, [0, -sh * 0.5 - 0.17, 0], [0, 0, 0], true);
+      addBox(grp, sw * 0.96, postH - sh * 0.5, 0.24, matStone, [0, -(postH + sh * 0.5) * 0.5, 0], [0, 0, 0], true);
+    } else {
+      for (const sx of [-sw * 0.36, sw * 0.36]) {
+        addBox(grp, 0.11, postH, 0.11, matDarkWood, [sx, -postH * 0.5, -0.02], [0, 0, 0], true);
+      }
     }
-    ctx.strokeStyle = 'rgba(28,34,42,0.45)'; ctx.lineWidth = 3;
-    ctx.strokeRect(4, 4, w - 8, h - 8);
-    // Corner military rivets
-    ctx.fillStyle = '#5a636e';
-    for (const [rx, ry] of [[18, 18], [w - 18, 18], [18, h - 18], [w - 18, h - 18]]) {
-      ctx.beginPath(); ctx.arc(rx, ry, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#dce4ec';
-      ctx.beginPath(); ctx.arc(rx - 2, ry - 2, 2.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#5a636e';
-    }
-  });
-  const switchBezelTex = makeCanvasTex(256, 384, (ctx, w, h) => {
-    ctx.fillStyle = '#9aa4ae'; ctx.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 3) {
-      const v = 148 + Math.floor((rand() - 0.5) * 20);
-      ctx.fillStyle = `rgb(${v},${v + 4},${v + 8})`;
-      ctx.fillRect(0, y, w, 3);
-    }
-    ctx.strokeStyle = '#20262c'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, w - 12, h - 12);
-    // Rivets
-    for (const [rx, ry] of [[22, 22], [w - 22, 22], [22, h - 22], [w - 22, h - 22]]) {
-      ctx.fillStyle = '#48505a'; ctx.beginPath(); ctx.arc(rx, ry, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#d4dde6'; ctx.beginPath(); ctx.arc(rx - 2, ry - 2, 3, 0, Math.PI * 2); ctx.fill();
-    }
-    // Engraved SAFE / ARMED stencil markings
-    ctx.font = '900 22px Arial, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#b81d14'; ctx.fillText('ARMED', w / 2, 108);
-    ctx.fillStyle = '#146e34'; ctx.fillText('SAFE', w / 2, 278);
-  });
-  const aluminumMat = new T.MeshStandardMaterial({ map: brushedMetalTex, roughness: 0.30, metalness: 0.80 });
-  const switchBezelMat = new T.MeshStandardMaterial({ map: switchBezelTex, roughness: 0.36, metalness: 0.74 });
-  const brassMat = new T.MeshStandardMaterial({ color: '#cfa144', roughness: 0.34, metalness: 0.85 });
-  const copperMat = new T.MeshStandardMaterial({ color: '#b8683a', roughness: 0.32, metalness: 0.86 });
-  const woodMat = new T.MeshStandardMaterial({ color: '#6b472b', roughness: 0.85, metalness: 0.04 });
-  const whiteTrimMat = new T.MeshStandardMaterial({ color: '#e4dfd2', roughness: 0.72, metalness: 0.05 });
-  const redPaintMat = new T.MeshStandardMaterial({ color: '#a82924', roughness: 0.48, metalness: 0.25 });
+    parent.add(grp);
+    return grp;
+  }
 
-  // ==================== CONNECTED 3D WORLD GROUND ====================
-  // Unified terrain base (X: -32..36, Z: -18..18)
-  const worldGround = new T.Mesh(
-    new T.PlaneGeometry(72, 40),
-    new T.MeshStandardMaterial({ color: '#273022', roughness: 0.95 })
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 2. LIGHTING & SKY DOME (Warm Golden-Hour Shaanxi Sun + Pit 1 Rim & Shafts)
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Gradient sky dome
+  const skyCv = document.createElement('canvas');
+  skyCv.width = 64; skyCv.height = 256;
+  const scx = skyCv.getContext('2d');
+  const skyGrad = scx.createLinearGradient(0, 0, 0, 256);
+  skyGrad.addColorStop(0.0, '#6289b8');
+  skyGrad.addColorStop(0.35, '#a8b9c8');
+  skyGrad.addColorStop(0.62, '#e2c496');
+  skyGrad.addColorStop(0.82, '#d8aa72');
+  skyGrad.addColorStop(1.0, '#b58450');
+  scx.fillStyle = skyGrad;
+  scx.fillRect(0, 0, 64, 256);
+  const skyTex = new THREE.CanvasTexture(skyCv);
+  skyTex.colorSpace = THREE.SRGBColorSpace;
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(95, 24, 16),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
   );
-  worldGround.rotation.x = -Math.PI / 2;
-  worldGround.position.set(2, -0.02, 0);
-  worldGround.receiveShadow = true;
-  scene.add(worldGround);
+  scene.add(skyDome);
 
-  // Continuous paved county road across entire connected world (Z: 6.5..11.5)
-  const countyRoad = new T.Mesh(
-    new T.BoxGeometry(66, 0.08, 5.0),
-    new T.MeshStandardMaterial({ map: asphaltTex, roughness: 0.86 })
-  );
-  countyRoad.position.set(2.0, 0.02, 9.0);
-  countyRoad.receiveShadow = true;
-  scene.add(countyRoad);
-
-  // Continuous concrete recovery apron linking Zone A to Zone C (X: -3.8..16, Z: 2.0..6.2)
-  const recoveryApron = new T.Mesh(
-    new T.BoxGeometry(19.8, 0.08, 4.2),
-    concreteMat
-  );
-  recoveryApron.position.set(6.1, 0.02, 4.1);
-  recoveryApron.receiveShadow = true;
-  scene.add(recoveryApron);
-
-  // Sky dome stars & twilight horizon
-  const starGeo = new T.BufferGeometry();
-  const starPos = new Float32Array(260 * 3);
-  for (let i = 0; i < 260; i++) {
-    const theta = rand() * Math.PI * 2;
-    const phi = rand() * Math.PI * 0.42;
-    const r = 68;
-    starPos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
-    starPos[i * 3 + 1] = Math.cos(phi) * r + 6;
-    starPos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r;
-  }
-  starGeo.setAttribute('position', new T.BufferAttribute(starPos, 3));
-  scene.add(new T.Points(starGeo, new T.PointsMaterial({ color: '#dce8ff', size: 0.35, transparent: true, opacity: 0.78 })));
-
-  // Moon
-  const moonMesh = new T.Mesh(
-    new T.SphereGeometry(2.2, 24, 24),
-    new T.MeshBasicMaterial({ color: '#eef4ff' })
-  );
-  moonMesh.position.set(-22, 32, -34);
-  scene.add(moonMesh);
-
-  // ==================== ZONE A: 1961 GOLDSBORO FARM (X: -24..-4) ====================
-  const zoneA = new T.Group();
-  scene.add(zoneA);
-
-  // Soil bed (tobacco field: X -23..-4.5, Z -1.2..5.8)
-  const tobaccoBed = new T.Mesh(
-    new T.BoxGeometry(18.5, 0.06, 7.0),
-    new T.MeshStandardMaterial({ map: soilTex, roughness: 0.96 })
-  );
-  tobaccoBed.position.set(-13.75, 0.01, 2.3);
-  tobaccoBed.receiveShadow = true;
-  zoneA.add(tobaccoBed);
-
-  // Red Timber Barn (X: -21..-13, Z: -8..-2) with real buildHoleWall front opening
-  const barnMat = new T.MeshStandardMaterial({ map: barnWoodTex, roughness: 0.82 });
-  const barnFloor = makeBox(8.0, 0.1, 6.0, woodMat, -17.0, 0.05, -5.0, false);
-  zoneA.add(barnFloor);
-  zoneA.add(makeBox(8.0, 4.2, 0.28, barnMat, -17.0, 2.1, -8.0)); // back wall
-  zoneA.add(makeBox(0.28, 4.2, 6.0, barnMat, -21.0, 2.1, -5.0)); // left wall
-  zoneA.add(makeBox(0.28, 4.2, 6.0, barnMat, -13.0, 2.1, -5.0)); // right wall
-  buildHoleWall(zoneA, {
-    axis: 'z', pos: -2.0, spanMin: -21.0, spanMax: -13.0, height: 4.2,
-    thickness: 0.28, holeCenter: -17.0, holeW: 2.4, holeH: 3.0, mat: barnMat, frameMat: whiteTrimMat
-  });
-  // Pitched barn roof
-  const roofMat = new T.MeshStandardMaterial({ color: '#4c5259', roughness: 0.58, metalness: 0.42 });
-  const roofL = makeBox(4.7, 0.18, 6.6, roofMat, -19.0, 5.15, -5.0);
-  roofL.rotation.z = 0.44;
-  const roofR = makeBox(4.7, 0.18, 6.6, roofMat, -15.0, 5.15, -5.0);
-  roofR.rotation.z = -0.44;
-  zoneA.add(roofL, roofR);
-  // Barn gable triangles & loft window
-  const gableGeo = new T.ConeGeometry(4.2, 2.1, 4);
-  const gable = new T.Mesh(gableGeo, barnMat);
-  gable.rotation.y = Math.PI / 4;
-  gable.scale.set(1.36, 1.0, 0.08);
-  gable.position.set(-17.0, 5.2, -2.02);
-  zoneA.add(gable);
-  zoneA.add(makeBox(1.1, 1.1, 0.14, whiteTrimMat, -17.0, 4.7, -1.94, false));
-
-  // 1961 Farmhouse with Porch (X: -11.5..-5.5, Z: -7.5..-3.5)
-  const houseWallMat = new T.MeshStandardMaterial({ color: '#d8d0be', roughness: 0.82 });
-  const porchFloor = makeBox(6.0, 0.22, 1.6, woodMat, -8.5, 0.11, -3.5, false);
-  zoneA.add(porchFloor);
-  zoneA.add(makeBox(6.0, 3.4, 3.2, houseWallMat, -8.5, 1.7, -5.9));
-  const houseRoof = new T.Mesh(new T.ConeGeometry(4.6, 1.8, 4), roofMat);
-  houseRoof.rotation.y = Math.PI / 4;
-  houseRoof.scale.set(1.12, 1.0, 0.85);
-  houseRoof.position.set(-8.5, 4.3, -5.5);
-  houseRoof.castShadow = true;
-  zoneA.add(houseRoof);
-  // Porch posts & warm lit windows
-  for (const px of [-11.3, -9.4, -7.6, -5.7]) {
-    zoneA.add(makeBox(0.14, 2.7, 0.14, whiteTrimMat, px, 1.5, -2.85));
-  }
-  zoneA.add(makeBox(6.2, 0.16, 1.8, roofMat, -8.5, 2.9, -3.5));
-  const winGlowMat = new T.MeshStandardMaterial({ color: '#ffd984', emissive: '#ffaa33', emissiveIntensity: 1.4 });
-  zoneA.add(makeBox(1.1, 1.1, 0.12, winGlowMat, -10.1, 1.8, -4.28, false));
-  zoneA.add(makeBox(1.1, 1.1, 0.12, winGlowMat, -6.9, 1.8, -4.28, false));
-  // Porch lantern
-  const porchGlobe = new T.Mesh(new T.SphereGeometry(0.16, 12, 12), new T.MeshBasicMaterial({ color: '#ffdf9e' }));
-  porchGlobe.position.set(-8.5, 2.75, -2.95);
-  zoneA.add(porchGlobe);
-
-  // 1961 Red Pickup Truck parked cleanly on paved county road (Z = 8.4)
-  const pickup = new T.Group();
-  pickup.position.set(-15.5, 0.06, 8.4);
-  pickup.add(makeBox(3.8, 0.65, 1.65, redPaintMat, 0, 0.72, 0, true, true));
-  pickup.add(makeBox(1.55, 0.72, 1.52, redPaintMat, -0.35, 1.38, 0, true, true));
-  const glassMat = new T.MeshStandardMaterial({ color: '#8ab4d6', roughness: 0.15, metalness: 0.6 });
-  pickup.add(makeBox(1.6, 0.52, 1.38, glassMat, -0.35, 1.42, 0, false));
-  pickup.add(makeBox(1.8, 0.12, 1.5, darkMetalMat, 0.9, 1.04, 0, false));
-  const tireGeo = new T.CylinderGeometry(0.36, 0.36, 0.24, 16);
-  tireGeo.rotateX(Math.PI / 2);
-  const tireMat = new T.MeshStandardMaterial({ color: '#1b1d22', roughness: 0.9 });
-  for (const [wx, wz] of [[-1.2, 0.82], [-1.2, -0.82], [1.15, 0.82], [1.15, -0.82]]) {
-    const tMesh = new T.Mesh(tireGeo, tireMat);
-    tMesh.position.set(wx, 0.38, wz);
-    tMesh.castShadow = true;
-    pickup.add(tMesh);
-  }
-  // Headlights
-  const hlMat = new T.MeshBasicMaterial({ color: '#fff3c4' });
-  pickup.add(makeBox(0.08, 0.18, 0.22, hlMat, -1.92, 0.78, 0.55, false));
-  pickup.add(makeBox(0.08, 0.18, 0.22, hlMat, -1.92, 0.78, -0.55, false));
-  zoneA.add(pickup);
-
-  // Green Farm Tractor on soil bed
-  const tractor = new T.Group();
-  tractor.position.set(-19.4, 0.04, 0.8);
-  tractor.rotation.y = 0.35;
-  const tractorMat = new T.MeshStandardMaterial({ color: '#2b6e34', roughness: 0.5, metalness: 0.3 });
-  tractor.add(makeBox(1.9, 0.7, 0.95, tractorMat, 0, 0.75, 0, true, true));
-  tractor.add(makeBox(0.55, 0.55, 0.7, darkMetalMat, -0.6, 1.35, 0, false));
-  const bigWheel = new T.CylinderGeometry(0.52, 0.52, 0.28, 16); bigWheel.rotateX(Math.PI / 2);
-  for (const wz of [0.58, -0.58]) {
-    const w = new T.Mesh(bigWheel, tireMat); w.position.set(-0.55, 0.52, wz); tractor.add(w);
-    const wf = new T.Mesh(tireGeo, tireMat); wf.scale.setScalar(0.72); wf.position.set(0.75, 0.28, wz * 0.85); tractor.add(wf);
-  }
-  zoneA.add(tractor);
-
-  // Split-rail wooden fence along south edge of tobacco field (Z = 5.65, well clear of road Z=6.5)
-  for (let fx = -22.5; fx <= -5.5; fx += 2.4) {
-    if (Math.abs(fx + 12.5) < 1.5) continue; // clear around GOLDSBORO sign
-    zoneA.add(makeBox(0.14, 1.15, 0.14, woodMat, fx, 0.58, 5.65));
-    if (fx + 2.4 <= -5.5 && Math.abs(fx + 1.2 + 12.5) > 1.3) {
-      zoneA.add(makeBox(2.4, 0.1, 0.08, woodMat, fx + 1.2, 0.92, 5.65));
-      zoneA.add(makeBox(2.4, 0.1, 0.08, woodMat, fx + 1.2, 0.48, 5.65));
-    }
-  }
-
-  // Reserved Signs in Zone A: GOLDSBORO, NC + JAN 1961 (exact blueprint coordinates, 100% clear)
-  const signPostL = makeBox(0.12, 2.5, 0.12, woodMat, -13.25, 1.25, 5.06);
-  const signPostR = makeBox(0.12, 2.5, 0.12, woodMat, -11.75, 1.25, 5.06);
-  const signGoldsboro = makeSignBoard('GOLDSBORO, NC', null, 2.15, 0.78, '#19452c', '#f8f6eb', '#f0e7ce');
-  signGoldsboro.position.set(-12.5, 2.2, 5.2);
-  const signJan1961 = makeSignBoard('JAN 1961', null, 1.75, 0.52, '#5a221c', '#ffe27a', '#f2cf78');
-  signJan1961.position.set(-12.5, 1.35, 5.2);
-  zoneA.add(signPostL, signPostR, signGoldsboro, signJan1961);
-
-  // Metal Windmill Tower with spinning rotor
-  const windmill = new T.Group();
-  windmill.position.set(-6.0, 0, -1.0);
-  for (const [lx, lz] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) {
-    const leg = new T.Mesh(new T.CylinderGeometry(0.04, 0.06, 6.2, 8), darkMetalMat);
-    leg.position.set(lx * 0.65, 3.1, lz * 0.65);
-    leg.rotation.z = lx > 0 ? 0.08 : -0.08;
-    leg.rotation.x = lz > 0 ? -0.08 : 0.08;
-    windmill.add(leg);
-  }
-  const windmillRotor = new T.Group();
-  windmillRotor.position.set(0, 6.0, 0.35);
-  for (let i = 0; i < 8; i++) {
-    const blade = makeBox(0.18, 1.15, 0.04, aluminumMat, 0, 0.62, 0, false);
-    const holder = new T.Group();
-    holder.rotation.z = (i / 8) * Math.PI * 2;
-    holder.add(blade);
-    windmillRotor.add(holder);
-  }
-  windmill.add(windmillRotor);
-  zoneA.add(windmill);
-
-  // Hay bales, water trough, mailbox, utility poles, muddy impact crater rim
-  const hayMat = new T.MeshStandardMaterial({ color: '#c49b46', roughness: 0.92 });
-  zoneA.add(makeBox(1.2, 0.72, 0.85, hayMat, -14.2, 0.36, -0.4));
-  zoneA.add(makeBox(1.15, 0.72, 0.85, hayMat, -15.5, 0.36, -0.6));
-  zoneA.add(makeBox(1.1, 0.68, 0.8, hayMat, -14.8, 1.05, -0.5));
-  zoneA.add(makeBox(1.8, 0.55, 0.75, woodMat, -11.4, 0.28, -0.8)); // water trough
-  zoneA.add(makeBox(0.1, 1.15, 0.1, woodMat, -6.2, 0.58, 6.1)); // mailbox post
-  zoneA.add(makeBox(0.45, 0.28, 0.26, aluminumMat, -6.2, 1.2, 6.1)); // mailbox
-  // Utility poles along north edge of road (Z = 6.2, off asphalt)
-  for (const ux of [-22.5, -3.8, 2.5]) {
-    zoneA.add(makeBox(0.18, 6.4, 0.18, woodMat, ux, 3.2, 6.2));
-    zoneA.add(makeBox(1.4, 0.12, 0.12, woodMat, ux, 5.9, 6.2));
-  }
-  // Muddy impact crater rim in field (X = -13.5, Z = 2.0)
-  const crater = new T.Mesh(
-    new T.TorusGeometry(1.45, 0.32, 10, 24),
-    new T.MeshStandardMaterial({ color: '#2b1e14', roughness: 0.98 })
-  );
-  crater.rotation.x = Math.PI / 2;
-  crater.position.set(-13.5, 0.08, 2.0);
-  zoneA.add(crater);
-
-  // Pine trees STRICTLY inside pine_tree_grove_north (X: -23.5..-5.0, Z: -11.5..-8.8)
-  const foliageMat = new T.MeshStandardMaterial({ color: '#1c3b24', roughness: 0.88 });
-  const pineCoords = [
-    [-22.5, -10.4, 1.2], [-20.0, -9.8, 1.05], [-17.5, -10.8, 1.3],
-    [-14.6, -10.0, 1.15], [-11.8, -10.6, 1.25], [-8.8, -9.9, 1.0], [-6.2, -10.5, 1.18]
+  // Distant Qinling mountain silhouettes along horizon
+  const mtnGroup = new THREE.Group();
+  const mtnMat = new THREE.MeshStandardMaterial({ color: 0x9d866c, roughness: 0.98 });
+  const mtnCoords = [
+    [-38, -42, 22, 11], [-12, -46, 28, 13], [18, -48, 30, 14], [46, -40, 26, 12],
+    [54, -12, 22, 10], [-44, -10, 20, 9],
   ];
-  for (const [px, pz, sc] of pineCoords) {
-    const tree = new T.Group();
-    tree.position.set(px, 0, pz);
-    tree.add(makeBox(0.32 * sc, 2.0 * sc, 0.32 * sc, woodMat, 0, 1.0 * sc, 0));
-    for (let k = 0; k < 3; k++) {
-      const cone = new T.Mesh(new T.ConeGeometry((1.45 - k * 0.32) * sc, 2.1 * sc, 7), foliageMat);
-      cone.position.y = (2.2 + k * 1.15) * sc;
-      cone.castShadow = true;
-      tree.add(cone);
-    }
-    zoneA.add(tree);
+  for (const [mx, mz, mr, mh] of mtnCoords) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 7), mtnMat);
+    cone.position.set(mx, mh * 0.42 - 1.5, mz);
+    cone.scale.set(1.3, 1.0, 0.7);
+    mtnGroup.add(cone);
   }
-
-  // Instanced grass tufts STRICTLY inside tobacco_soil_field (X: -22.2..-5.2, Z: -0.4..4.9) — ZERO on road/indoor!
-  const grassCount = 260;
-  const grassGeo = new T.ConeGeometry(0.06, 0.32, 4);
-  grassGeo.translate(0, 0.16, 0);
-  const grassMat = new T.MeshStandardMaterial({ color: '#3b572d', roughness: 0.9 });
-  const grassInst = new T.InstancedMesh(grassGeo, grassMat, grassCount);
-  const dummy = new T.Object3D();
-  for (let i = 0; i < grassCount; i++) {
-    const gx = lerp(-22.0, -5.4, rand());
-    const gz = lerp(-0.3, 4.8, rand());
-    dummy.position.set(gx, 0.03, gz);
-    dummy.rotation.set((rand() - 0.5) * 0.25, rand() * Math.PI, (rand() - 0.5) * 0.25);
-    dummy.scale.setScalar(0.75 + rand() * 0.65);
-    dummy.updateMatrix();
-    grassInst.setMatrixAt(i, dummy.matrix);
+  const farMtnMat = new THREE.MeshStandardMaterial({ color: 0x8b8e9a, roughness: 1.0 });
+  for (const [mx, mz, mr, mh] of [[-52, -62, 34, 18], [-10, -68, 42, 22], [28, -66, 38, 20], [64, -56, 34, 17]]) {
+    const fc = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 8), farMtnMat);
+    fc.position.set(mx, mh * 0.42 - 1.5, mz);
+    fc.scale.set(1.4, 1.0, 0.75);
+    mtnGroup.add(fc);
   }
-  grassInst.instanceMatrix.needsUpdate = true;
-  zoneA.add(grassInst);
+  scene.add(mtnGroup);
 
-  // ==================== ZONE B: HIGH-ALTITUDE B-52 AIRSPACE (Y: 14..24) ====================
-  const zoneB = new T.Group();
-  scene.add(zoneB);
-
-  // Volumetric storm cloud deck (Y: 13.8..16.2)
-  const cloudMat = new T.MeshStandardMaterial({ color: '#364663', roughness: 0.96, transparent: true, opacity: 0.86 });
+  // Drifting warm Shaanxi sky clouds (living-world secondary motion in wide shots)
   const clouds = [];
-  for (let i = 0; i < 34; i++) {
-    const c = new T.Mesh(new T.DodecahedronGeometry(1.4 + rand() * 1.9, 1), cloudMat);
-    const cx = lerp(-16, 18, rand());
-    const cy = lerp(12.2, 14.2, rand());
-    const cz = lerp(-12, 8, rand());
-    c.position.set(cx, cy, cz);
-    c.scale.set(1.8, 0.58, 1.3);
-    c.userData = { baseX: cx, speed: 0.35 + rand() * 0.45 };
-    zoneB.add(c);
-    clouds.push(c);
-  }
-
-  // B-52 Stratofortress Assembly (center at X=0, Y=18.5, Z=-3.0)
-  const b52 = new T.Group();
-  b52.position.set(0, 18.5, -3.0);
-  zoneB.add(b52);
-
-  // Fuselage
-  const fuselage = new T.Mesh(new T.CylinderGeometry(0.95, 0.82, 11.5, 18), aluminumMat);
-  fuselage.rotation.x = Math.PI / 2;
-  fuselage.castShadow = true;
-  addOutline(fuselage, 1.02);
-  b52.add(fuselage);
-
-  // Nose radome
-  const nose = new T.Mesh(new T.SphereGeometry(0.95, 16, 16), darkMetalMat);
-  nose.scale.set(1, 1, 1.65);
-  nose.position.set(0, 0, 5.7);
-  b52.add(nose);
-
-  // Tall vertical tail stabilizer
-  const tailFin = makeBox(0.18, 3.1, 2.4, aluminumMat, 0, 1.9, -4.6, true, true);
-  tailFin.rotation.x = -0.22;
-  b52.add(tailFin);
-  const hStab = makeBox(5.6, 0.14, 1.4, aluminumMat, 0, 0.25, -4.9);
-  b52.add(hStab);
-
-  // Swept Left Wing + 4 twin jet pods
-  const leftWing = new T.Group();
-  const lwBlade = makeBox(7.8, 0.22, 2.2, aluminumMat, -4.2, 0.15, -0.4, true, true);
-  lwBlade.rotation.y = 0.32;
-  leftWing.add(lwBlade);
-  for (const ex of [-2.8, -5.2]) {
-    const pod = new T.Mesh(new T.CylinderGeometry(0.32, 0.28, 1.9, 12), darkMetalMat);
-    pod.rotation.x = Math.PI / 2;
-    pod.position.set(ex, -0.42, -0.1 + ex * 0.25);
-    leftWing.add(pod);
-  }
-  b52.add(leftWing);
-
-  // Shearing Right Wing (animates tearing off at t >= 11.15s!)
-  const rightWing = new T.Group();
-  rightWing.position.set(0.85, 0.15, 0.2);
-  const rwBlade = makeBox(7.8, 0.22, 2.2, aluminumMat, 3.5, 0, -0.6, true, true);
-  rwBlade.rotation.y = -0.32;
-  rightWing.add(rwBlade);
-  for (const ex of [2.1, 4.5]) {
-    const pod = new T.Mesh(new T.CylinderGeometry(0.32, 0.28, 1.9, 12), darkMetalMat);
-    pod.rotation.x = Math.PI / 2;
-    pod.position.set(ex, -0.55, -0.3 - ex * 0.25);
-    rightWing.add(pod);
-  }
-  b52.add(rightWing);
-
-  // Fire & spark burst at right wing root
-  const wingFireGroup = new T.Group();
-  wingFireGroup.position.set(1.2, 0.15, 0.1);
-  const fireMats = [
-    new T.MeshBasicMaterial({ color: '#ffdd44' }),
-    new T.MeshBasicMaterial({ color: '#ff6a14' }),
-    new T.MeshBasicMaterial({ color: '#40454d', transparent: true, opacity: 0.78 })
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xf6e6cc, transparent: true, opacity: 0.62, fog: false });
+  const cloudSpecs = [
+    [-26, 20, -34, 4.2], [-4, 23, -38, 5.1], [18, 21, -36, 4.6], [36, 22, -32, 4.0], [-14, 19, -28, 3.6], [26, 24, -40, 5.4]
   ];
-  const firePuffs = [];
-  for (let i = 0; i < 16; i++) {
-    const p = new T.Mesh(new T.DodecahedronGeometry(0.32 + rand() * 0.38, 0), fireMats[i % 3]);
-    p.userData = { vx: 0.8 + rand() * 2.4, vy: (rand() - 0.3) * 1.4, vz: -1.6 - rand() * 2.2, ph: rand() };
-    wingFireGroup.add(p);
-    firePuffs.push(p);
+  for (let i = 0; i < cloudSpecs.length; i++) {
+    const [cx, cy, cz, sc] = cloudSpecs[i];
+    const cg = new THREE.Group();
+    cg.position.set(cx, cy, cz);
+    for (const [ox, oy, oz, r] of [[0, 0, 0, 1.0], [-0.9, -0.15, 0.1, 0.72], [0.95, -0.1, -0.1, 0.78]]) {
+      const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(r * sc, 1), cloudMat);
+      puff.scale.set(1.5, 0.42, 0.7);
+      puff.position.set(ox * sc, oy * sc, oz * sc);
+      puff.userData.__isInkHull = true;
+      cg.add(puff);
+    }
+    scene.add(cg);
+    clouds.push({ grp: cg, bx: cx, sp: 0.28 + (i % 3) * 0.08 });
   }
-  b52.add(wingFireGroup);
 
-  // Cutaway Cockpit interior (visible in Beat 5 MCU: X=-0.8..+0.8, Y=18.2, Z=-2.6)
-  const cockpitGroup = new T.Group();
-  cockpitGroup.position.set(0, 18.2, 1.2);
-  zoneB.add(cockpitGroup);
-  cockpitGroup.add(makeBox(3.4, 0.18, 2.4, darkMetalMat, 0, -0.05, 0, false)); // cockpit floor
-  cockpitGroup.add(makeBox(3.4, 2.4, 0.18, darkMetalMat, 0, 1.15, -1.15, false)); // back bulkhead
-  // Glowing instrument console
-  const instTex = makeCanvasTex(512, 192, (ctx, w, h) => {
-    ctx.fillStyle = '#1b2026'; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 8; i++) {
-      const cx = 36 + i * 62;
-      ctx.strokeStyle = '#6fe8a2'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(cx, 68, 22, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = i % 3 === 0 ? '#ff3322' : '#ffbf33';
-      ctx.beginPath(); ctx.arc(cx, 138, 12, 0, Math.PI * 2); ctx.fill();
-    }
+  const lights = kit.cinematicLights(scene, {
+    sky: 0xffe4b8,
+    ground: 0x5c432c,
+    hemiInt: 0.68,
+    keyColor: 0xfff0cc,
+    keyInt: 2.35,
+    keyPos: [16, 24, 14],
+    shadowBound: 28,
+    shadowMapSize: 2048,
+    rimColor: 0x9ac2ff,
+    rimInt: 0.80,
+    rimPos: [-16, 12, -18],
   });
-  const consoleBox = makeBox(3.0, 0.58, 0.50, new T.MeshStandardMaterial({ map: instTex, emissiveMap: instTex, emissive: '#ffffff', emissiveIntensity: 0.55 }), 0, 0.32, 0.88, false);
-  cockpitGroup.add(consoleBox);
-  // Pilot yoke & red alarm beacon
-  const pilotYoke = makeBox(0.68, 0.10, 0.10, darkMetalMat, -0.68, 0.68, 0.62, false);
-  cockpitGroup.add(pilotYoke);
-  const cockpitBeacon = new T.Mesh(new T.SphereGeometry(0.16, 12, 12), new T.MeshBasicMaterial({ color: '#ff2211' }));
-  cockpitBeacon.position.set(0, 2.1, -0.85);
-  cockpitGroup.add(cockpitBeacon);
 
-  // Bomb bay doors
-  const bayDoorL = makeBox(0.12, 0.72, 3.6, aluminumMat, -0.78, -0.88, 0.5);
-  const bayDoorR = makeBox(0.12, 0.72, 3.6, aluminumMat, 0.78, -0.88, 0.5);
-  b52.add(bayDoorL, bayDoorR);
+  // Focused pit fill & bronze highlight point lights
+  const pitLight = new THREE.PointLight(0xffe0a8, 6.2, 12, 1.4);
+  pitLight.position.set(0.75, 1.35, 1.45);
+  scene.add(pitLight);
 
-  // Sculpted 3D Mark 39 Hydrogen Bomb builder
-  function buildMark39Bomb() {
-    const g = new T.Group();
-    const body = new T.Mesh(new T.CylinderGeometry(0.38, 0.36, 2.6, 20), aluminumMat);
-    body.castShadow = true;
-    addOutline(body, 1.035);
-    g.add(body);
-    // Yellow-black nuclear warning bands
-    const bandMat = new T.MeshStandardMaterial({ color: '#e8b923', roughness: 0.42, metalness: 0.25 });
-    const band1 = new T.Mesh(new T.CylinderGeometry(0.392, 0.392, 0.24, 20), bandMat);
-    band1.position.y = 0.65;
-    const band2 = new T.Mesh(new T.CylinderGeometry(0.392, 0.392, 0.20, 20), darkMetalMat);
-    band2.position.y = 0.38;
-    g.add(band1, band2);
-    // Nose cone
-    const noseCone = new T.Mesh(new T.ConeGeometry(0.38, 0.82, 20), oliveMetalMat);
-    noseCone.position.y = -1.71;
-    noseCone.rotation.x = Math.PI;
-    addOutline(noseCone, 1.035);
-    g.add(noseCone);
-    // Tail collar & 4 cruciform stabilizing fins
-    const tailCollar = new T.Mesh(new T.CylinderGeometry(0.36, 0.24, 0.58, 16), oliveMetalMat);
-    tailCollar.position.y = 1.56;
-    g.add(tailCollar);
-    for (let i = 0; i < 4; i++) {
-      const fin = makeBox(0.06, 0.72, 0.52, oliveMetalMat, 0, 1.62, 0.34, true, true);
-      const fh = new T.Group();
-      fh.rotation.y = (i * Math.PI) / 2;
-      fh.add(fin);
-      g.add(fh);
+  const pit1KeyLight = new THREE.PointLight(0xffe2ae, 8.2, 28, 1.25);
+  pit1KeyLight.position.set(17.5, 6.2, -4.0);
+  scene.add(pit1KeyLight);
+
+  const pit1RimLight = new THREE.PointLight(0x94c2ff, 4.6, 26, 1.35);
+  const steleGlow = new THREE.PointLight(0xffe096, 5.2, 16, 1.3);
+  steleGlow.position.set(21.0, 4.2, -18.2);
+  scene.add(steleGlow);
+  pit1RimLight.position.set(22.0, 5.5, -15.0);
+  scene.add(pit1RimLight);
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 3. CONNECTED 3D WORLD GEOMETRY (Zone A -> Ramp -> Zone B)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const world = new THREE.Group();
+  scene.add(world);
+
+  // --- A. Continuous Ground with TRUE Recessed Well Pit (x:[-2.2,2.2], z:[-2.2,2.2]) & Recessed Pit 1 Vault (x:[9,32], z:[-22,6]) ---
+  // West slab: x [-28, -2.2], z [-28, 24]
+  addBox(world, 25.8, 3.0, 52, matLoess, [-15.1, -1.5, -2.0]);
+  // North-mid slab: x [-2.2, 9.0], z [-28, -2.2]
+  addBox(world, 11.2, 3.0, 25.8, matLoess, [3.4, -1.5, -15.1]);
+  // South-mid slab: x [-2.2, 9.0], z [3.2, 24] (leaves wide stepped excavation bay for clean pit camera sightlines)
+  addBox(world, 11.2, 3.0, 20.8, matLoess, [3.4, -1.5, 13.6]);
+  // East-north rim beyond Pit 1: x [9.0, 38.0], z [-30, -22]
+  addBox(world, 29.0, 3.0, 8.0, matLoess, [23.5, -1.5, -26.0]);
+  // East-south rim beyond Pit 1: x [9.0, 38.0], z [6.0, 24.0]
+  addBox(world, 29.0, 3.0, 18.0, matLoess, [23.5, -1.5, 15.0]);
+  // Far east rim: x [32.0, 42.0], z [-22.0, 6.0]
+  addBox(world, 10.0, 3.0, 28.0, matLoess, [37.0, -1.5, -8.0]);
+
+  // Well Pit floor (y = -2.2) & stratified walls (south wall pushed to z=3.22 with stepped rim)
+  addBox(world, 4.6, 0.4, 5.6, matSoilDark, [0, -2.4, 0.5]);
+  addBox(world, 4.5, 2.3, 0.25, matRammed, [0, -1.1, -2.28]);
+  addBox(world, 4.5, 2.3, 0.25, matRammed, [0, -1.1, 3.22]);
+  addBox(world, 0.25, 2.3, 5.5, matRammed, [-2.28, -1.1, 0.5]);
+
+  // Timber shoring planks & wooden ladder inside Well Pit
+  for (let i = 0; i < 4; i++) {
+    const py = -1.85 + i * 0.52;
+    addBox(world, 4.2, 0.14, 0.08, matWood, [0, py, -2.14], [0, 0, 0], true);
+    addBox(world, 0.08, 0.14, 4.2, matWood, [-2.14, py, 0], [0, 0, 0], true);
+  }
+  for (const [cx, cz] of [[-2.08, -2.08], [2.08, -2.08], [-2.08, 2.08]]) {
+    addBox(world, 0.14, 2.35, 0.14, matDarkWood, [cx, -1.05, cz], [0, 0, 0], true);
+  }
+  // Wooden ladder leaning on west pit wall
+  const ladderGrp = new THREE.Group();
+  ladderGrp.position.set(-1.92, -2.2, -0.7);
+  ladderGrp.rotation.z = -0.14;
+  addBox(ladderGrp, 0.07, 2.65, 0.07, matWood, [0, 1.32, -0.24], [0, 0, 0], true);
+  addBox(ladderGrp, 0.07, 2.65, 0.07, matWood, [0, 1.32, 0.24], [0, 0, 0], true);
+  for (let r = 0; r < 7; r++) {
+    addBox(ladderGrp, 0.05, 0.05, 0.48, matDarkWood, [0, 0.28 + r * 0.34, 0]);
+  }
+  world.add(ladderGrp);
+
+  // --- B. Corridor Ramp (x: [2.2, 9.0], z: [-2.2, 3.2]) smoothly sloping y: -2.2 -> -2.4 ---
+  addBox(world, 7.2, 0.4, 5.6, matSoilDark, [5.6, -2.5, 0.5]);
+  addBox(world, 7.0, 2.5, 0.28, matRammed, [5.6, -1.2, -2.28]);
+  addBox(world, 7.0, 2.5, 0.28, matRammed, [5.6, -1.2, 3.22]);
+  // Timber excavation walkway planks along corridor floor
+  for (let px = 2.6; px <= 8.6; px += 0.55) {
+    addBox(world, 0.42, 0.06, 2.1, matWood, [px, -2.28, 0], [0, 0, 0], true);
+  }
+  // Upper rim walkway planks connecting Zone A rim (y=0) to Pit 1 catwalk (y=0) along z = 2.6..4.0
+  for (let px = 2.5; px <= 12.0; px += 1.6) {
+    addBox(world, 1.48, 0.08, 1.3, matWood, [px, 0.04, 3.1], [0, 0, 0], true);
+  }
+  // Rope barrier stakes along excavation rim
+  for (let sx = 2.6; sx <= 9.2; sx += 1.65) {
+    addBox(world, 0.09, 0.95, 0.09, matDarkWood, [sx, 0.47, 2.35], [0, 0, 0], true);
+    addBox(world, 0.09, 0.95, 0.09, matDarkWood, [sx, 0.47, -2.35], [0, 0, 0], true);
+  }
+  addBox(world, 6.8, 0.035, 0.035, matRope, [5.9, 0.82, 2.35]);
+  addBox(world, 6.8, 0.035, 0.035, matRope, [5.9, 0.82, -2.35]);
+
+  // --- C. Zone A Surfaces (Non-overlapping! Zero foliage on road/courtyard) ---
+  // Packed dirt road (x: [-15, 7], z: [-2.6, 1.4]) — strictly north/west of pit
+  addBox(world, 12.6, 0.04, 3.6, matRoad, [-8.6, 0.01, -0.6]);
+  // Farmhouse stone courtyard (x: [-15.5, -6.5], z: [-9.5, -2.8])
+  addBox(world, 9.0, 0.05, 6.7, matStone, [-11.0, 0.02, -6.15]);
+
+  // --- D. Shaanxi Courtyard Farmhouse (Zone A, x: [-14.5, -7.5], z: [-9.0, -4.4]) ---
+  const farmGrp = new THREE.Group();
+  addBox(farmGrp, 7.0, 2.8, 4.2, matFarmWall, [-11.0, 1.4, -6.8], [0, 0, 0], true);
+  // Curved Chinese grey-tile pitched roof (2 sloped eaves + ridge beam)
+  addBox(farmGrp, 7.7, 0.18, 2.75, matRoofTile, [-11.0, 3.25, -5.65], [0.36, 0, 0], true);
+  addBox(farmGrp, 7.7, 0.18, 2.75, matRoofTile, [-11.0, 3.25, -7.95], [-0.36, 0, 0], true);
+  addBox(farmGrp, 7.8, 0.24, 0.28, matRoofTile, [-11.0, 3.75, -6.8], [0, 0, 0], true);
+  // Roof tile ribs
+  for (let rx = -14.5; rx <= -7.5; rx += 0.5) {
+    addBox(farmGrp, 0.07, 0.12, 2.65, matRoofTile, [rx, 3.33, -5.65], [0.36, 0, 0]);
+  }
+  // Wooden door & warm glowing lattice windows
+  addBox(farmGrp, 1.15, 2.0, 0.12, matDarkWood, [-11.0, 1.0, -4.68], [0, 0, 0], true);
+  const winGlowMat = new THREE.MeshStandardMaterial({ color: 0xffd280, emissive: 0xffa838, emissiveIntensity: 0.65, roughness: 0.5 });
+  for (const wx of [-13.1, -8.9]) {
+    addBox(farmGrp, 1.25, 1.05, 0.12, matDarkWood, [wx, 1.55, -4.68], [0, 0, 0], true);
+    addBox(farmGrp, 1.05, 0.85, 0.14, winGlowMat, [wx, 1.55, -4.67]);
+    addBox(farmGrp, 1.08, 0.05, 0.16, matDarkWood, [wx, 1.55, -4.66]);
+    addBox(farmGrp, 0.05, 0.88, 0.16, matDarkWood, [wx, 1.55, -4.66]);
+  }
+  // Courtyard low stone wall + timber gate
+  addBox(farmGrp, 0.35, 1.25, 3.6, matStone, [-6.6, 0.62, -6.8], [0, 0, 0], true);
+  addBox(farmGrp, 3.4, 1.25, 0.35, matStone, [-13.8, 0.62, -2.9], [0, 0, 0], true);
+  addBox(farmGrp, 2.2, 1.25, 0.35, matStone, [-7.7, 0.62, -2.9], [0, 0, 0], true);
+  // Stone grinding mill beside courtyard
+  const millBase = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.52, 16), matStone);
+  millBase.position.set(-7.6, 0.26, -3.9);
+  millBase.castShadow = millBase.receiveShadow = true;
+  kit.inked(millBase, 25);
+  farmGrp.add(millBase);
+  const millTop = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.22, 16), matStone);
+  millTop.position.set(-7.6, 0.63, -3.9);
+  farmGrp.add(millTop);
+  // Drying corn/persimmon wooden rack
+  addBox(farmGrp, 0.09, 1.75, 0.09, matDarkWood, [-9.2, 0.88, -3.7], [0, 0, 0], true);
+  addBox(farmGrp, 0.09, 1.75, 0.09, matDarkWood, [-10.6, 0.88, -3.7], [0, 0, 0], true);
+  addBox(farmGrp, 1.65, 0.08, 0.08, matWood, [-9.9, 1.62, -3.7]);
+  const cornMat = new THREE.MeshStandardMaterial({ color: 0xe2a82e, roughness: 0.72 });
+  for (let cx = -10.4; cx <= -9.4; cx += 0.25) {
+    const cob = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.18, 4, 8), cornMat);
+    cob.position.set(cx, 1.42, -3.7);
+    farmGrp.add(cob);
+  }
+  // Architectural realism: stone foundation plinth, timber corner pilasters, eave brackets & recessed window sills
+  addBox(farmGrp, 7.22, 0.36, 4.42, matStone, [-11.0, 0.18, -6.8], [0, 0, 0], true);
+  for (const fx of [-14.45, -7.55]) {
+    addBox(farmGrp, 0.18, 2.82, 0.18, matDarkWood, [fx, 1.41, -4.68], [0, 0, 0], true);
+  }
+  for (let rx = -14.2; rx <= -7.8; rx += 0.8) {
+    addBox(farmGrp, 0.10, 0.14, 0.45, matDarkWood, [rx, 2.72, -4.55]);
+  }
+  for (const wx of [-13.1, -8.9]) {
+    addBox(farmGrp, 1.42, 0.11, 0.24, matStone, [wx, 0.99, -4.62], [0, 0, 0], true);
+    addBox(farmGrp, 1.42, 0.11, 0.20, matDarkWood, [wx, 2.12, -4.64], [0, 0, 0], true);
+  }
+  // Curved roof corner upturned finials (classic northern China eave silhouette)
+  for (const fx of [-14.8, -7.2]) {
+    addBox(farmGrp, 0.36, 0.16, 0.36, matRoofTile, [fx, 3.86, -6.8], [0, 0, fx < -10 ? -0.25 : 0.25], true);
+  }
+  addAOShadow(farmGrp, -11.0, 0.02, -6.8, 4.2, 2.8, 0.32);
+  world.add(farmGrp);
+
+  // Readable Village Sign: XI'AN · 1974 (clear sightline at [-6.2, 2.35, -3.0])
+  makeSignBoard(world, "XI'AN · 1974", [-6.2, 2.35, -3.0], [2.2, 0.72], 'wood', 0.22);
+
+  // --- E. Zone A Well Rim Props (Tripod Pulley, Spoil Mounds, Wheelbarrow, Jars, Baskets) ---
+  // Wooden Tripod Pulley Hoist straddling north-east rim of well pit
+  const tripodGrp = new THREE.Group();
+  const tripodApex = new THREE.Vector3(0.15, 2.75, -0.35);
+  const tripodFeet = [
+    new THREE.Vector3(-2.45, 0.0, -2.45),
+    new THREE.Vector3(2.35, 0.0, -2.45),
+    new THREE.Vector3(-0.35, 0.0, 2.55),
+  ];
+  for (const ft of tripodFeet) {
+    const d = tripodApex.clone().sub(ft);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, d.length(), 10), matDarkWood);
+    pole.position.copy(ft).lerp(tripodApex, 0.5);
+    pole.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    pole.castShadow = true;
+    kit.inked(pole, 25);
+    tripodGrp.add(pole);
+  }
+  const pulleyWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.08, 16), matWood);
+  pulleyWheel.rotation.z = Math.PI / 2;
+  pulleyWheel.position.set(0.15, 2.52, -0.35);
+  tripodGrp.add(pulleyWheel);
+  // Animated rope + dirt bucket
+  const hoistRope = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.6, 8), matRope);
+  hoistRope.position.set(0.15, 1.22, -0.35);
+  tripodGrp.add(hoistRope);
+  const hoistBucket = new THREE.Group();
+  const bBody = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.20, 0.36, 12), matWood);
+  bBody.castShadow = true;
+  kit.inked(bBody, 25);
+  hoistBucket.add(bBody);
+  const bDirt = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), matSoilDark);
+  bDirt.scale.set(1, 0.42, 1);
+  bDirt.position.y = 0.16;
+  hoistBucket.add(bDirt);
+  hoistBucket.position.set(0.15, 0.18, -0.35);
+  tripodGrp.add(hoistBucket);
+  world.add(tripodGrp);
+
+  // Dirt spoil mounds around well rim
+  const spoilSpecs = [
+    [-3.1, 0.38, -0.8, 1.15, 0.55, 0.95],
+    [-2.8, 0.32, 1.5, 0.95, 0.45, 0.85],
+    [1.6, 0.34, 3.1, 1.1, 0.48, 0.85],
+    [-1.2, 0.30, -3.2, 1.05, 0.45, 0.8],
+  ];
+  for (const [sx, sy, sz, rx, ry, rz] of spoilSpecs) {
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), matSoilDark);
+    mound.scale.set(rx, ry, rz);
+    mound.position.set(sx, sy * 0.4, sz);
+    mound.castShadow = mound.receiveShadow = true;
+    world.add(mound);
+    addAOShadow(world, sx, 0.0, sz, rx * 1.1, rz * 1.1, 0.25);
+  }
+
+  // Wooden Spoked Wheelbarrow (animated in B05 by Yang Quanyi)
+  function makeWheelbarrow() {
+    const g = new THREE.Group();
+    addBox(g, 0.88, 0.34, 0.56, matWood, [0, 0.46, 0], [0, 0, 0.08], true);
+    const dirt = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), matSoilDark);
+    dirt.scale.set(1.2, 0.55, 0.82);
+    dirt.position.set(0, 0.62, 0);
+    g.add(dirt);
+    for (const sz of [-0.24, 0.24]) {
+      addBox(g, 1.45, 0.06, 0.06, matDarkWood, [0.15, 0.36, sz]);
+      addBox(g, 0.06, 0.36, 0.06, matDarkWood, [0.32, 0.18, sz]);
     }
+    const wheel = new THREE.Group();
+    wheel.position.set(-0.56, 0.26, 0);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 8, 20), matDarkWood);
+    wheel.add(rim);
+    for (let k = 0; k < 6; k++) {
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.46, 6), matWood);
+      sp.rotation.z = (k * Math.PI) / 6;
+      wheel.add(sp);
+    }
+    g.add(wheel);
+    g.userData.wheel = wheel;
+    return g;
+  }
+  const wheelbarrow = makeWheelbarrow();
+  wheelbarrow.position.set(-3.4, 0.0, 2.3);
+  wheelbarrow.rotation.y = 0.4;
+  world.add(wheelbarrow);
+
+  // Terracotta water jars & broken pottery shards near well rim
+  function makeClayJar(parent, pos, scale = 1) {
+    const pts = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.16, 0.02),
+      new THREE.Vector2(0.28, 0.24),
+      new THREE.Vector2(0.26, 0.46),
+      new THREE.Vector2(0.14, 0.58),
+      new THREE.Vector2(0.17, 0.65),
+      new THREE.Vector2(0.13, 0.65),
+    ];
+    const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), matTerracotta);
+    m.scale.setScalar(scale);
+    m.position.set(...pos);
+    m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    addAOShadow(parent, pos[0], pos[1], pos[2], 0.32 * scale, 0.32 * scale, 0.25);
+    return m;
+  }
+  makeClayJar(world, [-2.7, 0.0, -2.5], 0.95);
+  makeClayJar(world, [-3.3, 0.0, -2.2], 0.78);
+  makeClayJar(world, [2.7, 0.0, -2.6], 0.88);
+  // Bamboo carrying pole with two wooden buckets
+  const poleGrp = new THREE.Group();
+  poleGrp.position.set(-4.6, 0.36, -1.8);
+  poleGrp.rotation.y = 0.6;
+  addBox(poleGrp, 1.7, 0.05, 0.05, matDryStalk, [0, 0.16, 0]);
+  for (const bx of [-0.72, 0.72]) {
+    const bk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.32, 10), matWood);
+    bk.position.set(bx, -0.18, 0);
+    bk.castShadow = true;
+    poleGrp.add(bk);
+  }
+  world.add(poleGrp);
+
+  // Cracked dry wooden water trough & wooden rake near drought crop edge
+  const trough = new THREE.Group();
+  trough.position.set(-4.8, 0.0, 4.2);
+  trough.rotation.y = 0.25;
+  addBox(trough, 1.45, 0.42, 0.56, matDarkWood, [0, 0.21, 0], [0, 0, 0], true);
+  addBox(trough, 1.32, 0.32, 0.42, matSoilDark, [0, 0.28, 0]);
+  addAOShadow(world, -4.8, 0.0, 4.2, 0.95, 0.48, 0.30);
+  world.add(trough);
+  // Broken terracotta pottery shards cluster near well rim
+  for (let i = 0; i < 6; i++) {
+    const sh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.13, 0.14, 7, 1, true, i * 0.9, 1.4),
+      matTerracotta
+    );
+    sh.position.set(-2.35 + (i % 3) * 0.28, 0.06, -1.85 - Math.floor(i / 3) * 0.28);
+    sh.rotation.set(0.8 + i * 0.3, i * 1.1, 0.4);
+    world.add(sh);
+  }
+  // Wooden rake leaning on spoil mound
+  const rake = new THREE.Group();
+  rake.position.set(-3.4, 0.0, 0.8);
+  rake.rotation.set(0.15, 0.5, -0.35);
+  addBox(rake, 0.04, 1.45, 0.04, matWood, [0, 0.72, 0]);
+  addBox(rake, 0.48, 0.05, 0.05, matDarkWood, [0, 0.08, 0]);
+  for (let t = -0.20; t <= 0.20; t += 0.08) addBox(rake, 0.02, 0.10, 0.02, matIron, [t, 0.03, 0.04]);
+  world.add(rake);
+
+  // Woven bamboo baskets
+  for (const [bx, bz] of [[-2.6, 2.7], [2.8, 2.4]]) {
+    const bsk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.34, 12), matDryStalk);
+    bsk.position.set(bx, 0.17, bz);
+    bsk.castShadow = true;
+    world.add(bsk);
+  }
+
+  // --- F. Bounded Parched Crop Beds (foliage_allowed: true ONLY inside bounded soil beds!) ---
+  const dryStalks = [];
+  function buildCropBed(x0, x1, z0, z1, seed) {
+    const rnd = mulberry32(seed);
+    const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) * 0.5, cz = (z0 + z1) * 0.5;
+    // Low earth bund border
+    addBox(world, w + 0.3, 0.14, 0.22, matSoilDark, [cx, 0.07, z0]);
+    addBox(world, w + 0.3, 0.14, 0.22, matSoilDark, [cx, 0.07, z1]);
+    addBox(world, 0.22, 0.14, d + 0.3, matSoilDark, [x0, 0.07, cz]);
+    addBox(world, 0.22, 0.14, d + 0.3, matSoilDark, [x1, 0.07, cz]);
+    // Dark parched soil bed
+    addBox(world, w, 0.04, d, matSoilDark, [cx, 0.02, cz]);
+    // Withered drought cornstalks strictly inside [x0+0.4, x1-0.4] x [z0+0.4, z1-0.4]
+    for (let sx = x0 + 0.55; sx <= x1 - 0.55; sx += 0.95) {
+      for (let sz = z0 + 0.55; sz <= z1 - 0.55; sz += 1.05) {
+        const g = new THREE.Group();
+        const h = 0.72 + rnd() * 0.48;
+        g.position.set(sx + (rnd() - 0.5) * 0.2, 0.04, sz + (rnd() - 0.5) * 0.2);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, h, 6), matDryStalk);
+        stem.position.y = h * 0.5;
+        stem.rotation.z = (rnd() - 0.5) * 0.28;
+        stem.castShadow = true;
+        g.add(stem);
+        // Drooping withered leaves
+        for (let lv = 0; lv < 3; lv++) {
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.07), matDryStalk);
+          leaf.position.set((lv % 2 === 0 ? 1 : -1) * 0.12, h * (0.45 + lv * 0.2), 0);
+          leaf.rotation.z = (lv % 2 === 0 ? -0.65 : 0.65);
+          leaf.rotation.y = lv * 1.1;
+          g.add(leaf);
+        }
+        world.add(g);
+        dryStalks.push({ grp: g, phase: rnd() * Math.PI * 2, baseZ: g.rotation.z });
+      }
+    }
+  }
+  buildCropBed(2.6, 8.2, 3.6, 10.2, 197410);
+  buildCropBed(-14.0, -5.2, 3.4, 9.8, 197411);
+
+  // Distant persimmon trees strictly in earth planters outside road/courtyard
+  const treeCanopies = [];
+  function makeDryTree(x, z, scale = 1.0, seed = 1) {
+    const rnd = mulberry32(seed);
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    // Earth planter ring
+    const planter = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.16, 12), matSoilDark);
+    planter.position.y = 0.08;
+    g.add(planter);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * scale, 0.18 * scale, 2.2 * scale, 8), matDarkWood);
+    trunk.position.y = 1.1 * scale;
+    trunk.castShadow = true;
+    g.add(trunk);
+    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x7c7442, roughness: 0.9 });
+    const crown = new THREE.Group();
+    crown.position.y = 2.35 * scale;
+    for (let i = 0; i < 4; i++) {
+      const puff = new THREE.Mesh(new THREE.DodecahedronGeometry((0.68 + rnd() * 0.24) * scale, 1), foliageMat);
+      puff.position.set((rnd() - 0.5) * 0.9 * scale, (rnd() - 0.3) * 0.5 * scale, (rnd() - 0.5) * 0.9 * scale);
+      puff.castShadow = true;
+      crown.add(puff);
+    }
+    g.add(crown);
+    world.add(g);
+    treeCanopies.push({ grp: crown, phase: seed * 1.3 });
+  }
+  makeDryTree(-16.5, -4.5, 1.15, 71);
+  makeDryTree(-16.0, 5.5, 1.05, 72);
+  makeDryTree(5.5, -6.5, 1.1, 73);
+  makeDryTree(-3.5, -9.5, 1.2, 74);
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 4. HERO PROPS INSIDE WELL PIT (Headless Terracotta Warrior Torso + Bronze Arrowheads)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const pitHeroGrp = new THREE.Group();
+  pitHeroGrp.position.set(0.35, -2.2, -0.15);
+  world.add(pitHeroGrp);
+
+  // Sculpted life-size (1.85m full height -> 1.55m headless torso+legs) Terracotta Warrior
+  const headlessStatue = new THREE.Group();
+  // Legs & pleated tunic skirt
+  for (const sx of [-0.14, 0.14]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.65, 10), matTerracottaDark);
+    leg.position.set(sx, 0.32, 0);
+    leg.castShadow = leg.receiveShadow = true;
+    headlessStatue.add(leg);
+  }
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.48, 14), matTerracotta);
+  skirt.position.y = 0.68;
+  skirt.castShadow = skirt.receiveShadow = true;
+  kit.inked(skirt, 28, 0x3a2216);
+  headlessStatue.add(skirt);
+  // Armored torso core
+  const torsoCore = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.23, 0.64, 14), matTerracottaArmor);
+  torsoCore.position.y = 1.16;
+  torsoCore.castShadow = torsoCore.receiveShadow = true;
+  kit.inked(torsoCore, 28, 0x3a2216);
+  headlessStatue.add(torsoCore);
+  // Sculpted lamellar armor plates (chest & waist bands)
+  for (let row = 0; row < 4; row++) {
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.11, 0.34), matTerracottaArmor);
+    plate.position.set(0, 0.94 + row * 0.135, 0.02);
+    plate.castShadow = true;
+    kit.inked(plate, 32, 0x3b2316);
+    headlessStatue.add(plate);
+  }
+  // Broad sculpted shoulders + pauldrons (revealed in B02!)
+  for (const sx of [-0.31, 0.31]) {
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10), matTerracottaArmor);
+    sh.scale.set(1.15, 0.85, 0.92);
+    sh.position.set(sx, 1.44, 0);
+    sh.castShadow = true;
+    headlessStatue.add(sh);
+    // Upper clay arms resting at sides
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.52, 10), matTerracotta);
+    arm.position.set(sx * 1.06, 1.15, 0.04);
+    arm.rotation.z = sx > 0 ? -0.08 : 0.08;
+    arm.castShadow = true;
+    headlessStatue.add(arm);
+  }
+  // Hollow circular clay neck rim (looks like a jar mouth when buried up to y = 1.52!)
+  const neckRim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.032, 10, 20), matTerracotta);
+  neckRim.rotation.x = Math.PI / 2;
+  neckRim.position.y = 1.56;
+  neckRim.castShadow = true;
+  headlessStatue.add(neckRim);
+  const neckHole = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.12, 14), new THREE.MeshStandardMaterial({ color: 0x26160e, roughness: 0.98 }));
+  neckHole.position.y = 1.50;
+  headlessStatue.add(neckHole);
+  // Sculpted armor rivets, shoulder straps & Qin officer waist knot
+  for (let row = 0; row < 4; row++) {
+    for (const rx of [-0.17, -0.06, 0.06, 0.17]) {
+      const riv = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), matTerracotta);
+      riv.position.set(rx, 0.94 + row * 0.135, 0.195);
+      headlessStatue.add(riv);
+    }
+  }
+  for (const sx of [-0.14, 0.14]) {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.16, 0.28), matTerracottaDark);
+    strap.position.set(sx, 1.48, 0.01);
+    headlessStatue.add(strap);
+  }
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.06), matBronze);
+  buckle.position.set(0, 0.88, 0.25);
+  headlessStatue.add(buckle);
+  // Belt sash
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.032, 8, 18), matTerracottaDark);
+  belt.rotation.x = Math.PI / 2;
+  belt.position.y = 0.88;
+  headlessStatue.add(belt);
+  pitHeroGrp.add(headlessStatue);
+
+  // Dynamic dirt mound burying the statue — smoothly lowers as Yang uncovers shoulders (B02) and full torso (B08)
+  const burialDirt = new THREE.Group();
+  const dirtMain = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 1.18, 1.48, 16), matSoilDark);
+  dirtMain.position.y = 0.74;
+  dirtMain.receiveShadow = true;
+  burialDirt.add(dirtMain);
+  const dirtCap = new THREE.Mesh(new THREE.SphereGeometry(0.84, 14, 10), matSoilDark);
+  dirtCap.scale.set(1.0, 0.24, 1.0);
+  dirtCap.position.y = 1.45;
+  burialDirt.add(dirtCap);
+  pitHeroGrp.add(burialDirt);
+
+  // Gleaming Bronze Arrowheads & Spear Tip Cluster at statue base (revealed in B10!)
+  const bronzeCluster = new THREE.Group();
+  bronzeCluster.position.set(0.35, -2.16, 0.55);
+  function makeBronzeArrowhead(scale = 1) {
+    const g = new THREE.Group();
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.055 * scale, 0.24 * scale, 3), matBronze);
+    head.rotation.x = Math.PI / 2;
+    head.castShadow = true;
+    g.add(head);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.036 * scale, 0.026 * scale, 0.055 * scale, 8), matBronze);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.z = -0.11 * scale;
+    g.add(collar);
+    const tang = new THREE.Mesh(new THREE.CylinderGeometry(0.014 * scale, 0.010 * scale, 0.16 * scale, 6), matBronzePatina);
+    tang.rotation.x = Math.PI / 2;
+    tang.position.z = -0.19 * scale;
+    g.add(tang);
+    return g;
+  }
+  const arrowSpecs = [
+    [-0.22, 0.04, 0.05, 0.2, 0.6, 1.15],
+    [0.05, 0.05, -0.08, -0.15, 1.4, 1.25],
+    [0.24, 0.04, 0.12, 0.1, -0.8, 1.10],
+    [-0.08, 0.04, 0.22, 0.05, 2.3, 1.05],
+    [0.16, 0.05, -0.22, -0.1, -1.9, 1.20],
+  ];
+  for (const [ax, ay, az, rx, ry, sc] of arrowSpecs) {
+    const ah = makeBronzeArrowhead(sc);
+    ah.position.set(ax, ay, az);
+    ah.rotation.set(rx, ry, 0);
+    bronzeCluster.add(ah);
+  }
+  // Larger gleaming bronze spearhead beside arrowheads
+  const spearTip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.42, 4), matBronze);
+  spearTip.rotation.set(Math.PI / 2 - 0.1, 0.55, 0);
+  spearTip.position.set(-0.34, 0.06, -0.14);
+  bronzeCluster.add(spearTip);
+  world.add(bronzeCluster);
+
+  // Hero arrowhead picked up by Yang in B10
+  const heldArrowhead = makeBronzeArrowhead(1.45);
+  heldArrowhead.position.set(0.32, -2.14, 0.62);
+  world.add(heldArrowhead);
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 5. ZONE B: TERRACOTTA ARMY PIT 1 VAULT, WARRIORS, HORSES, CHARIOT & MAUSOLEUM
+  // ═══════════════════════════════════════════════════════════════════════════
+  const pit1Grp = new THREE.Group();
+  world.add(pit1Grp);
+
+  // Grey Qin brick vault floor (x: [9.0, 32.0], z: [-22.0, 6.0], y: -2.4)
+  addBox(pit1Grp, 23.2, 0.35, 28.2, matQinBrick, [20.5, -2.575, -8.0]);
+  // Vault perimeter earthen walls
+  addBox(pit1Grp, 23.4, 2.6, 0.4, matRammed, [20.5, -1.2, 6.1]);
+  addBox(pit1Grp, 23.4, 2.6, 0.4, matRammed, [20.5, -1.2, -22.1]);
+  addBox(pit1Grp, 0.4, 2.6, 28.4, matRammed, [32.1, -1.2, -8.0]);
+  // West vault wall split with 4.6m opening for the Corridor Ramp (z: [-2.2, 2.2])
+  addBox(pit1Grp, 0.4, 2.6, 19.8, matRammed, [8.9, -1.2, -12.1]);
+  addBox(pit1Grp, 0.4, 2.6, 3.8, matRammed, [8.9, -1.2, 4.1]);
+
+  // Authentic Rammed-Earth Partition Walls with ancient timber beam ledges & brick coping
+  for (const pz of [-14.2, -8.4, 2.6]) {
+    addBox(pit1Grp, 20.6, 0.14, 1.08, matStone, [20.4, -0.02, pz], [0, 0, 0], true);
+    addBox(pit1Grp, 20.6, 0.12, 1.12, matDarkWood, [20.4, -2.34, pz]);
+  }
+  // Authentic Rammed-Earth Partition Walls dividing Pit 1 corridors
+  for (const pz of [-14.2, -8.4, 2.6]) {
+    addBox(pit1Grp, 20.5, 2.35, 0.95, matRammed, [20.4, -1.22, pz], [0, 0, 0], true);
+    // Ancient charred timber support columns along partition walls
+    for (let cx = 11.5; cx <= 29.5; cx += 4.5) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.5, 8), matDarkWood);
+      col.position.set(cx, -1.15, pz + (pz < 0 ? 0.56 : -0.56));
+      col.castShadow = true;
+      pit1Grp.add(col);
+    }
+  }
+
+  // Archaeologist timber observation catwalk along south/west rim (y = 0.0)
+  addBox(pit1Grp, 18.0, 0.14, 2.2, matWood, [19.5, 0.02, 4.4], [0, 0, 0], true);
+  for (let rx = 11.0; rx <= 28.0; rx += 2.4) {
+    addBox(pit1Grp, 0.09, 1.0, 0.09, matDarkWood, [rx, 0.52, 3.4], [0, 0, 0], true);
+  }
+  addBox(pit1Grp, 17.4, 0.07, 0.07, matDarkWood, [19.5, 0.96, 3.4]);
+
+  // Canvas Archaeology Sun Canopy Trusses high above Pit 1 (keeps sky & mausoleum visible)
+  for (const cx of [12.0, 29.0]) {
+    addBox(pit1Grp, 0.16, 6.2, 0.16, matDarkWood, [cx, 3.1, 5.4], [0, 0, 0], true);
+    addBox(pit1Grp, 0.16, 6.2, 0.16, matDarkWood, [cx, 3.1, -18.5], [0, 0, 0], true);
+  }
+  addBox(pit1Grp, 0.16, 6.2, 0.16, matDarkWood, [20.5, 3.1, 5.4], [0, 0, 0], true);
+  addBox(pit1Grp, 19.0, 0.12, 2.4, matCanvas, [20.5, 6.1, 4.6], [0.18, 0, 0]);
+
+  // Excavation floodlights & archaeologist equipment (crates, grid strings, marker flags, tripod)
+  const lamp1 = kit.glowLamp(pit1Grp, [11.2, 2.6, 3.5], { color: 0xffe09c, intensity: 4.5, distance: 14, haloSize: 1.4 });
+  const lamp2 = kit.glowLamp(pit1Grp, [19.2, 2.6, 3.5], { color: 0xffe09c, intensity: 4.5, distance: 14, haloSize: 1.4 });
+  addBox(pit1Grp, 0.08, 2.6, 0.08, matIron, [11.2, 1.3, 3.5]);
+  addBox(pit1Grp, 0.08, 2.6, 0.08, matIron, [19.2, 1.3, 3.5]);
+  // Wooden artifact crates on catwalk & corridor
+  addBox(pit1Grp, 0.85, 0.55, 0.62, matWood, [13.2, 0.35, 4.8], [0, 0.12, 0], true);
+  addBox(pit1Grp, 0.72, 0.48, 0.54, matWood, [14.1, 0.31, 4.9], [0, -0.2, 0], true);
+  addBox(pit1Grp, 0.78, 0.52, 0.58, matWood, [6.2, -2.02, 1.5], [0, 0.18, 0], true);
+  // Surveyor tripod theodolite on rim
+  const theoGrp = new THREE.Group();
+  theoGrp.position.set(16.4, 0.08, 4.1);
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3;
+    addBox(theoGrp, 0.04, 1.25, 0.04, matDarkWood, [Math.cos(a) * 0.22, 0.6, Math.sin(a) * 0.22], [Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18]);
+  }
+  addBox(theoGrp, 0.22, 0.18, 0.28, matBronze, [0, 1.28, 0], [0, 0.3, 0], true);
+  pit1Grp.add(theoGrp);
+
+  // Fluttering archaeology marker flags along Pit 1 excavation grid
+  const markerFlags = [];
+  const flagMat = new THREE.MeshStandardMaterial({ color: 0xe64a2e, roughness: 0.75, side: THREE.DoubleSide });
+  const flagCoords = [[12.6, 2.0], [15.4, 2.0], [18.4, 2.0], [12.6, -3.2], [16.8, -3.2], [21.2, -3.2]];
+  for (let i = 0; i < flagCoords.length; i++) {
+    const [fx, fz] = flagCoords[i];
+    const fg = new THREE.Group();
+    fg.position.set(fx, -2.4, fz);
+    addBox(fg, 0.025, 0.75, 0.025, matDarkWood, [0, 0.375, 0]);
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.16), flagMat);
+    cloth.position.set(0.13, 0.65, 0);
+    fg.add(cloth);
+    pit1Grp.add(fg);
+    markerFlags.push({ cloth, ph: i * 1.1 });
+  }
+
+  // Readable PIT 1 · XI'AN Sign at [10.8, 1.85, 3.8]
+  makeSignBoard(pit1Grp, "PIT 1 · XI'AN", [10.8, 1.85, 3.8], [2.4, 0.72], 'wood', -0.25);
+
+  // --- Sculpted 3D Terracotta Warrior Builder (Full standing warrior + gleaming PBR bronze weapon!) ---
+  const warriorBlades = [];
+  function makeTerracottaWarrior(x, z, variant = 0, isHero = false) {
+    const g = new THREE.Group();
+    g.position.set(x, -2.4, z);
+    // Ground plinth & AO shadow
+    addBox(g, 0.62, 0.07, 0.54, matStone, [0, 0.035, 0]);
+    // Legs
+    for (const sx of [-0.13, 0.13]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.66, 8), matTerracottaDark);
+      leg.position.set(sx, 0.38, 0);
+      leg.castShadow = true;
+      g.add(leg);
+    }
+    // Robe skirt
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.46, 12), matTerracotta);
+    skirt.position.y = 0.74;
+    skirt.castShadow = true;
+    g.add(skirt);
+    // Torso + lamellar armor
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.60, 12), matTerracottaArmor);
+    torso.position.y = 1.18;
+    torso.castShadow = true;
+    g.add(torso);
+    if (isHero || variant % 2 === 0) {
+      const nPlates = isHero ? 5 : 3;
+      for (let r = 0; r < nPlates; r++) {
+        const pl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.095, 0.32), matTerracottaArmor);
+        pl.position.set(0, 0.96 + r * (0.48 / nPlates), 0.015);
+        if (isHero) kit.inked(pl, 30, 0x321c10);
+        g.add(pl);
+      }
+    }
+    // Shoulders & Arms
+    for (const sx of [-0.28, 0.28]) {
+      const sh = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 8), matTerracottaArmor);
+      sh.position.set(sx, 1.44, 0);
+      g.add(sh);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.056, 0.48, 8), matTerracotta);
+      arm.position.set(sx, 1.22, sx > 0 ? 0.14 : 0.04);
+      arm.rotation.x = sx > 0 ? -0.45 : -0.15;
+      g.add(arm);
+    }
+    // Sculpted Clay Head + Topknot Bun
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 12), matTerracotta);
+    head.scale.set(0.92, 1.12, 0.96);
+    head.position.set(0, 1.68, 0.02);
+    head.castShadow = true;
+    g.add(head);
+    // Topknot hair bun (offset slightly right like real Qin warriors)
+    const bun = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.11, 8), matTerracottaDark);
+    bun.position.set(variant % 2 === 0 ? 0.04 : -0.04, 1.87, -0.02);
+    bun.rotation.z = variant % 2 === 0 ? -0.18 : 0.18;
+    g.add(bun);
+    // Facial ridge (nose & brows for close-up realism)
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.075, 0.05), matTerracotta);
+    nose.position.set(0, 1.67, 0.16);
+    g.add(nose);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.028, 0.04), matTerracottaDark);
+    brow.position.set(0, 1.73, 0.15);
+    g.add(brow);
+    if (isHero) {
+      // Mustache & cheek detail on hero warrior
+      const stache = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.024, 0.03), matTerracottaDark);
+      stache.position.set(0, 1.61, 0.16);
+      g.add(stache);
+    }
+
+    // Real Gleaming Metallic PBR Bronze Weapon (Ge Halberd or Bronze Spear!)
+    const wep = new THREE.Group();
+    wep.position.set(0.32, 0.08, 0.24);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 2.38, 8), matDarkWood);
+    shaft.position.y = 1.19;
+    wep.add(shaft);
+    // Bronze spear tip
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.42, 4), matBronze);
+    tip.position.y = 2.52;
+    tip.castShadow = true;
+    wep.add(tip);
+    // Ge halberd side blade (for halberdiers & hero)
+    if (isHero || variant % 3 !== 0) {
+      const geBlade = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.078, 0.022), matBronze);
+      geBlade.position.set(-0.14, 2.26, 0);
+      geBlade.rotation.z = 0.08;
+      wep.add(geBlade);
+      const geTip = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.16, 4), matBronze);
+      geTip.rotation.z = Math.PI / 2 + 0.08;
+      geTip.position.set(-0.34, 2.24, 0);
+      wep.add(geTip);
+      const geRing = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.012, 6, 12), matBronze);
+      geRing.rotation.x = Math.PI / 2;
+      geRing.position.y = 2.34;
+      wep.add(geRing);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.14, 8), matBronzePatina);
+      collar.position.y = 2.26;
+      wep.add(collar);
+    }
+    g.add(wep);
+    warriorBlades.push(tip);
+    pit1Grp.add(g);
     return g;
   }
 
-  const bombAlpha = buildMark39Bomb();
-  const bombBeta = buildMark39Bomb();
-  scene.add(bombAlpha, bombBeta);
-
-  // Orange-and-white Parachute canopy attached to bombAlpha (deploys at t >= 30.15s)
-  const chuteGroup = new T.Group();
-  const chuteTex = makeCanvasTex(512, 256, (ctx, w, h) => {
-    for (let i = 0; i < 12; i++) {
-      ctx.fillStyle = i % 2 === 0 ? '#f05a1e' : '#f5f2e8';
-      ctx.fillRect((i * w) / 12, 0, w / 12 + 1, h);
+  // Build 4 military ranks of Terracotta Warriors (32 statues total!)
+  // Corridor 1 (z = -0.8 to 1.4) & Corridor 2 (z = -6.8 to -3.8) & Corridor 3 (z = -12.6 to -10.2)
+  const rowXs = [13.4, 16.2, 19.0, 22.0]; // 4 deep rows
+  const colZs = [1.2, 0.0, -1.2, -2.4, -4.4, -5.8, -10.4, -12.0]; // 8 across
+  let wIdx = 0;
+  for (let r = 0; r < rowXs.length; r++) {
+    for (let c = 0; c < colZs.length; c++) {
+      const wx = rowXs[r];
+      const wz = colZs[c];
+      // Leave flank corridor clear for War Horses & Chariot at x=[14..20], z=[-7.4..-4.0]
+      if (wx >= 13.8 && wx <= 21.0 && wz >= -7.4 && wz <= -3.8) continue;
+      const isHero = r === 0 && c === 2; // x=13.4, z=-1.2 Hero Warrior for B14 macro!
+      const wObj = makeTerracottaWarrior(wx, wz, wIdx++, isHero);
+      wObj.rotation.y = -Math.PI / 2; // Facing west toward Yang & camera!
     }
-  });
-  const canopy = new T.Mesh(
-    new T.SphereGeometry(2.4, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52),
-    new T.MeshStandardMaterial({ map: chuteTex, side: T.DoubleSide, roughness: 0.78 })
-  );
-  canopy.position.y = 3.2;
-  chuteGroup.add(canopy);
-  for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * Math.PI * 2;
-    const cord = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 3.4, 6), whiteTrimMat);
-    cord.position.set(Math.cos(ang) * 1.05, 1.85, Math.sin(ang) * 1.05);
-    cord.rotation.z = -Math.cos(ang) * 0.56;
-    cord.rotation.x = Math.sin(ang) * 0.56;
-    chuteGroup.add(cord);
-  }
-  chuteGroup.position.set(0, 1.9, 0);
-  bombAlpha.add(chuteGroup);
-
-  // 200x HIROSHIMA Visual Scale Rig (Beat 7: stacked vertically for 9:16 portrait clarity, clear of B-52!)
-  const scaleRig = new T.Group();
-  scaleRig.position.set(9.0, 19.2, 1.5);
-  zoneB.add(scaleRig);
-  const hiroOrb = new T.Mesh(
-    new T.SphereGeometry(0.22, 20, 20),
-    new T.MeshBasicMaterial({ color: '#ffe078' })
-  );
-  hiroOrb.position.set(-0.95, -1.35, 0.2);
-  const hiroLabel = makeSignBoard('1x HIROSHIMA', null, 1.55, 0.42, '#2b241d', '#ffe17a', '#ffba42');
-  hiroLabel.position.set(0.35, -1.35, 0.2);
-
-  const mk39Orb = new T.Mesh(
-    new T.SphereGeometry(1.38, 28, 28),
-    new T.MeshStandardMaterial({ color: '#ff521a', emissive: '#ff3b0a', emissiveIntensity: 1.55, roughness: 0.35 })
-  );
-  mk39Orb.position.set(0.0, 0.45, -0.1);
-  const mk39Halo = new T.Mesh(
-    new T.SphereGeometry(1.62, 24, 24),
-    new T.MeshBasicMaterial({ color: '#ff8a24', transparent: true, opacity: 0.24 })
-  );
-  mk39Halo.position.copy(mk39Orb.position);
-  const sign200x = makeSignBoard('200x HIROSHIMA', '4 MEGATON MARK 39', 2.65, 0.78, '#4a1210', '#ffffff', '#ff642e');
-  sign200x.position.set(0.0, 2.55, 0.25);
-  scaleRig.add(hiroOrb, hiroLabel, mk39Orb, mk39Halo, sign200x);
-
-  // ==================== ZONE C: MARK 39 WARHEAD SWITCH BAY (X: 4..16) ====================
-  const zoneC = new T.Group();
-  scene.add(zoneC);
-
-  // Steel floor deck (X: 4.5..15.5, Z: -9.5..1.5) — ZERO grass!
-  const bayFloor = new T.Mesh(
-    new T.BoxGeometry(11.0, 0.14, 11.0),
-    new T.MeshStandardMaterial({ map: steelDeckTex, roughness: 0.52, metalness: 0.65 })
-  );
-  bayFloor.position.set(10.0, 0.07, -4.0);
-  bayFloor.receiveShadow = true;
-  zoneC.add(bayFloor);
-
-  // Cutaway cylindrical steel ribs & riveted olive bulkhead (Z = -7.8)
-  zoneC.add(makeBox(11.0, 5.2, 0.35, oliveMetalMat, 10.0, 2.6, -8.1));
-  for (const rx of [5.0, 7.2, 12.8, 15.0]) {
-    const rib = new T.Mesh(new T.TorusGeometry(4.8, 0.18, 10, 24, Math.PI), darkMetalMat);
-    rib.position.set(rx, 0.2, -4.0);
-    rib.rotation.y = Math.PI / 2;
-    zoneC.add(rib);
   }
 
-  // Header sign: MK-39 ARMING PANEL (reserved rect: [10.0, 3.65, -7.8])
-  const signArming = makeSignBoard('MK-39 ARMING PANEL', null, 4.2, 0.65, '#1d242b', '#ffd54a', '#e8a838');
-  signArming.position.set(10.0, 3.65, -7.8);
-  zoneC.add(signArming);
-
-  // Recessed steel switch chassis (X: 7.4..12.6, Y: 1.5..3.1, Z: -7.8)
-  zoneC.add(makeBox(5.2, 1.75, 0.38, darkMetalMat, 10.0, 2.32, -7.85, true, true));
-
-  // 4 Hero Safety Switches (SW-1, SW-2, SW-3, SW-4)
-  const switches = [];
-  const swX = [8.35, 9.45, 10.55, 11.65];
-  const swNames = ['SW-1 BARO', 'SW-2 TIMER', 'SW-3 IMPACT', 'SW-4 LOW-VOLT'];
-  for (let i = 0; i < 4; i++) {
-    const swGroup = new T.Group();
-    swGroup.position.set(swX[i], 2.38, -7.64);
-    // Bezel plate with rivets & engraved SAFE/ARMED markings
-    swGroup.add(makeBox(0.86, 1.25, 0.12, switchBezelMat, 0, 0, 0, false, true));
-    // Recessed socket & hex collar nut
-    swGroup.add(makeBox(0.30, 0.38, 0.14, darkMetalMat, 0, 0.02, 0.04, false));
-    const hexNut = new T.Mesh(new T.CylinderGeometry(0.11, 0.12, 0.08, 6), brassMat);
-    hexNut.rotation.x = Math.PI / 2; hexNut.position.set(0, 0.02, 0.10);
-    swGroup.add(hexNut);
-    // Metallic LED bezel ring
-    const ledRing = new T.Mesh(new T.TorusGeometry(0.125, 0.024, 10, 18), darkMetalMat);
-    ledRing.position.set(0, 0.46, 0.10);
-    swGroup.add(ledRing);
-    // Pivotable chrome toggle lever
-    const leverPivot = new T.Group();
-    leverPivot.position.set(0, 0.02, 0.12);
-    const stem = new T.Mesh(new T.CylinderGeometry(0.045, 0.06, 0.44, 12), aluminumMat);
-    stem.rotation.x = Math.PI / 2;
-    stem.position.z = 0.22;
-    const tip = new T.Mesh(new T.SphereGeometry(0.085, 14, 14), i === 3 ? brassMat : aluminumMat);
-    tip.position.z = 0.44;
-    leverPivot.add(stem, tip);
-    swGroup.add(leverPivot);
-
-    // Status LED lamp (Green SAFE vs Red ARMED)
-    const ledMat = new T.MeshStandardMaterial({ color: '#22e56b', emissive: '#22e56b', emissiveIntensity: 1.6 });
-    const led = new T.Mesh(new T.SphereGeometry(0.11, 14, 14), ledMat);
-    led.position.set(0, 0.46, 0.1);
-    swGroup.add(led);
-
-    // Crisp switch label
-    const lbl = makeSignBoard(swNames[i], null, 0.84, 0.26, '#14181d', '#ffffff', i === 3 ? '#ffcb47' : '#8a95a5');
-    lbl.position.set(0, -0.46, 0.06);
-    swGroup.add(lbl);
-
-    zoneC.add(swGroup);
-    switches.push({ group: swGroup, pivot: leverPivot, ledMat, isHero: i === 3 });
-  }
-
-  // SW-4 Spark Burst (triggers at t=45.25s What-If flip)
-  const sw4Sparks = new T.Group();
-  sw4Sparks.position.set(11.65, 2.42, -7.25);
-  const sparkMat = new T.MeshBasicMaterial({ color: '#fff08a' });
-  const sparkLines = [];
-  for (let i = 0; i < 14; i++) {
-    const sp = new T.Mesh(new T.BoxGeometry(0.04, 0.45, 0.04), i % 2 === 0 ? sparkMat : new T.MeshBasicMaterial({ color: '#ff4422' }));
-    const ang = (i / 14) * Math.PI * 2;
-    sp.userData = { dx: Math.cos(ang), dy: Math.sin(ang), sp: 1.8 + rand() * 1.4 };
-    sw4Sparks.add(sp);
-    sparkLines.push(sp);
-  }
-  zoneC.add(sw4Sparks);
-
-  // High-Voltage Capacitor Bank & Copper Busbars (X: 5.5..7.2, Z: -7.5)
-  const capGroup = new T.Group();
-  capGroup.position.set(6.2, 1.5, -7.5);
-  for (let c = 0; c < 3; c++) {
-    const cyl = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 1.55, 16), copperMat);
-    cyl.position.set((c - 1) * 0.72, 0, 0);
-    addOutline(cyl, 1.03);
-    capGroup.add(cyl);
-    const topCap = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 0.22, 12), aluminumMat);
-    topCap.position.set((c - 1) * 0.72, 0.88, 0);
-    capGroup.add(topCap);
-  }
-  // Copper busbar linking capacitors to switch panel
-  capGroup.add(makeBox(2.4, 0.1, 0.12, copperMat, 1.1, 0.92, 0));
-  // Electric blue-white arc bolts (animate in Beat 11)
-  const arcMat = new T.MeshBasicMaterial({ color: '#6be5ff' });
-  const electricArcs = [];
-  for (let a = 0; a < 5; a++) {
-    const arc = makeBox(0.65, 0.055, 0.055, arcMat, -0.36 + a * 0.36, 1.02 + (a % 2) * 0.12, 0.15, false);
-    capGroup.add(arc);
-    electricArcs.push(arc);
-  }
-  zoneC.add(capGroup);
-
-  // Analog Voltmeter Gauge with animated needle (X: 13.7, Y: 2.35, Z: -7.65)
-  const voltGroup = new T.Group();
-  voltGroup.position.set(13.7, 2.35, -7.65);
-  const voltFaceTex = makeCanvasTex(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#f2ede0';
-    ctx.beginPath(); ctx.arc(128, 128, 120, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#1b1d22'; ctx.lineWidth = 10; ctx.stroke();
-    ctx.strokeStyle = '#d4261c'; ctx.lineWidth = 16;
-    ctx.beginPath(); ctx.arc(128, 128, 92, -0.5, 0.4); ctx.stroke();
-    ctx.fillStyle = '#1b1d22'; ctx.font = 'bold 28px Arial'; ctx.textAlign = 'center';
-    ctx.fillText('VOLTS', 128, 185);
-  });
-  const voltDial = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 0.14, 24), new T.MeshStandardMaterial({ map: voltFaceTex, roughness: 0.4 }));
-  voltDial.rotation.x = Math.PI / 2;
-  voltGroup.add(voltDial);
-  const voltNeedlePivot = new T.Group();
-  voltNeedlePivot.position.set(0, 0, 0.1);
-  const vNeedle = makeBox(0.05, 0.42, 0.03, redPaintMat, 0, 0.18, 0, false);
-  voltNeedlePivot.add(vNeedle);
-  voltGroup.add(voltNeedlePivot);
-  zoneC.add(voltGroup);
-
-  // Rotating Brass Interlock Gears (X: 13.7, Y: 1.05, Z: -7.65)
-  const gears = [];
-  for (let g = 0; g < 2; g++) {
-    const gear = new T.Group();
-    gear.position.set(13.3 + g * 0.78, 1.05 + g * 0.18, -7.62);
-    const disc = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.12, 16), brassMat);
-    disc.rotation.x = Math.PI / 2;
-    gear.add(disc);
-    for (let t = 0; t < 8; t++) {
-      const tooth = makeBox(0.12, 0.14, 0.12, brassMat, Math.cos((t / 8) * Math.PI * 2) * 0.4, Math.sin((t / 8) * Math.PI * 2) * 0.4, 0, false);
-      tooth.rotation.z = (t / 8) * Math.PI * 2;
-      gear.add(tooth);
+  // --- Sculpted Terracotta War Horses (4 statues) + Spoked Wooden War Chariot ---
+  function makeTerracottaHorse(x, z, rotY = -Math.PI / 2) {
+    const g = new THREE.Group();
+    g.position.set(x, -2.4, z);
+    g.rotation.y = rotY;
+    // Barrel body
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.92, 8, 14), matTerracotta);
+    body.rotation.x = Math.PI / 2;
+    body.position.set(0, 1.18, 0);
+    body.castShadow = body.receiveShadow = true;
+    kit.inked(body, 32, 0x3a2216);
+    g.add(body);
+    // 4 sculpted legs
+    for (const [lx, lz] of [[-0.18, 0.44], [0.18, 0.44], [-0.18, -0.44], [0.18, -0.44]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.052, 1.05, 8), matTerracottaDark);
+      leg.position.set(lx, 0.54, lz);
+      leg.castShadow = true;
+      g.add(leg);
     }
-    zoneC.add(gear);
-    gears.push(gear);
-  }
-
-  // EOD Floodlight Tripod, Yellow Hazard Barricade, USAF Recovery Toolbox
-  const tripod = new T.Group();
-  tripod.position.set(12.6, 0.14, -2.0);
-  tripod.add(new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 2.3, 8), darkMetalMat).translateY(1.15));
-  tripod.add(makeBox(0.65, 0.42, 0.32, new T.MeshBasicMaterial({ color: '#eef7ff' }), 0, 2.35, 0, false));
-  zoneC.add(tripod);
-
-  const hazTex = makeCanvasTex(256, 64, (ctx, w, h) => {
-    ctx.fillStyle = '#f0be24'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#181818';
-    for (let x = -64; x < w + 64; x += 48) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 24, 0); ctx.lineTo(x + 48, h); ctx.lineTo(x + 24, h); ctx.fill();
+    // Arched neck + mane ridge
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.68, 10), matTerracotta);
+    neck.position.set(0, 1.56, 0.54);
+    neck.rotation.x = 0.46;
+    neck.castShadow = true;
+    g.add(neck);
+    const mane = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.12), matTerracottaDark);
+    mane.position.set(0, 1.62, 0.42);
+    mane.rotation.x = 0.46;
+    g.add(mane);
+    // Sculpted saddle blanket, hooves, chest harness & tapered equine head/muzzle
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.10, 0.56), matTerracottaArmor);
+    saddle.position.set(0, 1.46, -0.02);
+    g.add(saddle);
+    const chestStrap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.018, 6, 16), matBronze);
+    chestStrap.position.set(0, 1.24, 0.42);
+    g.add(chestStrap);
+    for (const [lx, lz] of [[-0.18, 0.44], [0.18, 0.44], [-0.18, -0.44], [0.18, -0.44]]) {
+      const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.11, 8), matStone);
+      hoof.position.set(lx, 0.055, lz);
+      g.add(hoof);
     }
-  });
-  const barricade = makeBox(2.4, 0.36, 0.12, new T.MeshStandardMaterial({ map: hazTex, roughness: 0.6 }), 6.0, 0.85, -1.6);
-  zoneC.add(barricade, makeBox(0.1, 0.9, 0.1, darkMetalMat, 5.0, 0.45, -1.6), makeBox(0.1, 0.9, 0.1, darkMetalMat, 7.0, 0.45, -1.6));
-  zoneC.add(makeBox(0.95, 0.48, 0.52, redPaintMat, 11.4, 0.38, -4.6, true, true)); // USAF toolbox
-
-  // ==================== SHARED BLAST DOOR WALL (X = 16.0, buildHoleWall) ====================
-  const bunkerWallMat = new T.MeshStandardMaterial({ color: '#454c46', roughness: 0.78 });
-  buildHoleWall(scene, {
-    axis: 'x', pos: 16.0, spanMin: -10.0, spanMax: 4.0, height: 5.4,
-    thickness: 0.42, holeCenter: -3.0, holeW: 2.6, holeH: 3.4,
-    mat: bunkerWallMat, frameMat: new T.MeshStandardMaterial({ map: hazTex, roughness: 0.55 })
-  });
-
-  // ==================== ZONE D: 1961 PENTAGON WAR ROOM (X: 16..32) ====================
-  const zoneD = new T.Group();
-  scene.add(zoneD);
-
-  // Linoleum floor (X: 16.2..31.8, Z: -9.8..3.8) — ZERO grass!
-  const warFloor = new T.Mesh(
-    new T.BoxGeometry(15.6, 0.14, 13.6),
-    new T.MeshStandardMaterial({ map: linoTex, roughness: 0.48, metalness: 0.12 })
-  );
-  warFloor.position.set(24.0, 0.07, -3.0);
-  warFloor.receiveShadow = true;
-  zoneD.add(warFloor);
-
-  // Command room walls & ceiling beams
-  const panelWallMat = new T.MeshStandardMaterial({ color: '#39413d', roughness: 0.75 });
-  zoneD.add(makeBox(16.0, 5.4, 0.3, panelWallMat, 24.0, 2.7, -9.9)); // north wall
-  zoneD.add(makeBox(0.3, 5.4, 14.0, panelWallMat, 32.0, 2.7, -3.0)); // east wall
-  zoneD.add(makeBox(16.0, 0.25, 14.0, darkMetalMat, 24.0, 5.4, -3.0, false)); // ceiling
-
-  // Reserved War Room Header Sign: EAST COAST ALERT ([24.0, 4.1, -9.6])
-  const signWarRoom = makeSignBoard('EAST COAST ALERT', 'DEFCON 1 — 1961', 4.6, 0.85, '#3b1010', '#ffeed4', '#ff3d2e');
-  signWarRoom.position.set(24.0, 4.1, -9.6);
-  zoneD.add(signWarRoom);
-
-  // Illuminated East Coast Tactical Map Table (X: 24.0, Y: 1.05, Z: -3.2)
-  const mapTable = new T.Group();
-  mapTable.position.set(24.0, 0.14, -3.2);
-  mapTable.add(makeBox(4.4, 0.96, 3.2, darkMetalMat, 0, 0.48, 0, true, true));
-  mapTable.add(makeBox(4.65, 0.14, 3.45, brassMat, 0, 0.98, 0, false));
-
-  // Dynamic East Coast Tactical Map Canvas (updates blast rings & fallout plume in drawAt(t)!)
-  const mapCanvas = document.createElement('canvas');
-  mapCanvas.width = 768; mapCanvas.height = 576;
-  const mctx = mapCanvas.getContext('2d');
-  const mapTex = new T.CanvasTexture(mapCanvas);
-  mapTex.colorSpace = T.SRGBColorSpace;
-  const mapSurface = new T.Mesh(
-    new T.PlaneGeometry(4.25, 3.05),
-    new T.MeshStandardMaterial({ map: mapTex, emissiveMap: mapTex, emissive: '#ffffff', emissiveIntensity: 0.65, roughness: 0.35 })
-  );
-  mapSurface.rotation.x = -Math.PI / 2;
-  mapSurface.position.y = 1.06;
-  mapTable.add(mapSurface);
-  zoneD.add(mapTable);
-
-  // 3D Glowing Blast Ring & Plume dome rising above the map table!
-  const blastDome = new T.Mesh(
-    new T.SphereGeometry(0.65, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.5),
-    new T.MeshBasicMaterial({ color: '#ff4214', transparent: true, opacity: 0.0 })
-  );
-  blastDome.position.set(23.1, 1.22, -2.35);
-  zoneD.add(blastDome);
-
-  // Overhead green banker-style pendant lamps
-  const greenLampMat = new T.MeshStandardMaterial({ color: '#1f613b', roughness: 0.35, metalness: 0.4 });
-  for (const lx of [22.4, 25.6]) {
-    zoneD.add(new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 1.4, 8), darkMetalMat).translateX(lx).translateY(4.7).translateZ(-3.2));
-    const shade = new T.Mesh(new T.ConeGeometry(0.52, 0.35, 16), greenLampMat);
-    shade.position.set(lx, 3.95, -3.2);
-    zoneD.add(shade);
-  }
-
-  // Red DEFCON alert strobe beacon on north wall
-  const warBeacon = new T.Mesh(new T.SphereGeometry(0.24, 14, 14), new T.MeshBasicMaterial({ color: '#ff2211' }));
-  warBeacon.position.set(24.0, 4.8, -9.55);
-  zoneD.add(warBeacon);
-
-  // Radar Oscilloscope Console, Reel-to-Reel Tape Recorder, Filing Cabinets, Red Hotline Phone, 04:00 AM Clock, Swivel Chairs
-  zoneD.add(makeBox(2.2, 2.1, 0.9, darkMetalMat, 19.8, 1.15, -8.9, true, true)); // radar console
-  const radarScreen = new T.Mesh(new T.CircleGeometry(0.42, 24), new T.MeshBasicMaterial({ color: '#1ee66d' }));
-  radarScreen.position.set(19.8, 1.65, -8.42);
-  zoneD.add(radarScreen);
-  zoneD.add(makeBox(1.8, 2.2, 0.85, darkMetalMat, 28.2, 1.2, -8.9, true, true)); // tape recorder
-  const reelL = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.08, 16), aluminumMat);
-  reelL.rotation.x = Math.PI / 2; reelL.position.set(27.8, 1.85, -8.44);
-  const reelR = reelL.clone(); reelR.position.x = 28.6;
-  zoneD.add(reelL, reelR);
-  // Filing cabinets & wall clock (04:00 AM)
-  zoneD.add(makeBox(1.1, 2.2, 0.9, oliveMetalMat, 30.6, 1.2, -7.2));
-  zoneD.add(makeBox(1.1, 2.2, 0.9, oliveMetalMat, 30.6, 1.2, -5.8));
-  const clockFace = makeSignBoard('04:00', 'AM', 0.9, 0.9, '#f2eee4', '#16181c', '#2b3036');
-  clockFace.position.set(28.2, 3.85, -9.65);
-  zoneD.add(clockFace);
-  // Red hotline phone & Geiger counter on map table corners
-  zoneD.add(makeBox(0.38, 0.22, 0.32, redPaintMat, 22.1, 1.3, -4.4, false));
-  zoneD.add(makeBox(0.42, 0.24, 0.28, new T.MeshStandardMaterial({ color: '#e5b822', roughness: 0.5 }), 25.8, 1.3, -4.4, false));
-  // Swivel chairs
-  for (const [cx, cz] of [[21.4, -1.3], [26.4, -1.3]]) {
-    zoneD.add(makeBox(0.68, 0.12, 0.68, darkMetalMat, cx, 0.55, cz));
-    zoneD.add(makeBox(0.68, 0.72, 0.12, darkMetalMat, cx, 0.95, cz + 0.3));
-  }
-
-  function redrawTacticalMap(blastP, plumeP, crimsonP) {
-    const w = mapCanvas.width, h = mapCanvas.height;
-    mctx.fillStyle = '#0c1b29';
-    mctx.fillRect(0, 0, w, h);
-
-    // Subtle radar grid
-    mctx.strokeStyle = 'rgba(72, 168, 140, 0.18)';
-    mctx.lineWidth = 1.5;
-    for (let x = 0; x < w; x += 64) { mctx.beginPath(); mctx.moveTo(x, 0); mctx.lineTo(x, h); mctx.stroke(); }
-    for (let y = 0; y < h; y += 64) { mctx.beginPath(); mctx.moveTo(0, y); mctx.lineTo(w, y); mctx.stroke(); }
-
-    // Stylized US East Coast landmass silhouette
-    mctx.fillStyle = crimsonP > 0.01 ? `rgb(${Math.round(lerp(28, 86, crimsonP))}, ${Math.round(lerp(56, 22, crimsonP))}, ${Math.round(lerp(46, 26, crimsonP))})` : '#1c382e';
-    mctx.strokeStyle = '#5ee8a6';
-    mctx.lineWidth = 4;
-    mctx.beginPath();
-    mctx.moveTo(0, 0); mctx.lineTo(640, 0);
-    mctx.lineTo(590, 95); mctx.lineTo(535, 160); // New England / NY
-    mctx.lineTo(485, 220); mctx.lineTo(460, 290); // NJ / DC bay
-    mctx.lineTo(415, 365); mctx.lineTo(360, 445); // NC / Goldsboro coast
-    mctx.lineTo(295, 520); mctx.lineTo(240, 576);
-    mctx.lineTo(0, 576); mctx.closePath();
-    mctx.fill(); mctx.stroke();
-
-    const pGold = [305, 425];
-    const pDC = [420, 275];
-    const pNY = [520, 145];
-
-    // Expanding Goldsboro nuclear blast ring
-    if (blastP > 0.01) {
-      const r = 18 + blastP * 115;
-      const grad = mctx.createRadialGradient(pGold[0], pGold[1], 4, pGold[0], pGold[1], r);
-      grad.addColorStop(0, 'rgba(255, 250, 210, 0.95)');
-      grad.addColorStop(0.35, 'rgba(255, 110, 20, 0.85)');
-      grad.addColorStop(0.75, 'rgba(235, 30, 18, 0.45)');
-      grad.addColorStop(1, 'rgba(235, 30, 18, 0.0)');
-      mctx.fillStyle = grad;
-      mctx.beginPath(); mctx.arc(pGold[0], pGold[1], r, 0, Math.PI * 2); mctx.fill();
-      mctx.strokeStyle = '#ff6b35'; mctx.lineWidth = 5;
-      mctx.beginPath(); mctx.arc(pGold[0], pGold[1], r * 0.92, 0, Math.PI * 2); mctx.stroke();
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.34), matTerracotta);
+    head.position.set(0, 1.84, 0.74);
+    head.rotation.x = 0.36;
+    head.castShadow = true;
+    g.add(head);
+    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 0.28, 8), matTerracottaDark);
+    muzzle.position.set(0, 1.74, 0.98);
+    muzzle.rotation.x = Math.PI / 2 + 0.36;
+    g.add(muzzle);
+    for (const ex of [-0.07, 0.07]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.14, 6), matTerracotta);
+      ear.position.set(ex, 1.98, 0.68);
+      g.add(ear);
     }
+    const bridle = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.014, 6, 12), matBronze);
+    bridle.position.set(0, 1.76, 0.96);
+    g.add(bridle);
+    // Knotted tail
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.035, 0.55, 8), matTerracottaDark);
+    tail.position.set(0, 1.02, -0.68);
+    tail.rotation.x = -0.32;
+    g.add(tail);
+    addAOShadow(pit1Grp, x, -2.4, z, 0.55, 0.85, 0.34);
+    pit1Grp.add(g);
+    return g;
+  }
+  makeTerracottaHorse(15.2, -4.8, -Math.PI / 2);
+  makeTerracottaHorse(15.2, -6.2, -Math.PI / 2);
+  makeTerracottaHorse(17.8, -4.8, -Math.PI / 2);
+  makeTerracottaHorse(17.8, -6.2, -Math.PI / 2);
 
-    // Radiation fallout plume sweeping from Goldsboro -> Washington D.C. -> New York
-    if (plumeP > 0.01) {
-      const endX = lerp(pGold[0], pNY[0] + 45, plumeP);
-      const endY = lerp(pGold[1], pNY[1] - 40, plumeP);
-      const pGrad = mctx.createLinearGradient(pGold[0], pGold[1], endX, endY);
-      pGrad.addColorStop(0, 'rgba(255, 40, 20, 0.85)');
-      pGrad.addColorStop(0.55, 'rgba(255, 196, 30, 0.72)');
-      pGrad.addColorStop(1, 'rgba(255, 235, 70, 0.25)');
-      mctx.strokeStyle = pGrad;
-      mctx.lineCap = 'round';
-      mctx.lineWidth = 44 + plumeP * 58;
-      mctx.beginPath(); mctx.moveTo(pGold[0], pGold[1]); mctx.lineTo(endX, endY); mctx.stroke();
+  // Ancient Spoked Wooden War Chariot hitched behind the horses
+  const chariot = new THREE.Group();
+  chariot.position.set(19.8, -2.4, -5.5);
+  addBox(chariot, 1.35, 0.14, 1.55, matWood, [0, 0.72, 0], [0, 0, 0], true);
+  addBox(chariot, 0.12, 0.82, 1.55, matDarkWood, [-0.62, 1.15, 0], [0, 0, 0], true);
+  addBox(chariot, 1.35, 0.75, 0.10, matDarkWood, [0, 1.10, -0.74], [0, 0, 0], true);
+  addBox(chariot, 1.35, 0.75, 0.10, matDarkWood, [0, 1.10, 0.74], [0, 0, 0], true);
+  // Draft shaft connecting to horses
+  addBox(chariot, 3.6, 0.09, 0.09, matDarkWood, [-2.4, 0.78, 0]);
+  // Twin spoked wheels
+  for (const wz of [-0.92, 0.92]) {
+    const wh = new THREE.Group();
+    wh.position.set(0, 0.72, wz);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.70, 0.055, 8, 24), matDarkWood);
+    wh.add(rim);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 10), matBronze);
+    hub.rotation.x = Math.PI / 2;
+    wh.add(hub);
+    for (let k = 0; k < 10; k++) {
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.36, 6), matWood);
+      sp.rotation.z = (k * Math.PI) / 10;
+      wh.add(sp);
     }
+    chariot.add(wh);
+  }
+  addAOShadow(pit1Grp, 19.8, -2.4, -5.5, 1.35, 1.35, 0.38);
+  pit1Grp.add(chariot);
 
-    // Crisp city markers & labels
-    function city(pt, name, hot) {
-      mctx.fillStyle = hot ? '#ff3b24' : '#ffe375';
-      mctx.beginPath(); mctx.arc(pt[0], pt[1], hot ? 11 : 8, 0, Math.PI * 2); mctx.fill();
-      mctx.font = '900 24px "Arial Black", sans-serif';
-      mctx.textAlign = 'center';
-      mctx.strokeStyle = '#081018'; mctx.lineWidth = 6;
-      mctx.strokeText(name, pt[0], pt[1] - 18);
-      mctx.fillStyle = '#ffffff';
-      mctx.fillText(name, pt[0], pt[1] - 18);
-      mctx.textAlign = 'left';
+  // --- Monumental Stepped Mausoleum Mound of Qin Shi Huang + Imperial Stele ---
+  const mausoleumGrp = new THREE.Group();
+  mausoleumGrp.position.set(21.0, 0.0, -24.5);
+  const tierSpecs = [
+    [18.0, 2.2, 10.0, 1.1],
+    [14.2, 2.1, 7.8, 3.2],
+    [10.4, 2.0, 5.6, 5.2],
+    [6.6, 1.8, 3.8, 7.0],
+  ];
+  for (const [tw, th, td, ty] of tierSpecs) {
+    addBox(mausoleumGrp, tw, th, td, matRammed, [0, ty, 0], [0, 0, 0], true);
+  }
+  // Imperial bronze pavilion crest atop mausoleum
+  addBox(mausoleumGrp, 4.4, 1.4, 2.6, matRoofTile, [0, 8.6, 0], [0, 0, 0], true);
+  addBox(mausoleumGrp, 5.4, 0.26, 3.4, matBronze, [0, 9.4, 0], [0, 0, 0], true);
+  // Twin ceremonial stone stairways flanking the Mausoleum (framing the central QIN SHI HUANG stele cleanly!)
+  for (const sx of [-4.6, 4.6]) {
+    for (let st = 0; st < 3; st++) {
+      addBox(mausoleumGrp, 1.45, 2.0, 1.0, matStone, [sx * (1 - st * 0.14), 1.0 + st * 2.0, 4.7 - st * 1.05], [0, 0, 0], true);
     }
-    city(pGold, 'GOLDSBORO', blastP > 0.05);
-    city(pDC, 'WASHINGTON D.C.', plumeP > 0.35);
-    city(pNY, 'NEW YORK', plumeP > 0.75);
-
-    mapTex.needsUpdate = true;
   }
-  redrawTacticalMap(0, 0, 0);
+  world.add(mausoleumGrp);
 
-  // ==================== ROUND 6: 3D ARCHITECTURAL REALISM, VOLUMETRIC LIGHTS & AO SHADOWS ====================
-  // Ground-contact AO shadow disc helper
-  const aoMat = new T.MeshBasicMaterial({ color: '#05070a', transparent: true, opacity: 0.48, depthWrite: false });
-  function addContactAO(parent, w, d, x, y, z) {
-    const m = new T.Mesh(new T.PlaneGeometry(w, d), aoMat);
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(x, y, z);
-    parent.add(m);
-  }
-  addContactAO(zoneA, 4.4, 2.2, -15.5, 0.07, 8.4);   // pickup truck AO
-  addContactAO(zoneA, 2.5, 1.5, -19.4, 0.05, 0.8);   // tractor AO
-  addContactAO(zoneA, 2.8, 1.5, -14.8, 0.05, -0.5);  // hay bales AO
-  addContactAO(zoneD, 5.2, 3.8, 24.0, 0.15, -3.2);   // tactical map table AO
-  zoneD.add(makeBox(5.2, 0.28, 1.8, woodMat, 24.0, 0.28, -5.2, false)); // grounded command dais behind map table
+  // Imperial Stone Stele: QIN SHI HUANG · 210 BCE at [21.0, 3.2, -20.5]
+  makeSignBoard(world, 'QIN SHI HUANG · 210 BCE', [21.0, 3.2, -20.5], [4.6, 1.15], 'stone', 0.0);
 
-  // Zone A Farmhouse white window mullions, porch railing & roof fascia trim
-  for (const wx of [-10.1, -6.9]) {
-    zoneA.add(makeBox(1.22, 0.08, 0.16, whiteTrimMat, wx, 1.8, -4.24, false));
-    zoneA.add(makeBox(0.08, 1.22, 0.16, whiteTrimMat, wx, 1.8, -4.24, false));
-    zoneA.add(makeBox(1.28, 0.10, 0.22, whiteTrimMat, wx, 1.22, -4.22, false)); // window sill
-  }
-  zoneA.add(makeBox(2.2, 0.10, 0.10, whiteTrimMat, -10.35, 0.92, -2.85, false)); // porch rail L
-  zoneA.add(makeBox(2.2, 0.10, 0.10, whiteTrimMat, -6.65, 0.92, -2.85, false));  // porch rail R
-  // Volumetric warm porch light cone
-  const coneMatWarm = new T.MeshBasicMaterial({ color: '#ffd994', transparent: true, opacity: 0.075, side: T.DoubleSide, depthWrite: false });
-  const porchCone = new T.Mesh(new T.ConeGeometry(1.9, 2.7, 16, 1, true), coneMatWarm);
-  porchCone.position.set(-8.5, 1.4, -2.95);
-  zoneA.add(porchCone);
+  // Volumetric Golden Light Shafts over Pit 1 & Mausoleum
+  const shafts = [
+    kit.lightShaft(world, [2.4, 6.2, 1.2], [0.35, -2.0, -0.15], { color: 0xffe8b5, topRadius: 0.35, bottomRadius: 1.9, opacity: 0.13 }),
+    kit.lightShaft(world, [15.0, 11.5, -2.5], [14.0, -2.2, -1.0], { color: 0xffe4a8, topRadius: 0.45, bottomRadius: 2.8, opacity: 0.16 }),
+    kit.lightShaft(world, [21.0, 13.0, -9.0], [19.0, -2.2, -5.5], { color: 0xffdfa0, topRadius: 0.6, bottomRadius: 3.4, opacity: 0.15 }),
+    kit.lightShaft(world, [24.0, 15.0, -19.5], [21.0, 2.0, -20.5], { color: 0xffe8b0, topRadius: 0.8, bottomRadius: 4.5, opacity: 0.18 }),
+  ];
+  for (const sh of shafts) sh.userData.__isInkHull = true;
 
-  // Zone B dedicated aerial rim light so diving Mark 39 bombs gleam crisply in Beat 1 & Beat 6
-  const aerialFill = new T.PointLight('#9dc8ff', 4.5, 22, 1.2);
-  aerialFill.position.set(-2.5, 21.0, 4.5);
-  scene.add(aerialFill);
-
-  // Zone C Industrial overhead bulkhead lamps, horizontal pipe conduits & hazard floor trim
-  for (const lx of [7.2, 12.8]) {
-    zoneC.add(makeBox(1.1, 0.18, 0.35, darkMetalMat, lx, 4.65, -7.2, false));
-    zoneC.add(makeBox(0.85, 0.08, 0.22, new T.MeshBasicMaterial({ color: '#e6f4ff' }), lx, 4.54, -7.2, false));
-  }
-  zoneC.add(new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 10.6, 10), copperMat).rotateZ(Math.PI / 2).translateY(4.25).translateZ(-7.88).translateX(10.0));
-  zoneC.add(new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 10.6, 10), darkMetalMat).rotateZ(Math.PI / 2).translateY(0.85).translateZ(-7.88).translateX(10.0));
-  zoneC.add(makeBox(10.6, 0.12, 0.22, new T.MeshStandardMaterial({ map: hazTex, roughness: 0.6 }), 10.0, 0.20, -7.8, false));
-
-  // Zone D Wood wainscoting, baseboards, & warm volumetric pendant light pools over East Coast map
-  const wainscotMat = new T.MeshStandardMaterial({ color: '#2b241d', roughness: 0.72 });
-  zoneD.add(makeBox(15.6, 1.15, 0.36, wainscotMat, 24.0, 0.65, -9.85, false));
-  zoneD.add(makeBox(15.6, 0.12, 0.42, brassMat, 24.0, 1.24, -9.82, false)); // brass chair rail
-  for (const lx of [22.4, 25.6]) {
-    const pool = new T.Mesh(new T.CylinderGeometry(0.46, 1.85, 2.75, 20, 1, true), coneMatWarm);
-    pool.position.set(lx, 2.55, -3.2);
-    zoneD.add(pool);
-  }
-
-  // Living-world floating dust/firefly motes in Zone A (farm night) & Zone C (warhead bay)
-  const moteGeo = new T.SphereGeometry(0.032, 6, 6);
-  const moteMatWarm = new T.MeshBasicMaterial({ color: '#ffe58f', transparent: true, opacity: 0.72 });
+  // Living-world floating dust motes (deterministic drift — 0.0s dead hold!)
+  const moteGeo = new THREE.SphereGeometry(0.032, 6, 6);
+  const moteMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.58 });
   const motes = [];
-  for (let i = 0; i < 24; i++) {
-    const m = new T.Mesh(moteGeo, moteMatWarm);
-    const inA = i < 14;
-    const bx = inA ? lerp(-14.5, -6.5, rand()) : lerp(7.0, 13.5, rand());
-    const by = lerp(0.8, 3.4, rand());
-    const bz = inA ? lerp(-3.2, 4.5, rand()) : lerp(-6.5, -2.5, rand());
-    m.position.set(bx, by, bz);
-    m.userData = { bx, by, bz, ph: rand() * Math.PI * 2, sp: 0.7 + rand() * 0.9 };
-    scene.add(m);
-    motes.push(m);
+  const moteRnd = mulberry32(197499);
+  for (let i = 0; i < 65; i++) {
+    const m = new THREE.Mesh(moteGeo, moteMat);
+    const inPit1 = i >= 28;
+    const bx = inPit1 ? 10.0 + moteRnd() * 19.0 : -9.0 + moteRnd() * 14.0;
+    const by = inPit1 ? -1.5 + moteRnd() * 7.5 : 0.4 + moteRnd() * 4.5;
+    const bz = inPit1 ? -18.0 + moteRnd() * 22.0 : -6.0 + moteRnd() * 12.0;
+    m.position.set(bx, by, bz); m.userData.__isInkHull = true;
+    world.add(m);
+    motes.push({ mesh: m, bx, by, bz, sp: 0.35 + moteRnd() * 0.65, ph: moteRnd() * Math.PI * 2 });
   }
 
-  // Flashlight volumetric beam attached to EOD Engineer's 3D flashlight
-  const flBeamMat = new T.MeshBasicMaterial({ color: '#fff4c4', transparent: true, opacity: 0.14, side: T.DoubleSide, depthWrite: false });
-  const flBeam = new T.Mesh(new T.ConeGeometry(0.55, 2.2, 14, 1, true), flBeamMat);
-  flBeam.rotation.z = Math.PI / 2;
-  flBeam.position.set(1.35, 0, 0);
-
-  // ==================== 6 CHARACTERS (DIVERSE FACE SHAPES, FACIAL MARKERS & UNIQUE BAKED OUTFITS — ZERO CROSSHATCH) ====================
-  // Helper to clip custom baked garment details cleanly inside the actor's rounded-pill torso
-  function clipPillTorso(ctx, x, y, sx, sy, wB, wT) {
-    const bx = x, by = y - 0.145, tx = sx, ty = sy + 0.055;
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.bezierCurveTo(bx + wB * 1.12, by, tx + wT * 1.16, by + 0.22, tx + wT, ty - 0.10);
-    ctx.bezierCurveTo(tx + wT * 0.88, ty + 0.02, tx + wT * 0.42, ty + 0.04, tx, ty + 0.04);
-    ctx.bezierCurveTo(tx - wT * 0.42, ty + 0.04, tx - wT * 0.88, ty + 0.02, tx - wT, ty - 0.10);
-    ctx.bezierCurveTo(tx - wT * 1.16, by + 0.22, bx - wB * 1.12, by, bx, by);
-    ctx.closePath();
-    ctx.clip();
+  // Animated dirt crumble particles when Yang uncovers the statue in B01/B02/B08
+  const crumbGeo = new THREE.DodecahedronGeometry(0.048, 0);
+  const crumbs = [];
+  const crumbRnd = mulberry32(197477);
+  for (let i = 0; i < 16; i++) {
+    const c = new THREE.Mesh(crumbGeo, matSoilDark);
+    c.visible = false; c.userData.__isInkHull = true;
+    world.add(c);
+    crumbs.push({
+      mesh: c,
+      ox: (crumbRnd() - 0.5) * 0.65,
+      oz: (crumbRnd() - 0.5) * 0.55,
+      vx: (crumbRnd() - 0.5) * 0.7,
+      vz: (crumbRnd() - 0.5) * 0.7,
+      ph: crumbRnd(),
+    });
   }
 
-  // 1. Goldsboro Farmer (Zone A) — Wide friendly cheeks, stocky build, freckles + plaid flannel & denim overalls
-  const farmer = actor(scene, {
-    shirt: '#b83228', accent: '#2c4c78', belt: null, fabricPattern: 'none',
-    outfitPreset: 'overalls', neckColor: '#e0a236',
-    headShape: 'wide', bodyType: 'short', sideHair: true,
-    hair: 'spiky', hairColor: '#6b4226',
-    scale: (CHAR_RATIOS && CHAR_RATIOS.adult ? 1.0 : 1.0), emissiveFloor: 0.36,
-    outfit: ({ ctx, oval, ink, pose }) => {
-      const [x, y] = pose.hip || [0, 0.46];
-      const sx = x + (pose.lean || 0), sy = y + 0.44;
-      ctx.save();
-      clipPillTorso(ctx, x, y, sx, sy, 0.36, 0.30);
-      // Red/black plaid flannel lines across upper shirt
-      ctx.strokeStyle = 'rgba(28, 12, 12, 0.38)'; ctx.lineWidth = 0.016;
-      for (let gx = sx - 0.32; gx <= sx + 0.32; gx += 0.085) {
-        ctx.beginPath(); ctx.moveTo(gx, y + 0.18); ctx.lineTo(gx, sy + 0.08); ctx.stroke();
-      }
-      for (let gy = y + 0.20; gy <= sy + 0.06; gy += 0.075) {
-        ctx.beginPath(); ctx.moveTo(sx - 0.34, gy); ctx.lineTo(sx + 0.34, gy); ctx.stroke();
-      }
-      ctx.restore();
-      // Brass suspender buttons on denim overalls
-      oval(sx - 0.10, y + 0.19, 0.022, 0.022, '#e6b843', 0.010);
-      oval(sx + 0.10, y + 0.19, 0.022, 0.022, '#e6b843', 0.010);
-    },
-    head: ({ ctx, oval, path, pose }) => {
-      if (pose.back) return;
-      const gx = 0.058 * (pose.gaze || 0);
-      // Warm cheek blush & freckles + friendly nose curve
-      oval(gx - 0.18, -0.045, 0.052, 0.028, 'rgba(235, 130, 120, 0.38)');
-      oval(gx + 0.18, -0.045, 0.052, 0.028, 'rgba(235, 130, 120, 0.38)');
-      for (const [fx, fy] of [[-0.19, -0.035], [-0.15, -0.055], [-0.21, -0.062], [0.19, -0.035], [0.15, -0.055], [0.21, -0.062]]) {
-        oval(gx + fx, fy, 0.010, 0.010, '#8f5232');
-      }
-      path([[gx - 0.018, -0.018], [gx + 0.018, -0.024], [gx + 0.005, -0.044]], 0.014, '#7a5a48');
-    }
-  });
-
-  // 2. B-52 Pilot (Zone B Cockpit) — Square-jawed commander, mustache, olive USAF flight suit + parachute harness & wings
-  const pilot = actor(scene, {
-    shirt: '#485941', accent: '#c9cfd4', belt: '#222622', fabricPattern: 'none',
-    headShape: 'squircle', bodyType: 'thin', mustache: 'short',
-    hair: 'short', hairColor: '#2e2219',
-    scale: 0.96, emissiveFloor: 0.42,
-    outfit: ({ ctx, oval, path, ink, pose }) => {
-      const [x, y] = pose.hip || [0, 0.56];
-      const sx = x + (pose.lean || 0), sy = y + 0.50;
-      ctx.save();
-      clipPillTorso(ctx, x, y, sx, sy, 0.29, 0.25);
-      // Center metallic zipper
-      path([[sx, sy + 0.03], [x, y - 0.05]], 0.016, '#232823');
-      path([[sx, sy + 0.03], [x, y - 0.05]], 0.006, '#b8c4be');
-      // Dark leather flight collar
-      path([[sx - 0.15, sy + 0.05], [sx - 0.09, sy - 0.06], [sx, sy - 0.02], [sx + 0.09, sy - 0.06], [sx + 0.15, sy + 0.05]], 0.016, '#3b281c', true);
-      // Diagonal silver-grey parachute harness straps
-      path([[sx - 0.16, sy + 0.02], [x - 0.11, y - 0.04]], 0.042, '#adb6b0');
-      path([[sx + 0.16, sy + 0.02], [x + 0.11, y - 0.04]], 0.042, '#adb6b0');
-      path([[sx - 0.16, sy + 0.02], [x - 0.11, y - 0.04]], 0.010, ink);
-      path([[sx + 0.16, sy + 0.02], [x + 0.11, y - 0.04]], 0.010, ink);
-      // Horizontal chest harness strap + silver quick-release buckle
-      path([[sx - 0.14, y + 0.17], [sx + 0.14, y + 0.17]], 0.032, '#9ca69f');
-      ctx.fillStyle = '#dce4e8'; ctx.fillRect(sx - 0.042, y + 0.135, 0.084, 0.068);
-      ctx.strokeStyle = ink; ctx.lineWidth = 0.012; ctx.strokeRect(sx - 0.042, y + 0.135, 0.084, 0.068);
-      // Gold USAF pilot wings patch on left chest
-      oval(sx + 0.095, sy - 0.12, 0.042, 0.016, '#e8c44c', 0.008);
-      ctx.restore();
-    },
-    head: ({ ctx, path, pose }) => {
-      if (pose.back) return;
-      const gx = 0.058 * (pose.gaze || 0);
-      // Strong jaw stubble tint + chin cleft + dark sideburns
-      ctx.fillStyle = 'rgba(42, 40, 48, 0.12)';
-      ctx.beginPath(); ctx.ellipse(gx, -0.17, 0.19, 0.09, 0, 0, Math.PI * 2); ctx.fill();
-      path([[gx, -0.215], [gx, -0.255]], 0.014, '#5a5258');
-      ctx.fillStyle = '#2e2219';
-      ctx.fillRect(-0.315, -0.02, 0.038, 0.13);
-      ctx.fillRect(0.277, -0.02, 0.038, 0.13);
-    }
-  });
-
-  // 3. B-52 Weapons Officer (Zone B Cockpit) — Rounded bean head, stocky build, horn-rimmed glasses + brown shearling bomber vest
-  const weaponsOfficer = actor(scene, {
-    shirt: '#614834', accent: '#e4d2ad', belt: '#2a2018', fabricPattern: 'linen',
-    headShape: 'bean', bodyType: 'short', goatee: true,
-    hair: 'short', hairColor: '#47301e',
-    scale: 0.96, emissiveFloor: 0.42,
-    outfit: ({ ctx, path, ink, pose }) => {
-      const [x, y] = pose.hip || [0, 0.46];
-      const sx = x + (pose.lean || 0), sy = y + 0.44;
-      ctx.save();
-      clipPillTorso(ctx, x, y, sx, sy, 0.36, 0.30);
-      // Cream shearling bomber collar
-      path([[sx - 0.21, sy + 0.05], [sx - 0.15, sy - 0.07], [sx, sy - 0.03], [sx + 0.15, sy - 0.07], [sx + 0.21, sy + 0.05]], 0.018, '#e8d7b5', true);
-      // Dark center jacket zip + vertical leather panels
-      path([[sx, sy - 0.03], [x, y - 0.05]], 0.018, '#261b12');
-      // Yellow/black survival vest shoulder straps
-      path([[sx - 0.14, sy - 0.05], [x - 0.14, y - 0.04]], 0.032, '#d4a634');
-      path([[sx + 0.14, sy - 0.05], [x + 0.14, y - 0.04]], 0.032, '#d4a634');
-      // Dual chest utility pockets
-      ctx.fillStyle = '#4a3525'; ctx.strokeStyle = ink; ctx.lineWidth = 0.013;
-      ctx.fillRect(x - 0.18, y + 0.05, 0.11, 0.10); ctx.strokeRect(x - 0.18, y + 0.05, 0.11, 0.10);
-      ctx.fillRect(x + 0.07, y + 0.05, 0.11, 0.10); ctx.strokeRect(x + 0.07, y + 0.05, 0.11, 0.10);
-      ctx.restore();
-    },
-    head: ({ ctx, path, ink, pose }) => {
-      if (pose.back) return;
-      const gx = 0.058 * (pose.gaze || 0);
-      // Bold 1961 dark horn-rimmed rectangular glasses
-      ctx.fillStyle = 'rgba(180, 218, 245, 0.22)';
-      ctx.strokeStyle = ink; ctx.lineWidth = 0.020;
-      ctx.fillRect(gx - 0.175, -0.025, 0.135, 0.102); ctx.strokeRect(gx - 0.175, -0.025, 0.135, 0.102);
-      ctx.fillRect(gx + 0.040, -0.025, 0.135, 0.102); ctx.strokeRect(gx + 0.040, -0.025, 0.135, 0.102);
-      path([[gx - 0.040, 0.035], [gx + 0.040, 0.035]], 0.020, ink);
-      path([[gx - 0.29, 0.045], [gx - 0.175, 0.045]], 0.016, ink);
-      path([[gx + 0.175, 0.045], [gx + 0.29, 0.045]], 0.016, ink);
-    }
-  });
-
-  // 4. USAF EOD Engineer (Zone C Warhead Bay) — Tall narrow oval face, safety goggles + khaki collared utility shirt, ID badge & tool belt
-  const eodEngineer = actor(scene, {
-    shirt: '#c7b286', accent: '#363b32', belt: '#2b221a', fabricPattern: 'none',
-    headShape: 'oval', bodyType: 'thin',
-    hair: 'short', hairColor: '#38271b',
-    scale: (CHAR_RATIOS && CHAR_RATIOS.adult ? 1.0 : 1.0), emissiveFloor: 0.40,
-    outfit: ({ ctx, path, ink, pose }) => {
-      const [x, y] = pose.hip || [0, 0.56];
-      const sx = x + (pose.lean || 0), sy = y + 0.50;
-      ctx.save();
-      clipPillTorso(ctx, x, y, sx, sy, 0.29, 0.25);
-      // Khaki shirt V-collar + dark olive undershirt
-      path([[sx - 0.075, sy + 0.05], [sx, sy - 0.07], [sx + 0.075, sy + 0.05]], 0.014, '#363f32', true);
-      path([[sx - 0.16, sy + 0.05], [sx - 0.10, sy - 0.05], [sx, sy - 0.05]], 0.014, '#b39c6f', true);
-      path([[sx + 0.16, sy + 0.05], [sx + 0.10, sy - 0.05], [sx, sy - 0.05]], 0.014, '#b39c6f', true);
-      // Button placket + 3 shirt buttons
-      path([[sx, sy - 0.06], [x, y - 0.05]], 0.012, '#7d6b4b');
-      for (const by of [sy - 0.13, sy - 0.23, sy - 0.33]) {
-        ctx.fillStyle = '#3a3226'; ctx.beginPath(); ctx.arc(sx, by, 0.013, 0, Math.PI * 2); ctx.fill();
-      }
-      // Dual buttoned chest pockets
-      ctx.fillStyle = '#b69f74'; ctx.strokeStyle = ink; ctx.lineWidth = 0.012;
-      ctx.fillRect(sx - 0.15, sy - 0.22, 0.095, 0.105); ctx.strokeRect(sx - 0.15, sy - 0.22, 0.095, 0.105);
-      ctx.fillRect(sx + 0.055, sy - 0.22, 0.095, 0.105); ctx.strokeRect(sx + 0.055, sy - 0.22, 0.095, 0.105);
-      // White/red EOD ID badge clipped on right chest
-      ctx.fillStyle = '#f5f6f8'; ctx.fillRect(sx + 0.068, sy - 0.20, 0.070, 0.085);
-      ctx.fillStyle = '#d12e2e'; ctx.fillRect(sx + 0.068, sy - 0.135, 0.070, 0.022);
-      ctx.strokeRect(sx + 0.068, sy - 0.20, 0.070, 0.085);
-      // Heavy tool pouches on utility belt
-      ctx.fillStyle = '#4a3520';
-      ctx.fillRect(x - 0.18, y - 0.085, 0.085, 0.095); ctx.strokeRect(x - 0.18, y - 0.085, 0.085, 0.095);
-      ctx.fillRect(x + 0.095, y - 0.085, 0.085, 0.095); ctx.strokeRect(x + 0.095, y - 0.085, 0.085, 0.095);
-      ctx.restore();
-    },
-    head: ({ ctx, path, ink, pose }) => {
-      if (pose.back) return;
-      const gx = 0.058 * (pose.gaze || 0);
-      // Clear industrial safety glasses with heavy top brow-bar + diagonal glint
-      ctx.fillStyle = 'rgba(220, 245, 255, 0.28)';
-      ctx.strokeStyle = '#334152'; ctx.lineWidth = 0.015;
-      ctx.fillRect(gx - 0.18, -0.022, 0.36, 0.098); ctx.strokeRect(gx - 0.18, -0.022, 0.36, 0.098);
-      path([[gx - 0.185, 0.076], [gx + 0.185, 0.076]], 0.024, ink);
-      path([[gx - 0.14, 0.00], [gx - 0.09, 0.055]], 0.010, 'rgba(255,255,255,0.65)');
-      path([[gx + 0.08, 0.00], [gx + 0.13, 0.055]], 0.010, 'rgba(255,255,255,0.65)');
-    }
-  });
-  const flashlight = new T.Group();
-  const flBody = new T.Mesh(new T.CylinderGeometry(0.055, 0.048, 0.34, 12), darkMetalMat);
-  flBody.rotation.z = Math.PI / 2;
-  const flHead = new T.Mesh(new T.CylinderGeometry(0.085, 0.055, 0.1, 12), brassMat);
-  flHead.rotation.z = Math.PI / 2; flHead.position.x = 0.2;
-  const flLens = new T.Mesh(new T.CircleGeometry(0.075, 12), new T.MeshBasicMaterial({ color: '#fff8c7' }));
-  flLens.rotation.y = Math.PI / 2; flLens.position.x = 0.255;
-  flashlight.add(flBody, flHead, flLens, flBeam);
-  scene.add(flashlight);
-
-  // 5. Air Force General (Zone D War Room) — Tall angular older commander, handlebar mustache, age lines + USAF dress-blue uniform with tie, lapels, brass buttons & medals
-  const general = actor(scene, {
-    shirt: '#253752', accent: '#e2be4a', belt: '#181e29', fabricPattern: 'none',
-    headShape: 'tapered', bodyType: 'tall', mustache: 'handlebar',
-    hair: 'short', hairColor: '#9aa0a8',
-    scale: 1.02, emissiveFloor: 0.38,
-    outfit: ({ ctx, oval, path, ink, pose }) => {
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 6. CAST OF 5 DISTINCT 2D STICKMEN (Diverse Face Shapes + Unique Baked Outfits)
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 1. Yang Zhifa (Hero Farmer): oval head, tall body, linen pattern, faded indigo 1974 Mao jacket, mustache + weathered lines + conical straw sun hat
+  const yangZhifa = kit.actor(scene, {
+    headShape: 'oval',
+    bodyType: 'tall',
+    fabricPattern: 'linen',
+    shirt: '#3e5976',
+    face: '#f2d3b3',
+    ink: '#14121b',
+    accent: '#2a3d52',
+    belt: '#4a3525',
+    hair: 'spiky',
+    hairColor: '#25211e',
+    mustache: 'short',
+    scale: kit.CHAR_RATIOS.adult,
+    emissiveFloor: 0.34,
+    outfit: ({ ctx, path, oval, ink, pose }) => {
       const [x, y] = pose.hip || [0, 0.64];
       const sx = x + (pose.lean || 0), sy = y + 0.58;
-      ctx.save();
-      clipPillTorso(ctx, x, y, sx, sy, 0.32, 0.27);
-      // White dress shirt V-insert + dark navy necktie
-      path([[sx - 0.085, sy + 0.05], [sx, sy - 0.18], [sx + 0.085, sy + 0.05]], 0.014, '#f2f5fa', true);
-      path([[sx - 0.022, sy + 0.03], [sx + 0.022, sy + 0.03], [sx + 0.032, sy - 0.14], [sx, sy - 0.18], [sx - 0.032, sy - 0.14]], 0.010, '#162033', true);
-      // Tailored V-lapels
-      path([[sx - 0.085, sy + 0.05], [sx - 0.15, sy - 0.04], [sx - 0.11, sy - 0.09], [sx, sy - 0.18]], 0.014, '#1b2a42', true);
-      path([[sx + 0.085, sy + 0.05], [sx + 0.15, sy - 0.04], [sx + 0.11, sy - 0.09], [sx, sy - 0.18]], 0.014, '#1b2a42', true);
-      // Center coat seam + 3 gold brass buttons
-      path([[sx, sy - 0.18], [x, y - 0.05]], 0.014, ink);
-      for (const by of [sy - 0.24, sy - 0.34, sy - 0.44]) {
-        oval(sx + 0.032, by, 0.018, 0.018, '#e8c44c', 0.008);
+      // 1974 Mandarin collar & central button placket
+      path([[sx - 0.085, sy + 0.03], [sx + 0.085, sy + 0.03], [sx + 0.07, sy - 0.04], [sx - 0.07, sy - 0.04]], 0.018, '#2d4258', true);
+      path([[sx, sy - 0.04], [x, y - 0.13]], 0.016, ink);
+      for (let b = 0; b < 4; b++) {
+        oval(lerp(sx, x, b / 3.5), lerp(sy - 0.09, y - 0.02, b / 3.5), 0.015, 0.015, '#1c2430');
       }
-      // 3-stripe colorful military medal ribbon bar on left chest
-      ctx.fillStyle = '#d43535'; ctx.fillRect(sx + 0.068, sy - 0.16, 0.034, 0.040);
-      ctx.fillStyle = '#f0c43c'; ctx.fillRect(sx + 0.102, sy - 0.16, 0.034, 0.040);
-      ctx.fillStyle = '#3b7dd8'; ctx.fillRect(sx + 0.136, sy - 0.16, 0.034, 0.040);
-      ctx.strokeStyle = ink; ctx.lineWidth = 0.010; ctx.strokeRect(sx + 0.068, sy - 0.16, 0.102, 0.040);
-      // Gold shoulder epaulettes
-      ctx.fillStyle = '#e2be4a';
-      ctx.fillRect(sx - 0.24, sy - 0.01, 0.095, 0.042); ctx.strokeRect(sx - 0.24, sy - 0.01, 0.095, 0.042);
-      ctx.fillRect(sx + 0.145, sy - 0.01, 0.095, 0.042); ctx.strokeRect(sx + 0.145, sy - 0.01, 0.095, 0.042);
-      ctx.restore();
+      // Four classic Mao jacket flap pockets
+      for (const s of [-1, 1]) {
+        ctx.strokeStyle = ink; ctx.lineWidth = 0.013;
+        ctx.strokeRect(sx + s * 0.11 - 0.042, sy - 0.22, 0.084, 0.085);
+        path([[sx + s * 0.11 - 0.042, sy - 0.135], [sx + s * 0.11, sy - 0.165], [sx + s * 0.11 + 0.042, sy - 0.135]], 0.012, ink);
+        ctx.strokeRect(x + s * 0.115 - 0.048, y - 0.11, 0.096, 0.095);
+      }
     },
-    head: ({ ctx, path, pose }) => {
-      if (pose.back) return;
-      const gx = 0.058 * (pose.gaze || 0);
-      // Forehead worry lines + under-eye age creases + silver sideburns
-      path([[gx - 0.08, 0.175], [gx + 0.08, 0.175]], 0.010, 'rgba(65, 62, 72, 0.48)');
-      path([[gx - 0.06, 0.205], [gx + 0.06, 0.205]], 0.009, 'rgba(65, 62, 72, 0.36)');
-      path([[gx - 0.14, -0.025], [gx - 0.06, -0.032]], 0.010, 'rgba(70, 66, 78, 0.45)');
-      path([[gx + 0.06, -0.032], [gx + 0.14, -0.025]], 0.010, 'rgba(70, 66, 78, 0.45)');
-      ctx.fillStyle = '#9aa0a8';
-      ctx.fillRect(-0.295, -0.01, 0.034, 0.13);
-      ctx.fillRect(0.261, -0.01, 0.034, 0.13);
-    }
+    head: ({ path, ink, pose }) => {
+      if (!pose.back) {
+        // Weathered cheek & forehead age lines
+        path([[-0.18, 0.14], [0.18, 0.14]], 0.008, 'rgba(92,58,36,0.45)');
+        path([[-0.16, -0.05], [-0.11, -0.10]], 0.009, 'rgba(92,58,36,0.45)');
+        path([[0.16, -0.05], [0.11, -0.10]], 0.009, 'rgba(92,58,36,0.45)');
+      }
+      // Cloud-safe woven straw conical sun hat (drawn in head space -> never drops over eyes!)
+      path([[-0.48, 0.20], [0, 0.50], [0.48, 0.20], [0, 0.25]], 0.026, '#d9b56c', true);
+      path([[-0.32, 0.29], [0.32, 0.29]], 0.012, '#9a7638');
+      path([[-0.18, 0.39], [0.18, 0.39]], 0.012, '#9a7638');
+      path([[-0.46, 0.20], [0, 0.25], [0.46, 0.20]], 0.024, ink);
+    },
   });
-  const mapPointer = new T.Group();
-  const ptrRod = new T.Mesh(new T.CylinderGeometry(0.018, 0.022, 0.95, 8), woodMat);
-  ptrRod.rotation.z = Math.PI / 2; ptrRod.position.x = 0.45;
-  mapPointer.add(ptrRod);
-  scene.add(mapPointer);
 
-  // 6. Radar Officer (Zone D War Room) — Youthful wide face, round wire-rim glasses + striped sage knit sweater vest over white collared shirt & pocket pens
-  const radarOfficer = actor(scene, {
-    shirt: '#586c5e', accent: '#eef2f6', belt: '#222624', fabricPattern: 'stripes',
-    headShape: 'wide', bodyType: 'thin',
-    hair: 'spiky', hairColor: '#2b1e16',
-    scale: 0.98, emissiveFloor: 0.38,
+  // 2. Yang Peiyan (Co-Digger Farmer): wide head, short body, stripes pattern, olive work vest + neck towel + cloth work cap
+  const yangPeiyan = kit.actor(scene, {
+    headShape: 'wide',
+    bodyType: 'short',
+    fabricPattern: 'stripes',
+    shirt: '#d9ccb2',
+    face: '#efc8a2',
+    ink: '#14121b',
+    accent: '#5c6b47',
+    belt: '#3f3024',
+    hair: 'wavy',
+    hairColor: '#26221e',
+    scale: 0.96,
+    emissiveFloor: 0.34,
     outfit: ({ ctx, path, ink, pose }) => {
+      const [x, y] = pose.hip || [0, 0.46];
+      const sx = x + (pose.lean || 0), sy = y + 0.44;
+      // Olive sleeveless work vest panels
+      ctx.fillStyle = '#5c6b47';
+      ctx.fillRect(x - 0.24, y - 0.12, 0.19, 0.52);
+      ctx.fillRect(x + 0.05, y - 0.12, 0.19, 0.52);
+      ctx.strokeStyle = ink; ctx.lineWidth = 0.015;
+      ctx.strokeRect(x - 0.24, y - 0.12, 0.19, 0.52);
+      ctx.strokeRect(x + 0.05, y - 0.12, 0.19, 0.52);
+      // White cotton shoulder sweat towel draped around neck
+      path([[sx - 0.17, sy + 0.03], [sx - 0.11, sy - 0.16], [sx - 0.04, sy - 0.16], [sx - 0.07, sy + 0.01], [sx + 0.07, sy + 0.01], [sx + 0.11, sy - 0.14], [sx + 0.18, sy - 0.14], [sx + 0.17, sy + 0.03]], 0.018, '#f4efe2', true);
+    },
+    head: ({ path, oval, ink, pose }) => {
+      if (!pose.back) {
+        // Chin stubble dots
+        for (const [dx, dy] of [[-0.08, -0.17], [0, -0.19], [0.08, -0.17], [-0.04, -0.15], [0.04, -0.15]]) {
+          oval(dx, dy, 0.008, 0.008, 'rgba(40,32,26,0.55)');
+        }
+      }
+      // 1974 dark indigo cloth work cap with visor
+      path([[-0.35, 0.18], [-0.30, 0.38], [0.22, 0.40], [0.36, 0.24], [0.42, 0.17], [-0.34, 0.16]], 0.024, '#2d415a', true);
+      path([[-0.34, 0.17], [0.42, 0.17]], 0.022, ink);
+    },
+  });
+
+  // 3. Yang Quanyi (Hoist & Wheelbarrow Farmer): squircle head, thin body, none pattern, tan canvas tunic + leather belt + round wire glasses
+  const yangQuanyi = kit.actor(scene, {
+    headShape: 'squircle',
+    bodyType: 'thin',
+    fabricPattern: 'none',
+    shirt: '#b89464',
+    face: '#f4d6b8',
+    ink: '#14121b',
+    accent: '#c4983e',
+    belt: '#4a311f',
+    hair: 'spiky',
+    hairColor: '#231d19',
+    scale: 0.98,
+    emissiveFloor: 0.34,
+    outfit: ({ path, ink, pose }) => {
       const [x, y] = pose.hip || [0, 0.56];
       const sx = x + (pose.lean || 0), sy = y + 0.50;
-      ctx.save();
-      clipPillTorso(ctx, x, y, sx, sy, 0.29, 0.25);
-      // White collared dress shirt V-neck + skinny dark tie under knit vest
-      path([[sx - 0.11, sy + 0.05], [sx, sy - 0.15], [sx + 0.11, sy + 0.05]], 0.018, '#f0f3f7', true);
-      path([[sx - 0.018, sy + 0.03], [sx + 0.018, sy + 0.03], [sx + 0.022, sy - 0.14], [sx - 0.022, sy - 0.14]], 0.008, '#232830', true);
-      // Knit V-neck ribbing border
-      path([[sx - 0.11, sy + 0.05], [sx, sy - 0.15], [sx + 0.11, sy + 0.05]], 0.022, '#344238');
-      // Shirt pocket protector with 2 pens on left chest
-      ctx.fillStyle = '#e8edf2'; ctx.strokeStyle = ink; ctx.lineWidth = 0.011;
-      ctx.fillRect(sx + 0.055, sy - 0.24, 0.082, 0.090); ctx.strokeRect(sx + 0.055, sy - 0.24, 0.082, 0.090);
-      path([[sx + 0.075, sy - 0.15], [sx + 0.075, sy - 0.11]], 0.014, '#d9382e');
-      path([[sx + 0.112, sy - 0.15], [sx + 0.112, sy - 0.11]], 0.014, '#2b6cb0');
-      ctx.restore();
+      // Diagonal canvas shoulder strap + chest pocket
+      path([[sx - 0.18, sy + 0.02], [x + 0.21, y - 0.04], [x + 0.16, y - 0.09], [sx - 0.22, sy - 0.03]], 0.015, '#7c5d3a', true);
+      path([[sx + 0.05, sy - 0.10], [sx + 0.17, sy - 0.10], [sx + 0.17, sy - 0.21], [sx + 0.05, sy - 0.21]], 0.014, '#a27e4f', true);
     },
-    head: ({ ctx, path, ink, pose }) => {
-      if (pose.back) return;
-      const gx = 0.058 * (pose.gaze || 0);
-      // Round wire-rim glasses + curved headset mic boom
-      ctx.strokeStyle = '#24222c'; ctx.lineWidth = 0.014;
-      ctx.fillStyle = 'rgba(205, 238, 255, 0.18)';
-      ctx.beginPath(); ctx.arc(gx - 0.095, 0.028, 0.068, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(gx + 0.095, 0.028, 0.068, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      path([[gx - 0.027, 0.032], [gx + 0.027, 0.032]], 0.014, '#24222c');
-      // Headset mic boom curving from left ear to cheek
-      path([[-0.30, -0.02], [-0.20, -0.10], [gx - 0.07, -0.095]], 0.016, ink);
-      ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(gx - 0.065, -0.095, 0.022, 0, Math.PI * 2); ctx.fill();
-    }
+    head: ({ ctx, path, oval, pose }) => {
+      if (!pose.back) {
+        const gx = 0.058 * (pose.gaze || 0);
+        ctx.strokeStyle = '#2d2824'; ctx.lineWidth = 0.015;
+        ctx.beginPath(); ctx.arc(-0.095 + gx, 0.018, 0.068, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0.095 + gx, 0.018, 0.068, 0, Math.PI * 2); ctx.stroke();
+        path([[-0.027 + gx, 0.018], [0.027 + gx, 0.018]], 0.014, '#2d2824');
+        // Freckles
+        for (const [fx, fy] of [[-0.14, -0.05], [-0.11, -0.065], [0.14, -0.05], [0.11, -0.065]]) {
+          oval(fx + gx, fy, 0.008, 0.008, 'rgba(138,78,42,0.55)');
+        }
+      }
+    },
   });
 
-  // ==================== ULTRA POLISH: 1-TO-1 HEAD-LOCKED 3D INKED HEADWEAR ====================
-  const BODY_HEAD_Y = { short: 0.46 + 0.44 + 0.318, thin: 0.56 + 0.50 + 0.318, tall: 0.64 + 0.58 + 0.318 };
-  function attachHeadgear(actorObj, type, bodyType = 'thin') {
-    const pivot = new T.Group();
-    pivot.userData.baseHeadY = BODY_HEAD_Y[bodyType] || BODY_HEAD_Y.thin;
-    pivot.position.set(0, pivot.userData.baseHeadY, 0.03);
-    const g = new T.Group();
-    // Local y=0 is EXACT 2D head center (hx, hy); top of head dome is at y = +0.26
-    if (type === 'farmer_cap') {
-      g.position.set(0, 0.16, 0);
-      const capMat = new T.MeshStandardMaterial({ color: '#4c5b3e', roughness: 0.72 });
-      const crown = new T.Mesh(new T.SphereGeometry(0.30, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), capMat);
-      crown.scale.set(1.06, 0.76, 0.72);
-      addOutline(crown, 1.055);
-      const brim = makeBox(0.38, 0.045, 0.22, capMat, 0.06, 0.01, 0.16, false, true);
-      const patch = makeBox(0.11, 0.075, 0.04, brassMat, 0, 0.11, 0.21, false);
-      g.add(crown, brim, patch);
-    } else if (type === 'flight_helmet') {
-      g.position.set(0, 0.14, 0);
-      const helmMat = new T.MeshStandardMaterial({ color: '#3b4a3a', roughness: 0.38, metalness: 0.35 });
-      const dome = new T.Mesh(new T.SphereGeometry(0.33, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), helmMat);
-      dome.scale.set(1.06, 0.84, 0.76);
-      addOutline(dome, 1.05);
-      const visor = makeBox(0.44, 0.10, 0.11, new T.MeshStandardMaterial({ color: '#141920', roughness: 0.12, metalness: 0.85 }), 0, 0.12, 0.21, false, true);
-      const stripe = makeBox(0.08, 0.22, 0.26, brassMat, 0, 0.17, 0.02, false);
-      g.add(dome, visor, stripe);
-    } else if (type === 'eod_hardhat') {
-      g.position.set(0, 0.16, 0);
-      const hhMat = new T.MeshStandardMaterial({ color: '#f0be24', roughness: 0.34, metalness: 0.18 });
-      const dome = new T.Mesh(new T.SphereGeometry(0.32, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.54), hhMat);
-      dome.scale.set(1.08, 0.80, 0.76);
-      addOutline(dome, 1.055);
-      const brim = new T.Mesh(new T.CylinderGeometry(0.36, 0.38, 0.045, 20), hhMat);
-      brim.scale.set(1.0, 1.0, 0.80);
-      brim.position.set(0, 0.01, 0.02);
-      addOutline(brim, 1.05);
-      const ridge = makeBox(0.08, 0.11, 0.34, darkMetalMat, 0, 0.20, 0, false);
-      g.add(dome, brim, ridge);
-    } else if (type === 'general_cap') {
-      g.position.set(0, 0.17, 0);
-      const navyMat = new T.MeshStandardMaterial({ color: '#24344d', roughness: 0.55 });
-      const crown = new T.Mesh(new T.CylinderGeometry(0.34, 0.28, 0.18, 20), navyMat);
-      crown.scale.set(1.06, 1.0, 0.76);
-      crown.position.y = 0.10;
-      addOutline(crown, 1.055);
-      const band = new T.Mesh(new T.CylinderGeometry(0.295, 0.295, 0.055, 20), brassMat);
-      band.scale.set(1.06, 1.0, 0.76);
-      band.position.y = 0.035;
-      const visor = makeBox(0.42, 0.04, 0.20, darkMetalMat, 0, 0.005, 0.16, false, true);
-      const badge = new T.Mesh(new T.SphereGeometry(0.052, 10, 10), brassMat);
-      badge.position.set(0, 0.12, 0.24);
-      g.add(crown, band, visor, badge);
-    } else if (type === 'radar_headset') {
-      g.position.set(0, 0.04, 0);
-      const band = new T.Mesh(new T.TorusGeometry(0.32, 0.032, 8, 20, Math.PI), darkMetalMat);
-      band.position.y = 0.04;
-      const earL = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 0.08, 12), darkMetalMat);
-      earL.rotation.z = Math.PI / 2; earL.position.set(-0.33, -0.02, 0.02);
-      const earR = earL.clone(); earR.position.x = 0.33;
-      g.add(band, earL, earR);
+  // 4. Dr. Yuan (Lead Archaeologist): tapered head, tall body, none pattern, khaki field jacket + collared shirt + ID badge + horn-rimmed glasses + pith cap
+  const drYuan = kit.actor(scene, {
+    headShape: 'tapered',
+    bodyType: 'tall',
+    fabricPattern: 'none',
+    shirt: '#a9956c',
+    face: '#f3d7ba',
+    ink: '#14121b',
+    accent: '#8a3428',
+    belt: '#3c2b1e',
+    hair: 'wavy',
+    hairColor: '#3a3735',
+    scale: kit.CHAR_RATIOS.adult * 1.02,
+    emissiveFloor: 0.34,
+    outfit: ({ ctx, path, oval, ink, pose }) => {
+      const [x, y] = pose.hip || [0, 0.64];
+      const sx = x + (pose.lean || 0), sy = y + 0.58;
+      // Crisp white collared shirt V-opening + dark tie
+      path([[sx - 0.11, sy + 0.04], [sx, sy - 0.16], [sx + 0.11, sy + 0.04]], 0.016, '#f4efe6', true);
+      path([[sx - 0.025, sy - 0.02], [sx + 0.025, sy - 0.02], [sx + 0.018, sy - 0.15], [sx, sy - 0.18], [sx - 0.018, sy - 0.15]], 0.012, '#7d2e24', true);
+      // Archaeology ID badge on left chest
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(sx + 0.06, sy - 0.24, 0.11, 0.08);
+      ctx.strokeStyle = ink; ctx.lineWidth = 0.012; ctx.strokeRect(sx + 0.06, sy - 0.24, 0.11, 0.08);
+      ctx.fillStyle = '#c43e2d'; ctx.fillRect(sx + 0.072, sy - 0.185, 0.086, 0.018);
+      // Crisp khaki jacket lapels & clipped field pen
+      path([[sx - 0.11, sy + 0.03], [sx - 0.17, sy - 0.08], [sx - 0.08, sy - 0.14]], 0.014, '#8f7c54', true);
+      path([[sx + 0.11, sy + 0.03], [sx + 0.17, sy - 0.08], [sx + 0.08, sy - 0.14]], 0.014, '#8f7c54', true);
+      path([[sx - 0.13, sy - 0.16], [sx - 0.13, sy - 0.23]], 0.012, '#c43e2d');
+      // Utility field pockets
+      ctx.strokeRect(x - 0.17, y - 0.10, 0.10, 0.09);
+      ctx.strokeRect(x + 0.07, y - 0.10, 0.10, 0.09);
+      oval(x, y - 0.02, 0.025, 0.025, '#d6b05c', 0.01);
+    },
+    head: ({ ctx, path, ink, pose }) => {
+      if (!pose.back) {
+        const gx = 0.058 * (pose.gaze || 0);
+        // Thick horn-rimmed rectangular glasses
+        ctx.strokeStyle = '#1b1714'; ctx.lineWidth = 0.022;
+        ctx.strokeRect(-0.165 + gx, -0.025, 0.135, 0.095);
+        ctx.strokeRect(0.03 + gx, -0.025, 0.135, 0.095);
+        path([[-0.03 + gx, 0.025], [0.03 + gx, 0.025]], 0.020, '#1b1714');
+        // Sideburns
+        path([[-0.29, 0.08], [-0.28, -0.05]], 0.026, '#3a3735');
+        path([[0.29, 0.08], [0.28, -0.05]], 0.026, '#3a3735');
+      }
+      // Khaki pith field helmet/cap
+      path([[-0.38, 0.18], [-0.28, 0.42], [0.28, 0.42], [0.38, 0.18], [0, 0.22]], 0.026, '#c8b48a', true);
+      path([[-0.30, 0.24], [0.30, 0.24]], 0.020, '#6c5234');
+      path([[-0.39, 0.18], [0.39, 0.18]], 0.024, ink);
+    },
+  });
+
+  // 5. Asst. Lin (Assistant Archaeologist): bean head, short body, linen pattern, slate-blue field shirt + canvas tool apron + freckles
+  const asstLin = kit.actor(scene, {
+    headShape: 'bean',
+    bodyType: 'short',
+    fabricPattern: 'linen',
+    shirt: '#4c6e8c',
+    face: '#f6dac0',
+    ink: '#14121b',
+    accent: '#c8a978',
+    belt: '#6b4e34',
+    hair: 'wavy',
+    hairColor: '#1f1a18',
+    sideHair: true,
+    scale: 0.94,
+    emissiveFloor: 0.34,
+    outfit: ({ ctx, path, ink, pose }) => {
+      const [x, y] = pose.hip || [0, 0.46];
+      const sx = x + (pose.lean || 0), sy = y + 0.44;
+      // Tan canvas tool apron with central pocket
+      ctx.fillStyle = '#c8a978';
+      ctx.fillRect(x - 0.19, y - 0.14, 0.38, 0.34);
+      ctx.strokeStyle = ink; ctx.lineWidth = 0.015;
+      ctx.strokeRect(x - 0.19, y - 0.14, 0.38, 0.34);
+      ctx.strokeRect(x - 0.11, y - 0.07, 0.22, 0.14);
+      path([[sx - 0.11, sy + 0.02], [x - 0.14, y + 0.20]], 0.016, '#c8a978');
+      path([[sx + 0.11, sy + 0.02], [x + 0.14, y + 0.20]], 0.016, '#c8a978');
+    },
+    head: ({ oval, path, pose }) => {
+      // Red hair-tie headband ribbon
+      path([[-0.31, 0.16], [0, 0.21], [0.31, 0.16]], 0.026, '#c94a38');
+      if (!pose.back) {
+        const gx = 0.058 * (pose.gaze || 0);
+        for (const [fx, fy] of [[-0.15, -0.04], [-0.12, -0.055], [0.15, -0.04], [0.12, -0.055]]) {
+          oval(fx + gx, fy, 0.008, 0.008, 'rgba(166,92,58,0.52)');
+        }
+      }
+    },
+  });
+
+  // Handheld 3D Tools (Strict Grip Lifecycle — anchored to hand during active use, lowered/grounded when idle!)
+  function makeShovel() {
+    const g = new THREE.Group();
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 1.15, 8), matWood);
+    handle.position.y = 0.32;
+    g.add(handle);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.03), matIron);
+    blade.position.y = -0.32;
+    kit.inked(blade, 25);
+    g.add(blade);
+    return g;
+  }
+  const yangShovel = makeShovel();
+  world.add(yangShovel);
+
+  // Broken terracotta shard held by Yang in B06
+  const clayShard = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.18, 8, 1, true, 0, Math.PI * 0.75), matTerracotta);
+  clayShard.position.set(-0.62, -2.14, 0.65);
+  world.add(clayShard);
+
+  // Dr. Yuan's clipboard + Asst. Lin's excavation brush
+  const clipboard = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.03), matWood);
+  const clipPaper = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.035), new THREE.MeshStandardMaterial({ color: 0xf7f2e4, roughness: 0.9 }));
+  clipboard.add(clipPaper);
+  world.add(clipboard);
+
+  const archBrush = new THREE.Group();
+  addBox(archBrush, 0.035, 0.28, 0.035, matWood, [0, 0.14, 0]);
+  addBox(archBrush, 0.09, 0.08, 0.035, matDryStalk, [0, -0.04, 0]);
+  world.add(archBrush);
+
+  // Helper to anchor a 3D prop directly to an actor's billboard hand
+  function attachToHand(prop, actorAt, actorYaw, localXY, offsetZ = 0.09) {
+    const lx = localXY[0], ly = localXY[1];
+    const cosY = Math.cos(actorYaw), sinY = Math.sin(actorYaw);
+    prop.position.set(
+      actorAt[0] + lx * cosY + offsetZ * sinY,
+      actorAt[1] + ly,
+      actorAt[2] - lx * sinY + offsetZ * cosY
+    );
+    prop.rotation.y = actorYaw;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 7. SCREEN-SPACE 2D COMIC CAPTIONS & VFX HUD (Baked into WebGL Canvas)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const hudCanvas = document.createElement('canvas');
+  hudCanvas.width = W;
+  hudCanvas.height = H;
+  const hctx = hudCanvas.getContext('2d');
+  const hudTex = new THREE.CanvasTexture(hudCanvas);
+  hudTex.colorSpace = THREE.SRGBColorSpace;
+  hudTex.minFilter = THREE.LinearFilter;
+  const hudScene = new THREE.Scene();
+  const hudCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const hudPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, depthTest: false, depthWrite: false })
+  );
+  hudScene.add(hudPlane);
+
+  // Auto-synced bold Tagalog comic captions (2 frames early = -0.033s, 1-3 words, safe bottom-lower-third zone y=78%)
+  const CAPTIONS = [
+    { t0: 0.00, t1: 1.45, text: 'MAINGAT NA HINUKAY', accent: '#ffe169' },
+    { t0: 1.45, t1: 3.20, text: 'AKALA NIYANG BANGA', accent: '#ffffff' },
+    { t0: 3.85, t1: 6.45, text: 'DALAWANG BALIKAT?!', accent: '#ff7043', impact: true },
+    { t0: 7.30, t1: 10.65, text: 'MARSO 1974', accent: '#ffe169' },
+    { t0: 11.25, t1: 14.10, text: "TAGTUYOT SA XI'AN", accent: '#ffb74d' },
+    { t0: 14.75, t1: 17.20, text: 'TATLONG ARAW NA', accent: '#ffffff' },
+    { t0: 17.20, t1: 19.20, text: 'NAGHUHUKAY NG BALON', accent: '#ffe169' },
+    { t0: 19.80, t1: 23.65, text: 'PAGAWAAN NG PALAYOK?', accent: '#ffffff' },
+    { t0: 24.10, t1: 26.05, text: 'BAKA MAY BANGA!', accent: '#ffe169' },
+    { t0: 26.65, t1: 29.00, text: 'HINDI PALA BANGA...', accent: '#ffb74d' },
+    { t0: 29.00, t1: 31.75, text: 'ESTATWANG WALANG ULO!', accent: '#ff5252', impact: true },
+    { t0: 32.25, t1: 34.10, text: 'KASINGLAKI NG TAO!', accent: '#ffe169', impact: true },
+    { t0: 34.70, t1: 39.20, text: 'PALASONG BRONSE', accent: '#ffd54f' },
+    { t0: 39.85, t1: 42.30, text: 'MGA ARKEOLOGO', accent: '#ffffff' },
+    { t0: 42.30, t1: 44.75, text: 'ISANG HANAY NG SUNDALO', accent: '#ffe169', impact: true },
+    { t0: 45.25, t1: 47.20, text: 'ISA PANG HANAY!', accent: '#ff9800', impact: true },
+    { t0: 47.65, t1: 48.75, text: 'MAY MGA KABAYO PA!', accent: '#ffe169', impact: true },
+    { t0: 49.15, t1: 51.15, text: 'GAWA SA LUWAD', accent: '#ffffff' },
+    { t0: 51.15, t1: 53.30, text: 'TUNAY NA SANDATA!', accent: '#ffd54f', impact: true },
+    { t0: 54.00, t1: 56.50, text: '2,000+ TAON', accent: '#ffe169' },
+    { t0: 56.50, t1: 59.10, text: 'TERRACOTTA ARMY', accent: '#ffb74d', impact: true },
+    { t0: 59.10, t1: 63.20, text: 'QIN SHI HUANG', accent: '#ffe169', impact: true },
+  ];
+
+  function drawHUD(t) {
+    hctx.clearRect(0, 0, W, H);
+
+    // Subtle warm cinematic edge vignette (keeps center crisp, frames 9:16 composition)
+    const vig = hctx.createRadialGradient(W * 0.5, H * 0.48, W * 0.32, W * 0.5, H * 0.5, H * 0.62);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(18,12,8,0.34)');
+    hctx.fillStyle = vig;
+    hctx.fillRect(0, 0, W, H);
+
+    // Story-motivated 2D Comic VFX bursts ONLY on dramatic reveal beats (never fake speed-line curtains!)
+    const shockBursts = [
+      { t0: 3.92, dur: 0.48, cx: W * 0.52, cy: H * 0.42, col: '#ffe169' },
+      { t0: 28.95, dur: 0.55, cx: W * 0.52, cy: H * 0.46, col: '#ff6e40' },
+      { t0: 51.20, dur: 0.45, cx: W * 0.56, cy: H * 0.38, col: '#ffd54f' },
+    ];
+    for (const b of shockBursts) {
+      if (t >= b.t0 && t <= b.t0 + b.dur) {
+        const u = (t - b.t0) / b.dur;
+        const alpha = Math.sin(u * Math.PI) * 0.72;
+        hctx.save();
+        hctx.translate(b.cx, b.cy);
+        hctx.strokeStyle = b.col;
+        hctx.globalAlpha = alpha;
+        hctx.lineWidth = 6 * (1 - u * 0.4);
+        for (let k = 0; k < 12; k++) {
+          const ang = (k * Math.PI * 2) / 12 + 0.14;
+          const r0 = 160 + u * 60;
+          const r1 = 230 + u * 120;
+          hctx.beginPath();
+          hctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+          hctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+          hctx.stroke();
+        }
+        hctx.restore();
+      }
     }
-    pivot.add(g);
-    actorObj.mesh.add(pivot);
-    return pivot;
-  }
-  function syncHeadgear(pivot, lean = 0, tilt = 0, hipOffsetY = 0) {
-    pivot.position.set(lean, pivot.userData.baseHeadY + hipOffsetY, 0.03);
-    pivot.rotation.z = tilt;
-  }
-  const farmerHat = attachHeadgear(farmer, 'farmer_cap', 'short');
-  const pilotHat = attachHeadgear(pilot, 'flight_helmet', 'thin');
-  const weaponsHat = attachHeadgear(weaponsOfficer, 'flight_helmet', 'short');
-  const eodHat = attachHeadgear(eodEngineer, 'eod_hardhat', 'thin');
-  const generalHat = attachHeadgear(general, 'general_cap', 'tall');
-  const radarHat = attachHeadgear(radarOfficer, 'radar_headset', 'thin');
 
-  // ==================== ZERO-WOBBLE FLYING CAMERA RIG (18 BEATS) ====================
-  // Strictly ZERO camBreath / sine-wave wobble!
-  // Continuous 0.35-0.45s whip-flights between beats + steady monotone directional glides (0.15-0.35 m/s).
-  // Deliberate Wide <-> Medium <-> Tight Close-Up / Macro shifts every 2.5-4.5s.
+    // Story-motivated 2D comic glyphs: '?' in B06, '!!' in B08, metallic star glint in B10 & B14
+    if (t >= 20.4 && t <= 23.5) {
+      const bob = Math.sin(t * 5.2) * 8;
+      hctx.save();
+      hctx.translate(W * 0.72, H * 0.30 + bob);
+      hctx.rotate(0.14);
+      hctx.font = `900 ${Math.round(W * 0.11)}px "Arial Black", Impact, sans-serif`;
+      hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
+      hctx.lineWidth = Math.round(W * 0.02); hctx.strokeStyle = '#14110e';
+      hctx.strokeText('?', 0, 0);
+      hctx.fillStyle = '#ffe169'; hctx.fillText('?', 0, 0);
+      hctx.restore();
+    }
+    if (t >= 28.9 && t <= 31.6) {
+      const pop = sstep((t - 28.9) / 0.18);
+      hctx.save();
+      hctx.translate(W * 0.36, H * 0.27);
+      hctx.scale(pop, pop);
+      hctx.rotate(-0.12);
+      hctx.font = `900 ${Math.round(W * 0.105)}px "Arial Black", Impact, sans-serif`;
+      hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
+      hctx.lineWidth = Math.round(W * 0.02); hctx.strokeStyle = '#14110e';
+      hctx.strokeText('!!', 0, 0);
+      hctx.fillStyle = '#ff5252'; hctx.fillText('!!', 0, 0);
+      hctx.restore();
+    }
+    // 4-point golden specular star glint on gleaming bronze arrowheads (B10) & halberd blade (B14)
+    const glints = [
+      { t0: 35.4, t1: 39.1, x: W * 0.54, y: H * 0.62, r: W * 0.065 },
+      { t0: 50.8, t1: 53.4, x: W * 0.84, y: H * 0.14, r: W * 0.085 },
+    ];
+    for (const gl of glints) {
+      if (t >= gl.t0 && t <= gl.t1) {
+        const sPulse = 0.65 + 0.35 * Math.sin(t * 7.5);
+        const R = gl.r * sPulse;
+        hctx.save();
+        hctx.translate(gl.x, gl.y);
+        hctx.rotate(t * 0.8);
+        hctx.fillStyle = 'rgba(255,244,196,0.92)';
+        hctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI) / 4;
+          const rad = k % 2 === 0 ? R : R * 0.18;
+          if (k === 0) hctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          else hctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        hctx.closePath(); hctx.fill();
+        hctx.restore();
+      }
+    }
+
+    // Bold Outlined Tagalog Comic Captions (safe zone: y = 78.5% of height, clear of faces & signs)
+    const tCap = t + 2 / 60; // -2 frames anticipation sync
+    let activeCap = null;
+    for (const c of CAPTIONS) {
+      if (tCap >= c.t0 && tCap <= c.t1) { activeCap = c; break; }
+    }
+    if (activeCap) {
+      const age = tCap - activeCap.t0;
+      const pop = age < 0.14 ? lerp(0.84, 1.0, sstep(age / 0.14)) : 1.0;
+      const fontSize = Math.round(W * (activeCap.impact ? 0.068 : 0.060));
+      hctx.save();
+      hctx.translate(W * 0.5, H * 0.815);
+      hctx.scale(pop, pop);
+      hctx.font = `900 ${fontSize}px "Arial Black", Impact, system-ui, sans-serif`;
+      hctx.textAlign = 'center';
+      hctx.textBaseline = 'middle';
+      hctx.lineJoin = 'round';
+      // Crisp dark comic drop-shadow & thick outline
+      hctx.fillStyle = 'rgba(12,9,6,0.68)';
+      hctx.fillText(activeCap.text, 5, 7);
+      hctx.lineWidth = Math.round(fontSize * 0.24);
+      hctx.strokeStyle = '#14110e';
+      hctx.strokeText(activeCap.text, 0, 0);
+      hctx.fillStyle = activeCap.accent || '#ffffff';
+      hctx.fillText(activeCap.text, 0, 0);
+      hctx.restore();
+    }
+
+    hudTex.needsUpdate = true;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 8. ZERO-WOBBLE FLYING CAMERA RIG (1-arg sstep, 0.38s Whip-Flights, Wide<->Macro)
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Every shot has monotone directional glide (ZERO sine-wave wobble!).
+  // Transitions between shots are smooth 0.38-0.44s 3D whip-flights across the connected world.
   const SHOTS = [
-    // Beat 1 (0.00-3.55) MEDIUM: Two Mark 39 bombs diving cleanly through stormy night clouds
-    { t0: 0.00, t1: 1.65, fov: 54, p0: [-3.2, 21.0, 5.8], p1: [-1.0, 18.8, 4.6], l0: [0.0, 18.8, -0.5], l1: [0.0, 18.0, -0.5] },
-    { t0: 1.65, t1: 3.55, fov: 44, p0: [3.2, 17.6, 4.4], p1: [1.2, 16.8, 3.4], l0: [0.0, 18.2, -0.5], l1: [0.0, 17.2, -0.5] },
-    // Beat 2 (3.55-7.35) MACRO: Cleanly framed close-up of trembling SW-4 low-voltage switch (zero edge crop)
-    { t0: 3.55, t1: 7.35, fov: 42, p0: [11.95, 2.52, -4.65], p1: [11.60, 2.46, -4.95], l0: [11.65, 2.32, -7.65], l1: [11.65, 2.32, -7.65] },
-    // Beat 3 (7.35-10.65) WIDE: 1961 Goldsboro farm, barn, pickup, FULL GOLDSBORO NC sign, Farmer walking out
-    { t0: 7.35, t1: 10.65, fov: 56, p0: [-11.8, 3.5, 13.8], p1: [-10.8, 3.2, 12.8], l0: [-12.0, 1.8, 2.2], l1: [-11.6, 1.75, 1.8] },
-    // Beat 4 (10.65-13.60) WIDE: Aerial crane-up to B-52 Stratofortress shearing right wing
-    { t0: 10.65, t1: 13.60, fov: 58, p0: [8.8, 21.6, 9.2], p1: [7.4, 22.4, 9.8], l0: [0.8, 18.5, -2.8], l1: [1.2, 18.5, -2.8] },
-    // Beat 5 (13.60-16.50) MCU: Cutaway B-52 cockpit — BOTH Pilot & Weapons Officer framed cleanly in panic
-    { t0: 13.60, t1: 16.50, fov: 48, p0: [-0.25, 19.35, 5.4], p1: [0.25, 19.28, 5.0], l0: [0.0, 19.05, 1.15], l1: [0.0, 19.05, 1.15] },
-    // Beat 6 (16.50-19.95) MEDIUM: Bomb bay doors burst open, 2 Mark 39 hydrogen bombs release
-    { t0: 16.50, t1: 18.30, fov: 54, p0: [-4.4, 18.0, 2.8], p1: [-2.6, 16.2, 2.4], l0: [0.0, 17.2, -2.5], l1: [0.0, 16.0, -2.5] },
-    { t0: 18.30, t1: 19.95, fov: 46, p0: [4.0, 16.8, 3.4], p1: [1.8, 14.2, 2.2], l0: [0.0, 16.0, -2.5], l1: [0.0, 13.8, -2.5] },
-    // Beat 7 (19.95-24.40) MEDIUM: 1x HIROSHIMA vs 200x MARK 39 scale comparison rig (100% framed in 9:16)
-    { t0: 19.95, t1: 24.40, fov: 50, p0: [8.7, 19.8, 8.6], p1: [9.3, 19.7, 8.0], l0: [9.0, 19.5, 1.5], l1: [9.0, 19.5, 1.5] },
-    // Beat 8 (24.40-28.20) MEDIUM: Farmyard — BOTH screaming Farmer AND plummeting Mark 39 bomb in frame!
-    { t0: 24.40, t1: 28.20, fov: 54, p0: [-6.6, 2.1, 8.0], p1: [-6.1, 1.9, 7.2], l0: [-10.8, 2.6, 1.8], l1: [-11.4, 2.8, 1.8] },
-    // Beat 9 (28.20-30.10) MEDIUM: Whip into Mark 39 cutaway bay — gears spinning, EOD Engineer inspecting
-    { t0: 28.20, t1: 30.10, fov: 50, p0: [10.2, 2.15, -0.5], p1: [10.8, 2.05, -1.1], l0: [10.4, 1.65, -6.5], l1: [10.7, 1.65, -6.8] },
-    // Beat 10 (30.10-31.65) MEDIUM: FULL striped Parachute snaps open above Goldsboro field against sky
-    { t0: 30.10, t1: 31.65, fov: 54, p0: [-8.2, 8.6, 10.6], p1: [-7.8, 8.2, 10.0], l0: [-12.0, 8.4, 2.2], l1: [-12.0, 8.0, 2.2] },
-    // Beat 11 (31.65-33.25) MACRO: Capacitor bank blue-white arcs & voltmeter surge
-    { t0: 31.65, t1: 33.25, fov: 44, p0: [6.4, 2.2, -4.2], p1: [7.1, 2.25, -4.3], l0: [6.5, 1.95, -7.5], l1: [7.0, 1.95, -7.5] },
-    // Beat 12 (33.25-36.15) MACRO: Sweeping track across SW-1 -> SW-2 -> SW-3 slamming RED ARMED (cleanly framed)
-    { t0: 33.25, t1: 36.15, fov: 44, p0: [8.2, 2.45, -4.2], p1: [10.7, 2.45, -4.2], l0: [8.45, 2.35, -7.65], l1: [10.55, 2.35, -7.65] },
-    // Beat 13 (36.15-39.35) MACRO: Extreme close-up on lone trembling SW-4 switch (cleanly framed)
-    { t0: 36.15, t1: 39.35, fov: 42, p0: [11.45, 2.48, -4.75], p1: [11.65, 2.42, -5.05], l0: [11.65, 2.32, -7.65], l1: [11.65, 2.32, -7.65] },
-    // Beat 14 (39.35-42.15) MCU: EOD Engineer exhaling relief, lowering flashlight cleanly as SW-4 stays green
-    { t0: 39.35, t1: 42.15, fov: 48, p0: [10.6, 1.95, -0.9], p1: [11.0, 1.90, -1.4], l0: [10.9, 1.60, -6.2], l1: [11.0, 1.62, -6.5] },
-    // Beat 15 (42.15-47.00) MACRO: WHAT IF impact jolt — SW-4 snaps to RED ARMED with spark burst!
-    { t0: 42.15, t1: 47.00, fov: 44, p0: [11.2, 2.52, -4.55], p1: [11.65, 2.45, -4.95], l0: [11.65, 2.32, -7.65], l1: [11.65, 2.32, -7.65] },
-    // Beat 16 (47.00-50.00) MEDIUM: Whip-flight through buildHoleWall blast door into War Room — Goldsboro blast ring
-    { t0: 47.00, t1: 50.00, fov: 52, p0: [20.2, 2.65, 1.2], p1: [22.2, 2.55, 1.8], l0: [23.9, 1.55, -3.8], l1: [24.0, 1.55, -4.0] },
-    // Beat 17 (50.00-53.70) MCU: 45-deg angled glide over East Coast map — FULL labels & plume to DC & NY
-    { t0: 50.00, t1: 53.70, fov: 48, p0: [23.6, 4.15, 0.95], p1: [24.4, 4.05, 0.65], l0: [24.0, 1.15, -3.2], l1: [24.1, 1.15, -3.4] },
-    // Beat 18 (53.70-58.00) WIDE: Dramatic pullback to full War Room — General & Officer in grim dread
-    { t0: 53.70, t1: 55.85, fov: 50, p0: [21.6, 2.55, 1.8], p1: [22.8, 2.70, 2.6], l0: [24.0, 1.75, -4.4], l1: [24.0, 1.80, -4.6] },
-    { t0: 55.85, t1: 58.00, fov: 58, p0: [26.2, 2.95, 3.8], p1: [24.0, 3.20, 4.8], l0: [24.0, 1.85, -4.8], l1: [24.0, 1.90, -5.0] }
+    // B01: MCU 3/4 steady push-in on Yang digging in Well Pit (clean inside pit sightline!)
+    { t0: 0.00, t1: 3.70, p0: [-0.65, -0.22, 2.75], p1: [-0.45, -0.35, 2.38], l0: [-0.30, -1.08, 0.05], l1: [-0.22, -1.05, 0.02], fov0: 52, fov1: 49 },
+    // B02: Tight Macro CU on terracotta shoulders emerging + Yang's shock
+    { t0: 3.70, t1: 7.15, p0: [-0.15, -0.45, 1.85], p1: [-0.42, -0.35, 2.38], l0: [0.12, -0.85, -0.08], l1: [-0.16, -0.90, 0.05], fov0: 44, fov1: 47 },
+    // B03: Sweeping Crane-Up EWS of 1974 Xiyang Village + Farmhouse + XI'AN 1974 sign
+    { t0: 7.15, t1: 11.10, p0: [-1.8, 3.6, 7.2], p1: [-2.6, 4.4, 8.0], l0: [-6.8, 1.35, -3.4], l1: [-7.4, 1.45, -3.8], fov0: 56, fov1: 58 },
+    // B04: Lateral Dolly WS across parched drought crop beds & Yang wiping brow
+    { t0: 11.10, t1: 14.60, p0: [-4.6, 1.65, 9.6], p1: [-2.4, 1.55, 9.2], l0: [-6.8, 0.72, 5.2], l1: [-4.2, 0.75, 4.2], fov0: 54, fov1: 52 },
+    // B05: MS 3/4 Group Choreography (Yang digging, Peiyan pulley, Quanyi wheelbarrow)
+    { t0: 14.60, t1: 19.65, p0: [-4.6, 2.45, 5.4], p1: [-3.4, 2.25, 5.1], l0: [-1.1, 0.25, 0.4], l1: [-0.6, 0.15, 0.2], fov0: 50, fov1: 49 },
+    // B06: MCU Two-Shot (Yang holding clay shard in pit talking to Peiyan on rim)
+    { t0: 19.65, t1: 24.00, p0: [1.32, -0.32, 2.35], p1: [1.02, -0.42, 2.08], l0: [-0.88, -0.82, 0.30], l1: [-0.88, -0.78, 0.28], fov0: 50, fov1: 48 },
+    // B07: Tight CU Expression punch on Yang's optimistic grin
+    { t0: 24.00, t1: 26.50, p0: [0.60, -0.68, 1.95], p1: [0.45, -0.66, 1.78], l0: [-0.74, -0.86, 0.30], l1: [-0.76, -0.84, 0.30], fov0: 44, fov1: 43 },
+    // B08: Dramatic Macro Neck-to-Full-Torso Pullback revealing headless warrior + Yang recoil!
+    { t0: 26.50, t1: 32.10, p0: [0.22, -0.55, 1.78], p1: [-0.42, -0.45, 3.15], l0: [-0.12, -0.95, 0.02], l1: [-0.38, -1.06, 0.06], fov0: 48, fov1: 60 },
+    // B09: MS Side-Profile Life-Size Scale Comparison (Yang standing right beside statue)
+    { t0: 32.10, t1: 34.60, p0: [-0.15, -0.78, 2.65], p1: [0.05, -0.76, 2.50], l0: [-0.08, -1.18, -0.02], l1: [-0.04, -1.18, -0.02], fov0: 52, fov1: 50 },
+    // B10: Extreme Macro Insert on gleaming bronze arrowheads in pit soil (cleanly framed!)
+    { t0: 34.60, t1: 39.70, p0: [1.38, -1.28, 1.62], p1: [1.08, -1.32, 1.72], l0: [0.34, -2.06, 0.52], l1: [0.30, -2.02, 0.50], fov0: 42, fov1: 40 },
+    // B11: Seamless Corridor Flight into Zone B Pit 1 -> Row 1 of Terracotta Warriors + Archaeologists
+    { t0: 39.70, t1: 45.10, p0: [6.8, 0.85, 1.55], p1: [9.6, 1.05, 1.8], l0: [14.2, -0.85, -0.5], l1: [14.6, -0.95, -0.8], fov0: 54, fov1: 52 },
+    // B12: High Diagonal Glide revealing Row 2, Row 3 & Row 4 stretching deep
+    { t0: 45.10, t1: 47.50, p0: [10.8, 2.65, 2.4], p1: [12.4, 2.85, 1.2], l0: [18.5, -1.05, -2.6], l1: [20.2, -1.05, -3.5], fov0: 52, fov1: 52 },
+    // B13: MCU Hero Prop Swoop alongside Sculpted Terracotta War Horses & Chariot
+    { t0: 47.50, t1: 49.05, p0: [12.8, -0.55, -2.5], p1: [13.5, -0.45, -3.1], l0: [16.2, -1.05, -5.4], l1: [16.8, -1.05, -5.5], fov0: 46, fov1: 45 },
+    // B14: Macro Tilt from Warrior's Clay Armor/Face up to Real Gleaming Bronze Halberd Blade
+    { t0: 49.05, t1: 53.85, p0: [11.55, -0.82, -0.45], p1: [11.75, -0.05, -0.55], l0: [13.4, -1.02, -1.2], l1: [13.4, -0.02, -1.18], fov0: 41, fov1: 42 },
+    // B15: Epic Sweeping Crane Pullback & Rise over entire Terracotta Army & Qin Shi Huang Mausoleum
+    { t0: 53.85, t1: 63.50, p0: [11.5, 2.4, 4.6], p1: [8.8, 6.2, 8.6], l0: [19.2, -0.4, -7.5], l1: [20.8, 1.8, -15.5], fov0: 54, fov1: 58 },
   ];
 
-  // Physical impact shakes ONLY (no idle wobble!)
-  const IMPACTS = [
-    { t: 11.2, dur: 0.36, amp: 0.16 },
-    { t: 16.9, dur: 0.22, amp: 0.08 },
-    { t: 30.35, dur: 0.22, amp: 0.10 },
-    { t: 42.85, dur: 0.42, amp: 0.20 },
-    { t: 47.45, dur: 0.52, amp: 0.22 }
-  ];
+  function evalShot(s, t) {
+    const u = clamp((t - s.t0) / Math.max(1e-4, s.t1 - s.t0), 0, 1);
+    return {
+      p: [lerp(s.p0[0], s.p1[0], u), lerp(s.p0[1], s.p1[1], u), lerp(s.p0[2], s.p1[2], u)],
+      l: [lerp(s.l0[0], s.l1[0], u), lerp(s.l0[1], s.l1[1], u), lerp(s.l0[2], s.l1[2], u)],
+      fov: lerp(s.fov0, s.fov1, u),
+    };
+  }
 
   function evalCamera(t) {
     let idx = SHOTS.length - 1;
     for (let i = 0; i < SHOTS.length; i++) {
-      if (t < SHOTS[i].t1) { idx = i; break; }
+      if (t >= SHOTS[i].t0 && t < SHOTS[i].t1) { idx = i; break; }
     }
-    const s = SHOTS[idx];
-    const u = clamp01((t - s.t0) / Math.max(0.01, s.t1 - s.t0));
-    let px = lerp(s.p0[0], s.p1[0], u);
-    let py = lerp(s.p0[1], s.p1[1], u);
-    let pz = lerp(s.p0[2], s.p1[2], u);
-    let lx = lerp(s.l0[0], s.l1[0], u);
-    let ly = lerp(s.l0[1], s.l1[1], u);
-    let lz = lerp(s.l0[2], s.l1[2], u);
-    let fov = s.fov;
-
-    // Smooth 0.38s whip-flight transition from previous beat (ZERO teleporting!)
-    const whipDur = 0.34;
-    if (idx > 0 && (t - s.t0) < whipDur) {
-      const prev = SHOTS[idx - 1];
-      const w = smootherstep(0, 1, (t - s.t0) / whipDur);
-      px = lerp(prev.p1[0], px, w);
-      py = lerp(prev.p1[1], py, w);
-      pz = lerp(prev.p1[2], pz, w);
-      lx = lerp(prev.l1[0], lx, w);
-      ly = lerp(prev.l1[1], ly, w);
-      lz = lerp(prev.l1[2], lz, w);
-      fov = lerp(prev.fov, fov, w);
-    }
-
-    // Impact shake ONLY on real physical impacts
-    let sx = 0, sy = 0;
-    for (const imp of IMPACTS) {
-      if (t >= imp.t && t < imp.t + imp.dur) {
-        const dt = t - imp.t;
-        const decay = 1 - dt / imp.dur;
-        sx += Math.sin(dt * 95) * imp.amp * decay;
-        sy += Math.cos(dt * 112) * imp.amp * decay * 0.75;
+    const cur = evalShot(SHOTS[idx], t);
+    const whipDur = idx === 10 ? 0.50 : 0.38; // Longer 0.50s corridor whip-flight into Pit 1!
+    if (idx > 0) {
+      const dt = t - SHOTS[idx].t0;
+      if (dt < whipDur) {
+        const prev = evalShot(SHOTS[idx - 1], SHOTS[idx].t0);
+        const w = sstep(dt / whipDur); // 1-arg smootherstep!
+        cur.p = [lerp(prev.p[0], cur.p[0], w), lerp(prev.p[1], cur.p[1], w), lerp(prev.p[2], cur.p[2], w)];
+        cur.l = [lerp(prev.l[0], cur.l[0], w), lerp(prev.l[1], cur.l[1], w), lerp(prev.l[2], cur.l[2], w)];
+        cur.fov = lerp(prev.fov, cur.fov, w);
       }
     }
-
-    // Track active whip-flight energy for crisp kinetic motion-blur streaks
-    let whipEnergy = 0;
-    if (idx > 0 && (t - s.t0) < whipDur) {
-      whipEnergy = Math.sin(((t - s.t0) / whipDur) * Math.PI);
+    // Brief motivated impact shake ONLY on shoulders reveal (3.92s) & headless statue reveal (28.95s)
+    const sh1 = kit.shake(t, 3.92, 0.32, 0.055, 42);
+    const sh2 = kit.shake(t, 28.95, 0.38, 0.075, 46);
+    camera.position.set(cur.p[0] + sh1[0] + sh2[0], cur.p[1] + sh1[1] + sh2[1], cur.p[2] + sh1[2] + sh2[2]);
+    camera.lookAt(cur.l[0], cur.l[1], cur.l[2]);
+    if (Math.abs(camera.fov - cur.fov) > 0.02) {
+      camera.fov = cur.fov;
+      camera.updateProjectionMatrix();
     }
-    camera.userData.whipEnergy = whipEnergy;
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-    camera.position.set(px + sx, py + sy, pz);
-    camera.lookAt(lx, ly, lz);
   }
 
-  // ==================== SYNCED 2D BOLD TAGALOG CAPTIONS (-2/60s LEAD) ====================
-  const CAPTIONS = [
-    { t0: 0.02, t1: 1.80, text: 'DALAWANG NUCLEAR', color: '#ffffff', accent: '#ff5233' },
-    { t0: 1.80, t1: 3.30, text: 'BOMB NAHULOG', color: '#ffe359', accent: '#ff5233' },
-    { t0: 3.77, t1: 5.35, text: 'ISANG MALIIT', color: '#ffffff', accent: '#ffd54a' },
-    { t0: 5.35, t1: 6.95, text: 'NA SWITCH', color: '#ffe359', accent: '#ff5233' },
-    { t0: 7.57, t1: 10.40, text: 'ENERO 1961', color: '#ffe359', accent: '#ffffff' },
-    { t0: 10.87, t1: 13.50, text: 'NAGKAWATAK-WATAK', color: '#ff5c38', accent: '#ffffff' },
-    { t0: 13.50, t1: 16.20, text: 'B-52 BOMBER', color: '#ffffff', accent: '#ff5233' },
-    { t0: 16.72, t1: 19.60, text: '2 HYDROGEN BOMB', color: '#ffe359', accent: '#ff5233' },
-    { t0: 20.17, t1: 22.20, text: '200x MAS MALAKAS', color: '#ff5c38', accent: '#ffe359' },
-    { t0: 22.20, t1: 24.15, text: 'KAYSA HIROSHIMA', color: '#ffffff', accent: '#ff5233' },
-    { t0: 24.62, t1: 27.95, text: 'BUMUBULUSOK!', color: '#ffe359', accent: '#ff5233' },
-    { t0: 28.37, t1: 29.80, text: 'GUMANA ANG SEQUENCE', color: '#ff5c38', accent: '#ffffff' },
-    { t0: 30.32, t1: 31.45, text: 'BUMUKAS PARACHUTE', color: '#ffe359', accent: '#ffffff' },
-    { t0: 31.82, t1: 33.10, text: 'NAG-CHARGE KURYENTE', color: '#6be5ff', accent: '#ffffff' },
-    { t0: 33.42, t1: 35.90, text: '3 SA 4 BUMIGAY', color: '#ff4733', accent: '#ffe359' },
-    { t0: 36.37, t1: 39.15, text: '1 SWITCH NATIRA', color: '#ffe359', accent: '#ff4733' },
-    { t0: 39.57, t1: 41.90, text: 'HINDI PUMITIK', color: '#6eff9c', accent: '#ffffff' },
-    { t0: 42.42, t1: 44.75, text: 'PERO PAANO KUNG...', color: '#ff4733', accent: '#ffe359' },
-    { t0: 45.12, t1: 46.75, text: 'GUMALAW ITO?!', color: '#ff3624', accent: '#ffffff' },
-    { t0: 47.22, t1: 49.75, text: 'BURA ANG GOLDSBORO', color: '#ff5233', accent: '#ffe359' },
-    { t0: 50.17, t1: 53.45, text: 'D.C. HANGGANG NY', color: '#ffe359', accent: '#ff4733' },
-    { t0: 53.87, t1: 57.55, text: 'KALAHATI MAWAWALA', color: '#ff4733', accent: '#ffffff' }
-  ];
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 9. DETERMINISTIC FRAME UPDATE drawAt(t)
+  // ═══════════════════════════════════════════════════════════════════════════
+  function drawAt(tRaw) {
+    const t = clamp(tRaw, 0, DURATION);
 
-  function drawHUD(t) {
-    hctx.drawImage(renderer.domElement, 0, 0, W, H);
-    hctx.save();
-    hctx.scale(W / 1080, H / 1920);
-
-    // Subtle cinematic vignette & red What-If tension grade (t >= 42.15s)
-    const vig = hctx.createRadialGradient(540, 960, 367, 540, 960, 1305);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, t >= 42.15 ? 'rgba(42, 4, 4, 0.44)' : 'rgba(6, 10, 18, 0.36)');
-    hctx.fillStyle = vig;
-    hctx.fillRect(0, 0, 1080, 1920);
-    if (grainPattern) { hctx.fillStyle = grainPattern; hctx.fillRect(0, 0, 1080, 1920); }
-
-    // Comic speed lines on high-energy beats (hook dive, wing tear, SW-4 flip, blast)
-    const speedIntensity =
-      (t < 3.4 ? 0.25 : 0) +
-      (t >= 11.1 && t < 12.6 ? 0.42 : 0) +
-      (t >= 45.2 && t < 46.8 ? 0.48 : 0) +
-      (t >= 47.3 && t < 48.8 ? 0.45 : 0);
-    if (speedIntensity > 0.01) {
-      hctx.save();
-      hctx.translate(540, 960);
-      hctx.strokeStyle = t >= 42.15 ? `rgba(255, 90, 50, ${speedIntensity})` : `rgba(255, 255, 255, ${speedIntensity})`;
-      hctx.lineWidth = 4;
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2 + Math.floor(t * 15) * 0.13;
-        hctx.beginPath();
-        hctx.moveTo(Math.cos(a) * 430, Math.sin(a) * 620);
-        hctx.lineTo(Math.cos(a) * 760, Math.sin(a) * 1080);
-        hctx.stroke();
-      }
-      hctx.restore();
-    }
-
-    // Crisp kinetic whip-pan streaks during active whip-flight camera transitions
-    const we = camera.userData.whipEnergy || 0;
-    if (we > 0.05) {
-      hctx.save();
-      hctx.fillStyle = `rgba(210, 228, 255, ${we * 0.22})`;
-      hctx.fillRect(0, 0, 1080, 1920);
-      hctx.strokeStyle = `rgba(255, 255, 255, ${we * 0.55})`;
-      hctx.lineWidth = 6;
-      for (let i = 0; i < 18; i++) {
-        const yy = ((i * 113 + Math.floor(t * 60) * 47) % 1920);
-        hctx.beginPath();
-        hctx.moveTo(0, yy);
-        hctx.lineTo(1080, yy + (i % 2 === 0 ? 40 : -40));
-        hctx.stroke();
-      }
-      hctx.restore();
-    }
-
-    // Impact white-red flash at SW-4 flip (45.25s) and Goldsboro detonation (47.40s)
-    if (t >= 45.25 && t < 45.55) {
-      const a = (1 - (t - 45.25) / 0.30) * 0.55;
-      hctx.fillStyle = `rgba(255, 100, 60, ${a})`;
-      hctx.fillRect(0, 0, 1080, 1920);
-    }
-    if (t >= 47.40 && t < 47.85) {
-      const a = (1 - (t - 47.40) / 0.45) * 0.65;
-      hctx.fillStyle = `rgba(255, 240, 200, ${a})`;
-      hctx.fillRect(0, 0, 1080, 1920);
-    }
-
-    // 2D Comic Tension Sweat Drop VFX on Beat 13 (trembling SW-4 tension)
-    if (t >= 36.2 && t < 39.3) {
-      const pulse = Math.sin((t - 36.2) * 8) * 10;
-      hctx.save();
-      hctx.translate(825, 580 + pulse);
-      hctx.fillStyle = '#7ce4ff';
-      hctx.strokeStyle = '#14121b';
-      hctx.lineWidth = 8;
-      hctx.beginPath();
-      hctx.moveTo(0, -48);
-      hctx.quadraticCurveTo(36, 12, 0, 42);
-      hctx.quadraticCurveTo(-36, 12, 0, -48);
-      hctx.closePath();
-      hctx.fill(); hctx.stroke();
-      hctx.restore();
-    }
-
-    // Bold 2D Comic Captions in lower-middle safe zone (Y = 76% = 1460px, clear of faces & signs)
-    for (const c of CAPTIONS) {
-      if (t >= c.t0 && t <= c.t1) {
-        const age = t - c.t0;
-        const pop = Math.min(1, age / 0.10);
-        const sc = 0.88 + 0.12 * backOut(pop);
-        hctx.save();
-        hctx.translate(540, 1575);
-        hctx.scale(sc, sc);
-        hctx.font = '900 70px "Arial Black", Impact, sans-serif';
-        hctx.textAlign = 'center';
-        hctx.textBaseline = 'middle';
-        hctx.lineJoin = 'round';
-        // Drop shadow
-        hctx.fillStyle = 'rgba(0,0,0,0.62)';
-        hctx.fillText(c.text, 6, 8);
-        // Thick comic outline
-        hctx.strokeStyle = '#14121b';
-        hctx.lineWidth = 18;
-        hctx.strokeText(c.text, 0, 0);
-        // Fill
-        hctx.fillStyle = c.color;
-        hctx.fillText(c.text, 0, 0);
-        hctx.restore();
-        break;
-      }
-    }
-    hctx.restore();
-  }
-
-  // ==================== MAIN DETERMINISTIC ANIMATION LOOP drawAt(t) ====================
-  function drawAt(t) {
-    // 1. Living-World Secondary Motion (0.0s dead hold: clouds, wind sway, smoke/steam, blink, breath, VFX!)
-    if (snapShadowCenter) snapShadowCenter(moonKey, camera.position.x, 0, camera.position.z);
-    const windSway = Math.sin(t * 2.2) * 0.04;
-    grassInst.rotation.z = windSway * 0.4;
-    const actorBlink = ((t * 0.35) % 1) > 0.95 ? 1 : 0;
-    const breathY = Math.sin(t * 3.1) * 0.015;
-    // Reference 4-phase action verbs for physical locomotion & prop interaction
-    const _walkRef = walkTo ? walkTo(t, 7.35, 10.2, [-9.5, 0.04, -2.5], [-9.5, 0.04, 1.2]) : null;
-    const _pullRef = actionPull ? actionPull(t, 13.8, 16.0) : null;
-    const _pushRef = actionPushProp ? actionPushProp(t, 45.1, 45.6) : null;
-    windmillRotor.rotation.z = -t * 1.45;
-    for (const m of motes) {
-      m.position.x = m.userData.bx + Math.sin(t * m.userData.sp + m.userData.ph) * 0.35;
-      m.position.y = m.userData.by + Math.cos(t * m.userData.sp * 0.8 + m.userData.ph) * 0.22;
-    }
-    for (const c of clouds) {
-      c.position.x = c.userData.baseX + ((t * 1.35 * c.userData.speed) % 18) - 9;
-    }
-    reelL.rotation.z = -t * 3.8;
-    reelR.rotation.z = -t * 3.8;
-    radarScreen.rotation.z = -t * 2.4;
-
-    // 2. B-52 Right Wing Shearing & Fire Plume (Beat 4+: t >= 11.15s)
-    const tearP = smoothstep(11.15, 13.4, t);
-    rightWing.position.set(0.85 + tearP * 3.8, 0.15 - tearP * 2.4, 0.2 - tearP * 4.5);
-    rightWing.rotation.set(tearP * 0.9, -tearP * 0.65, -tearP * 1.35);
-    const fireScale = smoothstep(10.95, 11.20, t) * (1 - smoothstep(20.2, 20.6, t));
-    wingFireGroup.scale.setScalar(Math.max(0.0001, fireScale));
-    const fireOn = fireScale > 0.01;
-    wingFireLight.intensity = fireOn ? 6.5 + Math.sin(t * 38) * 2.0 : 0.0;
-    if (fireOn) {
-      for (const p of firePuffs) {
-        const cyc = ((t * 1.6 + p.userData.ph) % 1.0);
-        p.position.set(p.userData.vx * cyc, p.userData.vy * cyc, p.userData.vz * cyc);
-        p.scale.setScalar(0.5 + cyc * 1.15);
-      }
-    }
-
-    // Cockpit red alarm strobe (Beat 5: 13.6..16.5s)
-    const cockpitAlert = t >= 13.45 && t < 16.55;
-    const cockScale = smoothstep(13.40, 13.55, t) * (1 - smoothstep(16.45, 16.60, t));
-    cockpitGroup.scale.setScalar(Math.max(0.0001, cockScale));
-    pilot.mesh.scale.setScalar(Math.max(0.0001, cockScale * 0.96));
-    weaponsOfficer.mesh.scale.setScalar(Math.max(0.0001, cockScale * 0.96));
-    const b52Scale = (1 - cockScale) * smoothstep(10.1, 10.4, t) * (1 - smoothstep(20.2, 20.6, t));
-    b52.scale.setScalar(Math.max(0.0001, b52Scale));
-    const pulseC = cockpitAlert ? (Math.sin(t * 16) > 0 ? 1 : 0.15) : 0;
-    cockpitAlarmLight.intensity = pulseC * 5.2;
-    cockpitBeacon.scale.setScalar(cockpitAlert ? 1 : 0.0001);
-    pilotYoke.rotation.z = cockpitAlert ? Math.sin(t * 22) * 0.42 : 0;
-
-    // Bomb bay doors opening (Beat 6: t >= 16.5s)
-    const bayOpen = smoothstep(16.5, 17.1, t);
-    bayDoorL.rotation.z = -bayOpen * 1.35;
-    bayDoorR.rotation.z = bayOpen * 1.35;
-
-    // 3. Mark 39 Bombs continuous paths (Hook Dive -> Bomb Bay Drop -> Farm Descent + Parachute)
-    if (t < 7.35) {
-      // Beat 1 Hook: two bombs plummeting side-by-side through clouds
-      bombAlpha.scale.setScalar(1); bombBeta.scale.setScalar(1); chuteGroup.scale.setScalar(0.0001);
-      const drop = t * 0.65;
-      bombAlpha.position.set(-0.68, 19.3 - drop * 0.35, -0.2);
-      bombAlpha.rotation.set(0.22, t * 0.5, -0.18);
-      bombBeta.position.set(0.75, 18.7 - drop * 0.35, -0.7);
-      bombBeta.rotation.set(0.14, -t * 0.4, 0.12);
-    } else if (t >= 16.4 && t < 24.4) {
-      // Beat 6 Bomb Bay Drop
-      bombAlpha.scale.setScalar(1); bombBeta.scale.setScalar(1); chuteGroup.scale.setScalar(0.0001);
-      const dp = clamp01((t - 16.65) / 3.1);
-      bombAlpha.position.set(-0.48, 18.1 - dp * 5.4, -2.5);
-      bombAlpha.rotation.set(dp * 0.35, t * 0.4, 0.08);
-      bombBeta.position.set(0.52, 18.1 - Math.max(0, dp - 0.1) * 4.8, -2.5);
-      bombBeta.rotation.set(dp * 0.28, -t * 0.4, -0.1);
-    } else if (t >= 24.4 && t < 32.0) {
-      // Beat 8 & 10: Descending visibly over Goldsboro farm + full Parachute snap in open sky at 30.15s
-      bombAlpha.scale.setScalar(1); bombBeta.scale.setScalar(0.0001);
-      const chuteP = smoothstep(30.15, 30.55, t);
-      /* smooth parachute scale */
-      chuteGroup.scale.set(Math.max(0.0001, chuteP), Math.max(0.0001, chuteP), Math.max(0.0001, chuteP));
-      const yFall = t < 28.2
-        ? lerp(6.4, 3.8, clamp01((t - 24.4) / 3.8))
-        : lerp(7.2, 6.2, clamp01((t - 30.15) / 1.5));
-      bombAlpha.position.set(-12.0, yFall, 2.2);
-      bombAlpha.rotation.set(0, 0, Math.sin(t * 4.2) * (chuteP > 0.1 ? 0.14 : 0.04));
-    } else {
-      bombAlpha.scale.setScalar(0.0001); bombBeta.scale.setScalar(0.0001);
-    }
-
-    // 200x Hiroshima Scale Rig visibility & pulsing (Beat 7)
-    const srScale = smoothstep(19.55, 19.85, t) * (1 - smoothstep(24.5, 24.85, t));
-    scaleRig.scale.setScalar(Math.max(0.0001, srScale));
-    if (srScale > 0.01) {
-      const grow = backOut(clamp01((t - 20.0) / 0.75));
-      mk39Orb.scale.setScalar(0.15 + grow * 0.85 + Math.sin(t * 8) * 0.025);
-      mk39Halo.scale.setScalar(0.15 + grow * 0.92 + Math.sin(t * 6) * 0.04);
-    }
-
-    // 4. Zone C Warhead Bay: Gears, Capacitor Surge, Voltmeter, 4 Switches
-    const gearSpin = t >= 28.2 && t < 47.0;
-    if (gearSpin) {
-      gears[0].rotation.z = t * 4.8;
-      gears[1].rotation.z = -t * 4.8;
-    }
-    const capSurge = t >= 31.65 && t < 36.2;
-    for (let i = 0; i < electricArcs.length; i++) {
-      const arcOn = capSurge && ((Math.floor(t * 28) + i) % 2 === 0);
-      electricArcs[i].scale.setScalar(arcOn ? 1 : 0.0001);
-      electricArcs[i].rotation.z = Math.sin(t * 45 + i * 2) * 0.45;
-    }
-    const voltP = smoothstep(31.7, 33.1, t);
-    voltNeedlePivot.rotation.z = lerp(1.15, -1.05, voltP) + (capSurge ? Math.sin(t * 50) * 0.08 : 0);
-
-    // 4-Switch state transitions
-    const swArmedTimes = [33.40, 34.25, 35.10, 45.25];
-    for (let i = 0; i < 4; i++) {
-      const armed = t >= swArmedTimes[i];
-      const flipP = smoothstep(swArmedTimes[i] - 0.04, swArmedTimes[i] + 0.12, t);
-      let angle = lerp(0.55, -0.58, flipP); // +0.55 = DOWN (SAFE), -0.58 = UP (ARMED)
-      // SW-4 trembles intensely during Beat 2 (hook), Beat 13 (tension), and Beat 15 (pre-flip jolt)
-      if (i === 3 && !armed && ((t >= 3.55 && t < 7.35) || (t >= 36.15 && t < 39.35) || (t >= 42.2 && t < 45.25))) {
-        const amp = t >= 42.2 ? 0.16 : 0.085;
-        angle += Math.sin(t * 48) * amp;
-      }
-      switches[i].pivot.rotation.x = angle;
-      switches[i].ledMat.color.set(armed ? '#ff2418' : '#22e56b');
-      switches[i].ledMat.emissive.set(armed ? '#ff2418' : '#22e56b');
-    }
-
-    // SW-4 Spark Burst & Bay Red Alarm (What If: t >= 42.2s)
-    const sparkAge = t - 45.25;
-    const spOn = sparkAge >= 0 && sparkAge < 0.75;
-    sw4Sparks.scale.setScalar(spOn ? 1 : 0.0001);
-    if (spOn) {
-      const u = sparkAge / 0.75;
-      for (const sp of sparkLines) {
-        sp.position.set(sp.userData.dx * u * sp.userData.sp, sp.userData.dy * u * sp.userData.sp, u * 0.5);
-        sp.scale.setScalar(1 - u * 0.7);
-      }
-    }
-    bayAlarmLight.intensity = (t >= 33.4 && t < 39.35) ? 3.2 : (t >= 42.2 && t < 47.2 ? 6.5 * (0.5 + 0.5 * Math.sin(t * 20)) : 0);
-
-    // 5. Zone D War Room: Tactical Map Animation & Red DEFCON Strobe
-    const blastP = smoothstep(47.35, 49.8, t);
-    const plumeP = smoothstep(50.0, 53.5, t);
-    const crimsonP = smoothstep(53.7, 57.2, t);
-    if (t >= 46.5) {
-      redrawTacticalMap(blastP, plumeP, crimsonP);
-      blastDome.material.opacity = blastP * 0.34 * (1 - crimsonP * 0.35);
-      blastDome.scale.set(0.3 + blastP * 1.45, 0.18 + blastP * 0.48, 0.3 + blastP * 1.45);
-      warRoomAlertLight.intensity = 4.8 * (0.45 + 0.55 * Math.sin(t * 14));
-    } else {
-      blastDome.material.opacity = 0;
-      warRoomAlertLight.intensity = 0;
-    }
-
-    // 6. Evaluate Camera FIRST so all 2D stickman billboards face camera cleanly
+    // 1. Evaluate camera first so 2D billboards face camera cleanly
     evalCamera(t);
+    const sc = kit.snapShadowCenter([camera.position.x, 0, camera.position.z], [16, 24, 14], 28, 2048);
+    lights.key.target.position.set(sc[0], 0, sc[2]);
+    lights.key.target.updateMatrixWorld();
 
-    // 6a. Farmer (Zone A): walks out from porch (7.35-10.6s), then looks up in TERROR & stumbles back (24.4-28.2s)
-    {
-      let fx = -9.5, fz = -2.5, fLean = 0, fTilt = 0, fExpr = 'happy';
-      let fHands = [[-0.28, 0.56], [0.28, 0.56]];
-      let fFeet = [[-0.14, 0.02], [0.14, 0.02]];
-      let fMouth = 0;
-      if (t < 10.6) {
-        const w = clamp01((t - 7.35) / 2.8);
-        fx = -9.5;
-        fz = lerp(-2.5, 1.2, w);
-        const stride = w < 0.98 ? Math.sin(t * 7.5) * 0.16 : 0;
-        fFeet = [[-0.14 - stride, 0.02 + Math.max(0, stride * 0.4)], [0.14 + stride, 0.02 + Math.max(0, -stride * 0.4)]];
-        fHands = [[-0.28 + stride * 0.6, 0.58], [0.28 - stride * 0.6, 0.58]];
-        fTilt = w > 0.85 ? 0.16 : 0;
-        fExpr = w > 0.85 ? 'surprised' : 'happy';
-      } else {
-        const p = clamp01((t - 24.4) / 3.6);
-        fx = lerp(-9.5, -10.8, p);
-        fz = lerp(1.2, 2.8, p);
-        const frantic = Math.sin(t * 22) * 0.12;
-        fLean = -0.14 - p * 0.08;
-        fTilt = -0.24;
-        fHands = [[-0.42, 1.25 + frantic], [0.42, 1.32 - frantic]];
-        fFeet = [[-0.20 + Math.sin(t * 10) * 0.1, 0.02], [0.20 - Math.sin(t * 10) * 0.1, 0.02]];
-        fExpr = 'surprised';
-        fMouth = 0.85;
-      }
-      farmer.pose(camera, { at: [fx, 0.04, fz], floor: 0.04, hip: [0, 0.46 + breathY], lean: fLean, tilt: fTilt, blink: actorBlink, expression: fExpr, hands: fHands, feet: fFeet, mouth: fMouth });
-      syncHeadgear(farmerHat, fLean, fTilt, breathY);
+    // 2. Living-World Secondary Motion (wind-swaying dry crops, tree canopies, floating dust motes, glinting bronze)
+    for (let i = 0; i < dryStalks.length; i++) {
+      const ds = dryStalks[i];
+      ds.grp.rotation.z = ds.baseZ + Math.sin(t * 2.1 + ds.phase) * 0.055;
     }
-
-    // 6b. Pilot & Weapons Officer (Zone B Cockpit): full panic/scream wrestling controls
-    {
-      const jolt = Math.sin(t * 26);
-      pilot.pose(camera, {
-        at: [-0.68, 18.22, 1.15], floor: 18.22,
-        lean: 0.12 + jolt * 0.05, tilt: jolt * 0.12,
-        hands: [[-0.50, 1.28 + jolt * 0.12], [0.48, 1.32 - jolt * 0.12]],
-        expression: 'surprised', mouth: 0.95
-      });
-      syncHeadgear(pilotHat, 0.12 + jolt * 0.05, jolt * 0.12, 0);
-      weaponsOfficer.pose(camera, {
-        at: [0.68, 18.22, 1.15], floor: 18.22,
-        lean: -0.12 - jolt * 0.05, tilt: -jolt * 0.10,
-        hands: [[-0.50, 1.32 + jolt * 0.12], [0.48, 1.30 - jolt * 0.12]],
-        expression: 'surprised', mouth: 0.92
-      });
-      syncHeadgear(weaponsHat, -0.12 - jolt * 0.05, -jolt * 0.10, 0);
+    for (let i = 0; i < treeCanopies.length; i++) {
+      const tc = treeCanopies[i];
+      tc.grp.rotation.z = Math.sin(t * 1.45 + tc.phase) * 0.035;
     }
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i];
+      m.mesh.position.set(
+        m.bx + Math.sin(t * m.sp + m.ph) * 0.45,
+        m.by + Math.cos(t * m.sp * 0.7 + m.ph) * 0.28,
+        m.bz + Math.sin(t * m.sp * 0.5 + m.ph * 1.3) * 0.35
+      );
+    }
+    for (let i = 0; i < clouds.length; i++) {
+      clouds[i].grp.position.x = clouds[i].bx + t * clouds[i].sp;
+    }
+    for (let i = 0; i < markerFlags.length; i++) {
+      markerFlags[i].cloth.rotation.y = Math.sin(t * 4.8 + markerFlags[i].ph) * 0.32;
+    }
+    // Subtle specular shimmer on bronze arrowheads & halberd blades
+    matBronze.emissiveIntensity = 0.16 + 0.14 * (0.5 + 0.5 * Math.sin(t * 4.2));
 
-    // 6c. EOD Engineer (Zone C Warhead Bay) + STRICT Hand-Anchored 3D Flashlight Lifecycle!
-    {
-      let ex = 7.8, ez = -4.6, eLean = 0.10, eExpr = 'angry', eMouth = 0.2;
-      let eHands = [[-0.28, 0.56], [0.38, 0.95]];
-      let holdingActive = true;
-      if (t < 36.15) {
-        const u = clamp01((t - 28.2) / 7.5);
-        ex = lerp(9.6, 10.35, u);
-        ez = lerp(-5.1, -5.4, u);
-        eLean = 0.12;
-        eHands = [[-0.44, 0.92], [0.50, 1.18 + Math.sin(t * 4) * 0.04]];
-        eExpr = t >= 33.4 ? 'surprised' : 'angry';
-        eMouth = t >= 33.4 ? 0.75 : 0.15;
-      } else if (t < 39.35) {
-        ex = 10.35; ez = -5.4; eLean = 0.06;
-        eHands = [[-0.38, 1.18], [0.42, 0.98]];
-        eExpr = 'surprised';
-        eMouth = 0.65;
-      } else if (t < 42.15) {
-        // Relief beat: exhales & lowers flashlight cleanly to waist (ZERO ghost-swing!)
-        const r = smoothstep(39.35, 40.3, t);
-        ex = 10.35; ez = -5.4; eLean = lerp(0.06, -0.04, r);
-        eHands = [[-0.30, 0.54], [lerp(0.42, 0.34, r), lerp(0.98, 0.52, r)]];
-        eExpr = 'happy';
-        eMouth = 0;
-        holdingActive = false;
-      } else {
-        // What-If shockwave recoil: full terror!
-        const rec = clamp01((t - 42.2) / 1.8);
-        ex = lerp(10.35, 9.7, rec);
-        ez = lerp(-5.4, -4.8, rec);
-        eLean = -0.18;
-        eHands = [[-0.44, 1.32], [0.44, 1.24]];
-        eExpr = 'surprised';
-        eMouth = 0.95;
-        holdingActive = false;
-      }
-      const eRes = eodEngineer.pose(camera, { at: [ex, 0.14, ez], floor: 0.14, lean: eLean, expression: eExpr, hands: eHands, mouth: eMouth });
-      syncHeadgear(eodHat, eLean, 0, 0);
-      if (eRes && eRes.hands && eRes.hands[1]) {
-        flashlight.position.copy(eRes.hands[1]);
-        flashlight.rotation.set(0, holdingActive ? -0.45 : -0.1, holdingActive ? 0.12 : -0.95);
+    // 3. Burial Dirt Mound Progression (B01: jar rim only -> B02: shoulders exposed -> B08+: full torso exposed!)
+    const shoulderExpose = win(t, 3.65, 4.25);
+    const fullExpose = win(t, 26.8, 29.2);
+    const dirtY = -0.02 - shoulderExpose * 0.24 - fullExpose * 1.28;
+    const dirtScaleY = 1.0 - fullExpose * 0.78;
+    burialDirt.position.y = dirtY;
+    burialDirt.scale.set(1.0 + fullExpose * 0.18, Math.max(0.18, dirtScaleY), 1.0 + fullExpose * 0.18);
+
+    // Dirt crumble particles during active uncovering (B01, B02, B08)
+    const crumbling = (t > 0.3 && t < 4.5) || (t > 27.0 && t < 29.8);
+    for (let i = 0; i < crumbs.length; i++) {
+      const c = crumbs[i];
+      c.mesh.visible = crumbling;
+      if (crumbling) {
+        const cyc = (t * 1.65 + c.ph) % 1;
+        c.mesh.position.set(
+          0.35 + c.ox + c.vx * cyc * 0.45,
+          -0.75 - cyc * cyc * 1.35,
+          -0.15 + c.oz + c.vz * cyc * 0.45
+        );
+        c.mesh.rotation.set(cyc * 5, cyc * 4, 0);
       }
     }
 
-    // 6d. Air Force General & Radar Officer (Zone D War Room) + Hand-Anchored 3D Map Pointer!
-    {
-      const shock = clamp01((t - 47.4) / 1.4);
-      const dread = clamp01((t - 53.7) / 2.2);
-      const gx = lerp(22.75, 22.6, dread);
-      const gz = lerp(-5.25, -5.05, dread);
-      const gHands = dread > 0.45
-        ? [[-0.42, 1.12], [0.42, 1.02]]
-        : [[-0.46, 1.32], [0.50, 1.24 + Math.sin(t * 6) * 0.05]];
-      const gRes = general.pose(camera, {
-        at: [gx, 0.42, gz], floor: 0.42, lean: lerp(0.10, -0.04, dread),
-        hands: gHands, expression: dread > 0.45 ? 'sad' : 'surprised', mouth: dread > 0.45 ? 0 : 0.85
-      });
-      syncHeadgear(generalHat, lerp(0.10, -0.04, dread), 0, 0);
-      if (gRes && gRes.hands && gRes.hands[1]) {
-        mapPointer.position.copy(gRes.hands[1]);
-        mapPointer.rotation.set(0, -0.25, dread > 0.45 ? -0.95 : -0.22);
-      }
+    // 4. Deterministic Blink Helper
+    const blink = (phase) => {
+      const cyc = (t + phase) % 3.6;
+      return cyc > 3.46 ? Math.sin(((cyc - 3.46) / 0.14) * Math.PI) : 0;
+    };
 
-      const rx = lerp(25.35, 25.25, shock);
-      const rz = lerp(-5.25, -5.15, shock);
-      radarOfficer.pose(camera, {
-        at: [rx, 0.42, rz], floor: 0.42, lean: -0.12,
-        hands: [[-0.48, 1.34], [0.48, 1.32 + Math.sin(t * 14) * 0.06]],
-        expression: 'surprised', mouth: 0.88
-      });
-      syncHeadgear(radarHat, -0.12, 0, 0);
+    // 5. Cast Choreography (Continuous Zero-Teleport Paths + Strict Tool Grip Lifecycle)
+    // --- YANG ZHIFA ---
+    let yAt = [-0.82, -2.18, 0.32];
+    let yExpr = 'curious';
+    let yLean = 0.08;
+    let yTilt = 0.0;
+    let yGaze = 0.6;
+    let yMouth = 0;
+    let yHands = [[-0.24, 0.68], [0.36, 0.72]];
+    let yFeet = [[-0.14, 0.018], [0.14, 0.018]];
+    let yHipY = 0.64;
+    let ySweat = false;
+    let yTeeth = false;
+    let yExtra = {};
+    let shovelMode = 'dig'; // 'dig' | 'rest' | 'hidden'
+
+    if (t < 3.70) {
+      // B01: Carefully digging/brushing around jar rim in pit
+      const digCyc = Math.sin(t * 4.4);
+      yLean = 0.12 + digCyc * 0.06;
+      yTilt = -0.05 + digCyc * 0.04;
+      yHands = [[0.24 + digCyc * 0.10, 0.66 + digCyc * 0.08], [0.42 + digCyc * 0.14, 0.56 - digCyc * 0.06]];
+      yExpr = 'curious';
+      yExtra = { eyesL: 'open', eyesR: 'open', browL: [0.118, 0.022], browR: [0.118, -0.022], mouthStyle: 'line' };
+      shovelMode = 'dig';
+    } else if (t < 7.15) {
+      // B02: Shoulders emerge! Yang halts digging immediately, lowers shovel, recoils in shock!
+      const rec = win(t, 3.90, 4.30);
+      yAt = [lerp(-0.82, -1.04, rec), -2.18, 0.34];
+      yLean = lerp(0.10, -0.14, rec);
+      yTilt = lerp(-0.04, -0.10, rec);
+      yHands = [[-0.30, 0.88 + rec * 0.18], [0.32, 0.84 + rec * 0.18]];
+      yExpr = t > 3.92 ? 'shock' : 'curious';
+      yMouth = t > 3.92 ? 0.85 : 0;
+      shovelMode = 'rest';
+    } else if (t < 11.10) {
+      // B03: Wide village flashback (Yang standing near village road edge looking across drought field)
+      yAt = [-4.6, 0.0, 1.1];
+      yLean = 0.02;
+      yGaze = -0.4;
+      yHands = [[-0.28, 0.62], [0.28, 0.66]];
+      yExpr = 'sad';
+      shovelMode = 'rest';
+    } else if (t < 14.60) {
+      // B04: Drought crops — Yang walks gently along parched crop bed edge & wipes sweat from brow
+      const w = kit.walkTo(t, 11.2, 13.2, -7.2, -6.1, { freq: 9, bobAmp: 0.045, strideAmp: 0.14 });
+      yAt = [w.x, 0.0, 5.45];
+      yHipY = 0.64 + w.bob;
+      yFeet = [[-0.14 - w.stride, 0.018], [0.14 + w.stride, 0.018]];
+      const wipe = pulse(t, 12.6, 13.4, 14.4);
+      yHands = [[-0.26, 0.62], [lerp(0.28, 0.10, wipe), lerp(0.64, 1.24, wipe)]];
+      yExpr = 'sad';
+      ySweat = true;
+      shovelMode = 'rest';
+    } else if (t < 19.65) {
+      // B05: Three days digging — vigorous 4-phase shovel dig in pit!
+      yAt = [-0.88, -2.18, 0.32];
+      const cyc = (t * 1.15) % 1;
+      const swing = cyc < 0.35 ? sstep(cyc / 0.35) : cyc < 0.55 ? 1 - sstep((cyc - 0.35) / 0.2) : 0;
+      yLean = -0.06 + swing * 0.22;
+      yHipY = 0.64 - swing * 0.06;
+      yHands = [[0.20 + swing * 0.14, 0.72 - swing * 0.14], [0.38 + swing * 0.16, 0.58 - swing * 0.16]];
+      yExpr = swing > 0.5 ? 'squint' : 'deadpan';
+      ySweat = true;
+      shovelMode = 'dig';
+    } else if (t < 24.00) {
+      // B06: Pottery kiln hunch — Yang holds up broken clay shard & talks to Peiyan
+      yAt = [-0.88, -2.18, 0.32];
+      const talk = Math.abs(Math.sin(t * 7.5)) * 0.55;
+      yLean = -0.03;
+      yGaze = -0.55;
+      yHands = [[-0.32, 0.96 + Math.sin(t * 3.0) * 0.05], [0.22, 0.88]];
+      yExpr = 'curious';
+      yExtra = { eyesL: 'open', eyesR: 'halflid', browL: [0.148, 0.012], browR: [0.098, -0.022] };
+      yMouth = talk * 0.45;
+      shovelMode = 'rest';
+    } else if (t < 26.50) {
+      // B07: Optimistic smile — "Baka raw may maiuwi pa silang banga."
+      yAt = [-0.84, -2.18, 0.32];
+      yLean = 0.04;
+      yTilt = 0.05;
+      yGaze = 0.3;
+      yHands = [[-0.24, 0.76], [0.34, 0.92 + Math.sin(t * 4.2) * 0.04]];
+      yExpr = 'happy';
+      yTeeth = true;
+      yExtra = { eyesL: 'open', eyesR: 'open', browL: [0.135, -0.015], browR: [0.135, 0.015], mouthStyle: 'smile' };
+      yMouth = 0;
+      shovelMode = 'rest';
+    } else if (t < 32.10) {
+      // B08: Headless statue full reveal! Yang recoils back in genuine shock/alarm
+      const rec = win(t, 28.85, 29.35);
+      yAt = [lerp(-0.76, -0.58, rec), -2.18, 0.25];
+      yLean = lerp(0.06, -0.18, rec);
+      yTilt = lerp(0.0, -0.12, rec);
+      yHands = [[-0.34, lerp(0.72, 1.12, rec)], [0.32, lerp(0.76, 1.08, rec)]];
+      yExpr = t > 28.85 ? 'shock' : 'curious';
+      if (t > 28.85) yExtra = { eyesL: 'shock', eyesR: 'shock', browL: [0.16, -0.025], browR: [0.16, 0.025], mouthStyle: 'drop' };
+      yMouth = t > 28.85 ? 0.92 : 0;
+      ySweat = t > 28.85;
+      shovelMode = 'rest';
+    } else if (t < 34.60) {
+      // B09: Life-size side-by-side comparison — Yang stands right beside statue measuring shoulder height
+      const stepIn = win(t, 32.15, 32.75);
+      yAt = [lerp(-1.16, -0.52, stepIn), -2.18, 0.12];
+      yLean = 0.02;
+      yGaze = 0.85;
+      yHands = [[-0.26, 0.68], [0.42, 1.24]]; // Right hand horizontally comparing shoulder height!
+      yExpr = 'shock';
+      yExtra = { eyesL: 'shock', eyesR: 'shock', browL: [0.155, -0.02], browR: [0.155, 0.02], mouthStyle: 'drop' };
+      shovelMode = 'rest';
+    } else if (t < 39.70) {
+      // B10: Kneeling/crouching to inspect & lift gleaming bronze arrowhead
+      yAt = [-1.15, -2.18, 0.48];
+      yHipY = 0.42;
+      yLean = 0.16;
+      yGaze = 0.75;
+      const lift = win(t, 36.2, 37.2);
+      yHands = [[-0.22, 0.48], [0.36, lerp(0.26, 0.66, lift)]];
+      yExpr = 'curious';
+      shovelMode = 'rest';
+    } else {
+      // B11-B15: Yang stands proudly on Pit 1 observation rim beside the archaeologists watching his discovery!
+      const w = kit.walkTo(t, 40.0, 42.5, 9.6, 11.4, { freq: 8, bobAmp: 0.04, strideAmp: 0.12 });
+      yAt = [w.x, 0.08, 4.15];
+      yHipY = 0.64 + w.bob;
+      yFeet = [[-0.14 - w.stride, 0.018], [0.14 + w.stride, 0.018]];
+      yLean = 0.03;
+      yGaze = 0.65;
+      yHands = [[-0.26, 0.64], [0.36, 0.92]];
+      yExpr = 'happy';
+      shovelMode = 'hidden';
     }
 
-    // 7. Render + 2D Comic HUD
-    renderer.render(scene, camera);
+    const yYaw = Math.atan2(camera.position.x - yAt[0], camera.position.z - yAt[2]);
+    const yRes = yangZhifa.pose(camera, {
+      at: yAt,
+      yaw: yYaw,
+      hip: [0, yHipY],
+      lean: yLean,
+      tilt: yTilt,
+      gaze: yGaze,
+      blink: blink(0.2),
+      expression: yExpr,
+      mouth: yMouth,
+      hands: yHands,
+      feet: yFeet,
+      sweatDrops: ySweat,
+      teethGrin: yTeeth,
+      ...yExtra,
+    });
+
+    // Strict Shovel Grip Lifecycle (never floats or ghost-swings!)
+    if (shovelMode === 'dig') {
+      yangShovel.visible = true;
+      attachToHand(yangShovel, yAt, yYaw, yRes.hands[1], 0.12);
+      yangShovel.rotation.z = 0.65 - yLean * 0.8;
+    } else if (shovelMode === 'rest') {
+      yangShovel.visible = true;
+      // Resting cleanly grounded against pit floor / spoil mound
+      yangShovel.position.set(-1.62, -1.78, -0.35);
+      yangShovel.rotation.set(0.12, 0.4, 0.35);
+    } else {
+      yangShovel.visible = false;
+    }
+
+    // Clay shard: held in Yang's left hand during B06, physically resting on pit floor otherwise
+    if (t >= 19.65 && t < 24.00) {
+      attachToHand(clayShard, yAt, yYaw, yRes.hands[0], 0.08);
+      clayShard.rotation.z = 0.4;
+    } else {
+      clayShard.position.set(-0.62, -2.14, 0.65);
+      clayShard.rotation.set(0.9, 0.5, 0.2);
+    }
+
+    // Hero bronze arrowhead: lifted by Yang during B10, resting in bronze cluster otherwise
+    if (t >= 36.0 && t < 39.70) {
+      attachToHand(heldArrowhead, yAt, yYaw, yRes.hands[1], 0.09);
+      heldArrowhead.rotation.z = 0.3 + Math.sin(t * 2.5) * 0.15;
+    } else {
+      heldArrowhead.position.set(0.32, -2.14, 0.62);
+      heldArrowhead.rotation.set(0.1, 0.9, 0);
+    }
+
+    // --- YANG PEIYAN (Co-Digger on rim hauling pulley & reacting in B05-B08) ---
+    let pAt = [-1.95, 0.0, 1.85];
+    let pExpr = 'deadpan';
+    let pLean = 0.04;
+    let pHands = [[-0.24, 0.56], [0.24, 0.56]];
+    if (t >= 14.60 && t < 19.65) {
+      // Hauling tripod pulley rope in B05 using kit.actionPull 4-phase choreography
+      const ap = kit.actionPull(t, 14.65, 19.45, -1, { dist: 0.32 });
+      const pull = Math.sin(t * 3.8);
+      pAt = [-1.45 + ap.puller.dx * 0.35, 0.0, 1.95];
+      pLean = ap.puller.lean * 0.45 + pull * 0.06;
+      pHands = [[0.24, 0.68 + pull * 0.14], [0.34, 0.52 - pull * 0.14]];
+      pExpr = ap.puller.expression;
+      // Sync hoist bucket & rope height with Peiyan's pull!
+      const bY = 0.25 + (0.5 + 0.5 * Math.sin(t * 1.9)) * 1.35;
+      hoistBucket.position.y = bY;
+      hoistRope.scale.y = Math.max(0.2, (2.52 - bY) / 2.6);
+      hoistRope.position.y = (2.52 + bY) * 0.5;
+    } else if (t >= 19.65 && t < 26.50) {
+      // Leaning over pit rim listening to Yang Zhifa
+      pAt = [-1.75, 0.0, 1.55];
+      pLean = 0.14;
+      pHands = [[-0.22, 0.50], [0.28, 0.58]];
+      pExpr = t > 24.0 ? 'happy' : 'curious';
+    } else if (t >= 26.50 && t < 34.60) {
+      // Recoiling in shock on rim when headless statue emerges!
+      const rec = win(t, 28.9, 29.4);
+      pAt = [lerp(-1.75, -2.15, rec), 0.0, 1.75];
+      pLean = -0.14 * rec;
+      pHands = [[-0.32, 0.86], [0.32, 0.86]];
+      pExpr = t > 28.9 ? 'shock' : 'curious';
+    } else if (t >= 39.70) {
+      pAt = [12.3, 0.08, 4.25];
+      pExpr = 'happy';
+      pHands = [[-0.24, 0.54], [0.28, 0.72]];
+    }
+    yangPeiyan.pose(camera, {
+      at: pAt,
+      lean: pLean,
+      gaze: 0.55,
+      blink: blink(1.4),
+      expression: pExpr,
+      hands: pHands,
+    });
+
+    // --- YANG QUANYI (Wheelbarrow farmer in B03-B05) ---
+    let qAt = [-3.5, 0.0, 1.35];
+    let qHands = [[-0.26, 0.56], [0.28, 0.56]];
+    let qFeet = [[-0.13, 0.018], [0.13, 0.018]];
+    let qHipY = 0.56;
+    if (t >= 14.60 && t < 19.65) {
+      const push = kit.actionPushProp(t, 14.8, 19.2, -4.4, -2.9, { freq: 10, propOffset: 0.88 });
+      qAt = [push.x, 0.0, 2.35];
+      qHipY = 0.56 + push.bob;
+      qFeet = [[-0.13 - push.stride, 0.018], [0.13 + push.stride, 0.018]];
+      qHands = push.hands;
+      wheelbarrow.position.set(push.propX, 0.0, 2.35);
+      wheelbarrow.rotation.y = Math.PI;
+      wheelbarrow.userData.wheel.rotation.z = -(t - 14.8) * 3.5;
+    } else if (t >= 39.70) {
+      qAt = [13.2, 0.08, 4.35];
+    }
+    yangQuanyi.pose(camera, {
+      at: qAt,
+      hip: [0, qHipY],
+      lean: t >= 14.6 && t < 19.65 ? 0.14 : 0.02,
+      gaze: 0.45,
+      blink: blink(2.5),
+      expression: t >= 39.7 ? 'happy' : 'deadpan',
+      hands: qHands,
+      feet: qFeet,
+    });
+
+    // --- DR. YUAN (Lead Archaeologist in Pit 1 during B11-B15) ---
+    const yuanW = kit.walkTo(t, 39.8, 42.8, 10.9, 11.75, { freq: 8.5, bobAmp: 0.04, strideAmp: 0.13 });
+    const yuanAt = [yuanW.x, -2.4, -0.35];
+    const yuanYaw = Math.atan2(camera.position.x - yuanAt[0], camera.position.z - yuanAt[2]);
+    const yuanRes = drYuan.pose(camera, {
+      at: yuanAt,
+      yaw: yuanYaw,
+      hip: [0, 0.64 + yuanW.bob],
+      lean: 0.04,
+      gaze: -0.45,
+      blink: blink(0.9),
+      expression: t > 53.5 ? 'happy' : 'curious',
+      hands: [[-0.28, 0.82], [0.34, 0.96 + Math.sin(t * 2.4) * 0.05]],
+      feet: [[-0.14 - yuanW.stride, 0.018], [0.14 + yuanW.stride, 0.018]],
+    });
+    attachToHand(clipboard, yuanAt, yuanYaw, yuanRes.hands[0], 0.09);
+
+    // --- ASST. LIN (Assistant Archaeologist down in Pit 1 vault dusting Row 1 warrior!) ---
+    const linAt = [12.75, -2.4, -0.05];
+    const linYaw = Math.atan2(camera.position.x - linAt[0], camera.position.z - linAt[2]);
+    const brushMotion = Math.sin(t * 5.2) * 0.09;
+    const linRes = asstLin.pose(camera, {
+      at: linAt,
+      yaw: linYaw,
+      hip: [0, 0.46],
+      lean: 0.08,
+      gaze: 0.75,
+      blink: blink(2.1),
+      expression: 'curious',
+      hands: [[-0.22, 0.56], [0.36 + brushMotion, 0.78 + brushMotion * 0.5]],
+    });
+    attachToHand(archBrush, linAt, linYaw, linRes.hands[1], 0.08);
+    archBrush.rotation.z = -0.3 + brushMotion * 2.0;
+
+    // 6. Update 2D Comic Captions & VFX HUD
     drawHUD(t);
+
+    // 7. Render 3D Scene + Orthographic HUD
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.clearDepth();
+    renderer.render(hudScene, hudCam);
   }
 
-  // Initial frame
-  drawAt(0);
+  // Expose auditFrame(t) for automated critic occlusion/framing checks
+  function auditFrame(t = 0) {
+    drawAt(t);
+    return kit.auditFrame(scene, camera, [
+      { name: 'yang_zhifa', obj: yangZhifa.mesh, height: 1.75 },
+      { name: 'yang_peiyan', obj: yangPeiyan.mesh, height: 1.55 },
+      { name: 'yang_quanyi', obj: yangQuanyi.mesh, height: 1.65 },
+      { name: 'dr_yuan', obj: drYuan.mesh, height: 1.78 },
+      { name: 'asst_lin', obj: asstLin.mesh, height: 1.52 },
+    ]);
+  }
+
   return {
-    title: '1961 Goldsboro B-52 Broken Arrow',
-    duration: 58.0,
-    fps: 60,
-    width: W,
-    height: H,
+    duration: DURATION,
+    title: 'Ang Lihim ng Terracotta Army (1974)',
     ready: Promise.resolve(),
+    renderer,
     drawAt,
-    scene,
-    camera,
-    renderer: { domElement: outCanvas }
+    auditFrame,
+    BODY_HEAD_Y,
   };
 }
+
 createStory.width = 1080;
 createStory.height = 1920;

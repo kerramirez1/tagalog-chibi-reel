@@ -2,20 +2,22 @@
   "width": 1080,
   "height": 1920,
   "fps": 60,
-  "duration": 58.0,
+  "duration": 63.5,
+  "crf": 18,
   "audio": "audio.mp3",
-  "title": "1961 Goldsboro B-52 Broken Arrow — What If the Last Switch Flipped?",
+  "captions": {
+    "baked_in_hud": true,
+    "lead_frames": 2,
+    "safe_zone_y": 0.815,
+    "language": "tl"
+  },
   "post_finish": {
-    "preset": "cold_war_thriller",
-    "grain": 0.06,
-    "vignette": 0.24,
-    "bloom": 0.14,
-    "impact_shakes": [
-      {"t": 11.2, "dur": 0.35, "amp": 10},
-      {"t": 16.9, "dur": 0.22, "amp": 6},
-      {"t": 30.35, "dur": 0.20, "amp": 7},
-      {"t": 42.85, "dur": 0.42, "amp": 14},
-      {"t": 47.45, "dur": 0.55, "amp": 18}
-    ]
+    "preset": "desert_warm",
+    "bloom": 0.18,
+    "grain": 5,
+    "vignette": true,
+    "lufs": -14,
+    "true_peak_db": -1.5,
+    "shakes": [3.92, 28.95]
   }
 }
