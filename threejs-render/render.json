@@ -2,7 +2,20 @@
   "width": 1080,
   "height": 1920,
   "fps": 60,
-  "duration": 53.7,
-  "title": "The Siege of Themiscyra (71 BCE)",
-  "audio": "audio.mp3"
+  "duration": 58.0,
+  "audio": "audio.mp3",
+  "title": "1961 Goldsboro B-52 Broken Arrow — What If the Last Switch Flipped?",
+  "post_finish": {
+    "preset": "cold_war_thriller",
+    "grain": 0.06,
+    "vignette": 0.24,
+    "bloom": 0.14,
+    "impact_shakes": [
+      {"t": 11.2, "dur": 0.35, "amp": 10},
+      {"t": 16.9, "dur": 0.22, "amp": 6},
+      {"t": 30.35, "dur": 0.20, "amp": 7},
+      {"t": 42.85, "dur": 0.42, "amp": 14},
+      {"t": 47.45, "dur": 0.55, "amp": 18}
+    ]
+  }
 }
