@@ -1,4 +1,5 @@
-// Self-contained Three.js Stickman Animation: Pedro Disyembre 31 1844 (v2 - v3 Connected 3D World + Zero-Wobble Flying Camera + Round 6-10 Realism)
+// === INLINED stickman.js ===
+
 // Optional drawing + motion + inked-3D environment + Blender-style lighting & PBR primitives.
 // All time comes from the caller, in seconds. Local coordinates are meters (+Y up).
 function stickmanKit(T) {
@@ -1122,6 +1123,8 @@ function stickmanKit(T) {
 }
 
 
+// === INLINED props_wardrobe.js ===
+
 /* Reusable inked-3D hero props, character wardrobe, 3-layer set dressing & skyline backdrop helpers for stickmanKit(THREE) */
 function assetKit(T, kit) {
   const ink = (m, th = 18) => (kit && kit.inked ? kit.inked(m, th) : m);
@@ -1603,7 +1606,7 @@ function assetKit(T, kit) {
 
   // ═══════════════════════════════════════════════════════════════════════════
   // SEMI-REALISTIC DAYLIGHT 3D WORLD BUILDERS (bg_realism_reference_1 & _2)
-  // Deterministic PRNG only (zero unseeded RNG), high-key daylight + crisp shadows
+  // Deterministic PRNG only (zero Math.random), high-key daylight + crisp shadows
   // ═══════════════════════════════════════════════════════════════════════════
 
   function makeSeededRnd(seed = 1337) {
@@ -2141,6 +2144,7 @@ function assetKit(T, kit) {
     return m;
   }
 
+
   // 5A. SCULPTED MULTI-PART REALISTIC-CARTOON SUV / POLICE VEHICLE (bg_realism_reference_2.png)
   function buildSUV(parent, opts = {}) {
     const g = new T.Group();
@@ -2344,1599 +2348,1887 @@ function assetKit(T, kit) {
 }
 
 
-function createStory(THREE, canvas, width = 1080, height = 1920) {
-  const DURATION = 91.09;
-  const FPS = 60;
+// === INLINED camera_bg_rig.js ===
 
-  // Deterministic PRNG (ZERO unseeded RNG anywhere in story.js)
+/* Deterministic Ricks Clips-style 3D Camera & Living Background Rig for Three.js */
+function cinemaRig(T) {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  const ease = {
+    linear: (t) => t,
+    smoothstep: (t) => t * t * (3 - 2 * t),
+    inOutCubic: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    inOutQuart: (t) => (t < 0.5 ? 8 * Math.pow(t, 4) : 1 - Math.pow(-2 * t + 2, 4) / 2),
+    outExpo: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
+    outBack: (t) => {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    },
+  };
+
+  function vec3(v) {
+    return Array.isArray(v) ? new T.Vector3(v[0], v[1], v[2]) : v.clone();
+  }
+
+  // Smooth continuous Catmull-Rom spline camera path across connected 3D zones.
+  function createContinuousPath(waypoints, opts = {}) {
+    if (!waypoints || waypoints.length < 2) {
+      throw new Error('createContinuousPath requires at least 2 waypoints');
+    }
+    const posCurve = new T.CatmullRomCurve3(waypoints.map((w) => vec3(w.pos)), false, 'catmullrom', opts.tension ?? 0.5);
+    const lookCurve = new T.CatmullRomCurve3(waypoints.map((w) => vec3(w.lookAt)), false, 'catmullrom', opts.tension ?? 0.5);
+    const times = waypoints.map((w) => w.time);
+    const fovs = waypoints.map((w) => w.fov ?? 42);
+    const n = waypoints.length;
+
+    function sample(t) {
+      const t0 = times[0], tEnd = times[n - 1];
+      if (t <= t0) return { pos: posCurve.getPoint(0), lookAt: lookCurve.getPoint(0), fov: fovs[0] };
+      if (t >= tEnd) return { pos: posCurve.getPoint(1), lookAt: lookCurve.getPoint(1), fov: fovs[n - 1] };
+      let seg = 0;
+      for (let i = 0; i < n - 1; i++) {
+        if (t >= times[i] && t <= times[i + 1]) { seg = i; break; }
+      }
+      const localU = clamp((t - times[seg]) / Math.max(0.001, times[seg + 1] - times[seg]), 0, 1);
+      const easedU = ease.smoothstep(localU);
+      const globalU = clamp((seg + easedU) / (n - 1), 0, 1);
+      return {
+        pos: posCurve.getPoint(globalU),
+        lookAt: lookCurve.getPoint(globalU),
+        fov: lerp(fovs[seg], fovs[seg + 1], easedU),
+      };
+    }
+
+    return { posCurve, lookCurve, sample };
+  }
+
+  function createCameraRig(camera) {
+    const tmpPos = new T.Vector3();
+    const tmpLook = new T.Vector3();
+
+    function evaluateRaw(t, shots) {
+      if (!shots || !shots.length) return null;
+      let active = shots[shots.length - 1];
+      for (let i = 0; i < shots.length; i++) {
+        if (t >= shots[i].start && t < shots[i].end) {
+          active = shots[i];
+          break;
+        }
+      }
+      const dur = Math.max(0.001, active.end - active.start);
+      const uRaw = clamp((t - active.start) / dur, 0, 1);
+      const easeFn = ease[active.ease || 'inOutCubic'] || ease.inOutCubic;
+      const u = easeFn(uRaw);
+      let fov = active.fov ?? 42;
+
+      if (active.type === 'path' && active.path) {
+        const s = active.path.sample(t);
+        tmpPos.copy(s.pos);
+        tmpLook.copy(s.lookAt);
+        fov = s.fov;
+      } else if (active.type === 'orbit') {
+        const center = vec3(active.lookAt || [0, 1.5, 0]);
+        const r = lerp(active.radiusStart ?? active.radius ?? 8, active.radiusEnd ?? active.radius ?? 8, u);
+        const ang = lerp(active.angleStart ?? 0, active.angleEnd ?? Math.PI * 0.35, u);
+        const y = lerp(active.heightStart ?? active.height ?? 3, active.heightEnd ?? active.height ?? 3, u);
+        tmpPos.set(center.x + Math.sin(ang) * r, y, center.z + Math.cos(ang) * r);
+        tmpLook.copy(center);
+        const fov0 = active.fovStart ?? active.fov ?? 42;
+        const fov1 = active.fovEnd ?? active.fov ?? fov0;
+        fov = lerp(fov0, fov1, u);
+      } else {
+        const p0 = vec3(active.posStart || active.pos || [0, 3, 10]);
+        const p1 = vec3(active.posEnd || active.posStart || active.pos || [0, 3, 10]);
+        const l0 = vec3(active.lookStart || active.lookAt || [0, 1.5, 0]);
+        const l1 = vec3(active.lookEnd || active.lookStart || active.lookAt || [0, 1.5, 0]);
+        tmpPos.lerpVectors(p0, p1, u);
+        tmpLook.lerpVectors(l0, l1, u);
+        const fov0 = active.fovStart ?? active.fov ?? 42;
+        const fov1 = active.fovEnd ?? active.fov ?? fov0;
+        fov = lerp(fov0, fov1, u);
+      }
+      return { active, pos: tmpPos.clone(), look: tmpLook.clone(), fov };
+    }
+
+    function apply(t, shots, shakes = []) {
+      const ev = evaluateRaw(t, shots);
+      if (!ev) return;
+      const { active, pos, look, fov } = ev;
+
+      // Subtle deterministic handheld micro-breathing so frame never feels frozen
+      const hh = active.handheld ?? 0.025;
+      if (hh > 0) {
+        pos.x += Math.sin(t * 1.7 + 0.3) * hh;
+        pos.y += Math.cos(t * 1.3 + 1.1) * hh * 0.7;
+        look.x += Math.sin(t * 1.1 + 2.0) * hh * 0.5;
+      }
+
+      // Decaying impact camera shake triggers: [{ time, intensity, duration }]
+      for (let i = 0; i < shakes.length; i++) {
+        const sh = shakes[i];
+        const dt = t - sh.time;
+        const sd = sh.duration ?? 0.25;
+        if (dt >= 0 && dt < sd) {
+          const decay = Math.pow(1 - dt / sd, 2);
+          const amp = (sh.intensity ?? 0.22) * decay;
+          pos.x += Math.sin(dt * 95) * amp;
+          pos.y += Math.cos(dt * 115) * amp;
+          look.x += Math.sin(dt * 85 + 1.2) * amp * 0.6;
+        }
+      }
+
+      // Guard minimum floor clearance so near plane never clips ground
+      if (active.minHeight !== false) {
+        const floorMin = active.minHeight ?? 0.65;
+        if (pos.y < floorMin) pos.y = floorMin;
+      }
+
+      camera.position.copy(pos);
+      camera.lookAt(look);
+
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+    }
+
+    // Automated angular speed-limit audit so fast turns never smear frames.
+    function auditShots(shots, duration, opts = {}) {
+      const step = opts.step ?? 0.05;
+      const maxGlideDegPerSec = opts.maxDegPerSec ?? 110;
+      const maxWhipDegPerSec = opts.maxWhipDegPerSec ?? 220;
+      const warnings = [];
+      let prevDir = null;
+      let prevShot = null;
+
+      for (let t = 0; t <= duration; t += step) {
+        const ev = evaluateRaw(t, shots);
+        if (!ev) continue;
+        const dir = ev.look.clone().sub(ev.pos).normalize();
+        if (prevDir && prevShot === ev.active) {
+          const dot = clamp(prevDir.dot(dir), -1, 1);
+          const degPerSec = (Math.acos(dot) * (180 / Math.PI)) / step;
+          const limit = ev.active.whip ? maxWhipDegPerSec : maxGlideDegPerSec;
+          if (degPerSec > limit) {
+            warnings.push({ time: Number(t.toFixed(2)), degPerSec: Number(degPerSec.toFixed(1)), limit });
+          }
+        }
+        prevDir = dir;
+        prevShot = ev.active;
+      }
+      return { ok: warnings.length === 0, warnings };
+    }
+
+    function syncBillboards(cam, characters) {
+      if (!characters) return;
+      for (let i = 0; i < characters.length; i++) {
+        const c = characters[i];
+        const obj = c && (c.root || c);
+        if (!obj || !obj.position) continue;
+        const dx = cam.position.x - obj.position.x;
+        const dz = cam.position.z - obj.position.z;
+        obj.rotation.y = Math.atan2(dx, dz);
+      }
+    }
+
+    return { apply, auditShots, syncBillboards };
+  }
+
+  function createLivingBG(scene) {
+    const updaters = [];
+
+    function addWindSway(mesh, opts = {}) {
+      const baseZ = mesh.rotation.z;
+      const baseX = mesh.rotation.x;
+      const amp = opts.amp ?? 0.045;
+      const speed = opts.speed ?? 1.8;
+      const phase = opts.phase ?? (mesh.position.x * 0.7 + mesh.position.z * 0.5);
+      updaters.push((t) => {
+        mesh.rotation.z = baseZ + Math.sin(t * speed + phase) * amp;
+        mesh.rotation.x = baseX + Math.cos(t * speed * 0.75 + phase) * amp * 0.4;
+      });
+      return mesh;
+    }
+
+    function addFlowingWater(mesh, opts = {}) {
+      const speedX = opts.speedX ?? 0.14;
+      const speedY = opts.speedY ?? 0.04;
+      const baseY = mesh.position.y;
+      const bob = opts.bob ?? 0.025;
+      const tex = mesh.material && mesh.material.map;
+      if (tex) {
+        tex.wrapS = T.RepeatWrapping;
+        tex.wrapT = T.RepeatWrapping;
+      }
+      updaters.push((t) => {
+        if (tex) {
+          tex.offset.x = (t * speedX) % 1;
+          tex.offset.y = (t * speedY) % 1;
+        }
+        mesh.position.y = baseY + Math.sin(t * 2.1) * bob;
+      });
+      return mesh;
+    }
+
+    function addDriftingClouds(count = 8, opts = {}) {
+      const group = new T.Group();
+      const cloudMat = new T.MeshStandardMaterial({
+        color: opts.color ?? 0xffffff,
+        roughness: 0.95,
+        metalness: 0.0,
+      });
+      const yMin = opts.yMin ?? 14;
+      const yMax = opts.yMax ?? 22;
+      const span = opts.span ?? 70;
+      const zCenter = opts.zCenter ?? -28;
+      const speed = opts.speed ?? 0.85;
+      const items = [];
+
+      for (let i = 0; i < count; i++) {
+        const s = (i * 1.6180339887) % 1;
+        const cg = new T.Group();
+        const puffs = 3 + (i % 3);
+        for (let p = 0; p < puffs; p++) {
+          const r = 1.1 + ((i + p) % 3) * 0.45;
+          const m = new T.Mesh(new T.IcosahedronGeometry(r, 1), cloudMat);
+          m.position.set((p - (puffs - 1) / 2) * 1.35, (p % 2) * 0.35, (p % 2 ? 0.2 : -0.2));
+          m.scale.set(1.3, 0.72, 0.9);
+          cg.add(m);
+        }
+        const startX = -span / 2 + s * span;
+        const y = lerp(yMin, yMax, ((i * 0.37) % 1));
+        const z = zCenter + ((i * 7.3) % 18) - 9;
+        cg.position.set(startX, y, z);
+        group.add(cg);
+        items.push({ cg, startX, sp: speed * (0.7 + (i % 4) * 0.18) });
+      }
+      if (scene) scene.add(group);
+
+      updaters.push((t) => {
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          const x = ((it.startX + t * it.sp + span / 2) % span + span) % span - span / 2;
+          it.cg.position.x = x;
+        }
+      });
+      return group;
+    }
+
+    function addMovingProp(mesh, pathFn, opts = {}) {
+      const eps = 0.04;
+      const orient = opts.orient !== false;
+      updaters.push((t) => {
+        const p = pathFn(t);
+        mesh.position.set(p[0], p[1], p[2]);
+        if (orient) {
+          const pNext = pathFn(t + eps);
+          const dx = pNext[0] - p[0];
+          const dz = pNext[2] - p[2];
+          if (dx * dx + dz * dz > 1e-6) {
+            mesh.rotation.y = Math.atan2(dx, dz);
+          }
+        }
+        if (opts.onStep) opts.onStep(mesh, t);
+      });
+      return mesh;
+    }
+
+    function addAmbientParticles(count = 40, opts = {}) {
+      const geo = new T.BufferGeometry();
+      const base = new Float32Array(count * 3);
+      const pos = new Float32Array(count * 3);
+      const bounds = opts.bounds ?? [22, 10, 22];
+      const center = opts.center ?? [0, 4, 0];
+      const driftY = opts.driftY ?? 0.35;
+      const driftX = opts.driftX ?? 0.25;
+
+      for (let i = 0; i < count; i++) {
+        const rx = ((i * 0.7548776) % 1) - 0.5;
+        const ry = ((i * 0.5698402) % 1) - 0.5;
+        const rz = ((i * 0.3819660) % 1) - 0.5;
+        base[i * 3] = rx * bounds[0];
+        base[i * 3 + 1] = ry * bounds[1];
+        base[i * 3 + 2] = rz * bounds[2];
+      }
+      geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      const mat = new T.PointsMaterial({
+        color: opts.color ?? 0xfff5d6,
+        size: opts.size ?? 0.12,
+        transparent: true,
+        opacity: opts.opacity ?? 0.65,
+      });
+      const pts = new T.Points(geo, mat);
+      if (scene) scene.add(pts);
+
+      updaters.push((t) => {
+        const attr = geo.attributes.position;
+        for (let i = 0; i < count; i++) {
+          const bx = base[i * 3] + t * driftX + Math.sin(t + i) * 0.25;
+          const by = base[i * 3 + 1] + t * driftY;
+          const bz = base[i * 3 + 2] + Math.cos(t * 0.8 + i) * 0.25;
+          const wx = (((bx + bounds[0] / 2) % bounds[0]) + bounds[0]) % bounds[0] - bounds[0] / 2;
+          const wy = (((by + bounds[1] / 2) % bounds[1]) + bounds[1]) % bounds[1] - bounds[1] / 2;
+          const wz = (((bz + bounds[2] / 2) % bounds[2]) + bounds[2]) % bounds[2] - bounds[2] / 2;
+          attr.setXYZ(i, center[0] + wx, center[1] + wy, center[2] + wz);
+        }
+        attr.needsUpdate = true;
+      });
+      return pts;
+    }
+
+    function update(t) {
+      for (let i = 0; i < updaters.length; i++) updaters[i](t);
+    }
+
+    return {
+      addWindSway,
+      addFlowingWater,
+      addDriftingClouds,
+      addMovingProp,
+      addAmbientParticles,
+      update,
+    };
+  }
+
+
+  // C1+C2 smootherstep easing (zero velocity AND zero acceleration at both endpoints — eliminates hard-start/hard-stop jerks)
+  function smootherstep(t) {
+    const x = Math.max(0, Math.min(1, t));
+    return x * x * x * (x * (6 * x - 15) + 10);
+  }
+
+  // 813-Framing Move -> Land -> Hold helper: glides cleanly then holds 0.5-3.5s while characters act
+  function moveLandHold(from, to, moveStart, moveEnd, holdEnd) {
+    return [
+      { type: 'dolly', start: moveStart, end: moveEnd, fromPos: from.pos, toPos: to.pos,
+        fromLook: from.lookAt, toLook: to.lookAt, fromFov: from.fov ?? 44, toFov: to.fov ?? 44, ease: smootherstep },
+      { type: 'static', start: moveEnd, end: holdEnd, pos: to.pos, lookAt: to.lookAt, fov: to.fov ?? 44, breathAmp: 0.018 }
+    ];
+  }
+
+  // Out-and-Back Reveal: pull/crane out on the VO's big noun, hold, then return smoothly to subject
+  function outAndBackReveal(subjectView, wideView, tOutStart, tOutEnd, tHoldEnd, tBackEnd) {
+    return [
+      { type: 'dolly', start: tOutStart, end: tOutEnd, fromPos: subjectView.pos, toPos: wideView.pos,
+        fromLook: subjectView.lookAt, toLook: wideView.lookAt, fromFov: subjectView.fov ?? 40, toFov: wideView.fov ?? 50, ease: smootherstep },
+      { type: 'static', start: tOutEnd, end: tHoldEnd, pos: wideView.pos, lookAt: wideView.lookAt, fov: wideView.fov ?? 50, breathAmp: 0.015 },
+      { type: 'dolly', start: tHoldEnd, end: tBackEnd, fromPos: wideView.pos, toPos: subjectView.pos,
+        fromLook: wideView.lookAt, toLook: subjectView.lookAt, fromFov: wideView.fov ?? 50, toFov: subjectView.fov ?? 40, ease: smootherstep }
+    ];
+  }
+
+  // Locked-Frame Time Change progress [0..1] (camera stays locked while lighting/sky/props grade day -> sunset -> night)
+  function lockedTimeChange(t, start, end) {
+    return smootherstep((t - start) / Math.max(1e-6, end - start));
+  }
+
+
+  // Measured Beat Camera Grammar timings (in seconds) & subtle drift constants
+  const BEAT_TIMINGS = {
+    PUSH: 0.63,       // 12-15% push-in
+    PULL: 0.66,       // -16 to -22% pull-out
+    ORBIT: 0.70,      // 15-25 deg + 3 deg subtle roll
+    WHIP: 0.28,       // +-38 deg yaw + blur (0.27-0.30s)
+    PUNCH: 0.20,      // 8-15% punch in ~6 frames (30fps)
+    BIG_MOVE: 0.92,   // 0.85-1.0s wide crane/dolly moves
+    LEAD_SEC: 0.20,   // ~6 frames at 30fps before trigger word
+    DRIFT_PUSH_RATE: 0.03,   // ~3%/s subtle drift-push between beats
+    SLOW_ARC_RAD: 0.038,     // ~2.2 deg/s slow arc between beats
+  };
+
+  // Build a timed beat shot with measured duration and optional 6-frame word lead
+  function beatMove(kind, wordTime, from, to, opts = {}) {
+    const dur = opts.duration ?? BEAT_TIMINGS[kind] ?? 0.63;
+    const lead = opts.lead ?? BEAT_TIMINGS.LEAD_SEC;
+    const start = Math.max(0, wordTime - lead);
+    const end = start + dur;
+    return {
+      type: kind === 'ORBIT' ? 'orbit' : 'dolly',
+      start, end,
+      posStart: from.pos, posEnd: to.pos,
+      lookStart: from.lookAt, lookEnd: to.lookAt,
+      fovStart: from.fov ?? 42, fovEnd: to.fov ?? from.fov ?? 42,
+      rollPeak: kind === 'ORBIT' ? (opts.roll ?? 0.052) : (opts.roll ?? 0), // ~3 deg roll on orbit
+      whip: kind === 'WHIP',
+      ease: 'inOutCubic',
+      ...opts,
+    };
+  }
+
+  // 3-Frame Push-Through Transition evaluator (at 30fps: 3f out punch+blur -> 3f cross-blend -> 8f in FOV pull)
+  function pushThroughTransition(t, cutTime, fps = 30) {
+    const f = (t - cutTime) * fps;
+    if (f >= -6 && f < -3) {
+      const u = (f + 6) / 3;
+      return { active: true, phase: 'out_punch', outZoom: 1 + 0.14 * u, blur: u, blend: 0, inFovPull: 0 };
+    }
+    if (f >= -3 && f < 0) {
+      const u = (f + 3) / 3;
+      return { active: true, phase: 'cross_blend', outZoom: 1.14, blur: 1, blend: u, inFovPull: 0 };
+    }
+    if (f >= 0 && f < 8) {
+      const u = smootherstep(f / 8);
+      return { active: true, phase: 'in_pull', outZoom: 1, blur: Math.max(0, 1 - u * 2.5), blend: 1, inFovPull: (1 - u) * 6.0 };
+    }
+    return { active: false, phase: 'none', outZoom: 1, blur: 0, blend: t >= cutTime ? 1 : 0, inFovPull: 0 };
+  }
+
+
+  // You Change History Visual-Explainer Camera Pattern presets:
+  // 'deadpanPunch' (MS -> tight MCU reaction), 'aerialIso45' (45-deg geography wide),
+  // 'macroInsert' (top-down mechanism close-up), 'twoShotBubble' (symmetrical 2-shot),
+  // 'sideTrack' (locked side-profile vehicle/character tracking shot).
+  function explainerShot(pattern, start, end, anchor = [0, 1.2, 0], opts = {}) {
+    const [ax, ay, az] = anchor;
+    if (pattern === 'deadpanPunch') {
+      return {
+        type: 'dolly', start, end,
+        posStart: [ax, ay + 0.15, az + (opts.startDist ?? 4.2)],
+        posEnd: [ax, ay + 0.25, az + (opts.endDist ?? 2.35)],
+        lookStart: [ax, ay + 0.1, az], lookEnd: [ax, ay + 0.22, az],
+        fovStart: 42, fovEnd: 32, ease: 'outExpo', handheld: 0.012, ...opts,
+      };
+    }
+    if (pattern === 'aerialIso45') {
+      const d = opts.dist ?? 18;
+      return {
+        type: 'dolly', start, end,
+        posStart: [ax + d * 0.72, ay + d * 0.65, az + d * 0.72],
+        posEnd: [ax + d * 0.66, ay + d * 0.60, az + d * 0.68],
+        lookStart: [ax, ay, az], lookEnd: [ax, ay, az],
+        fovStart: 40, fovEnd: 40, ease: 'smoothstep', handheld: 0.01, ...opts,
+      };
+    }
+    if (pattern === 'macroInsert') {
+      return {
+        type: 'dolly', start, end,
+        posStart: [ax, ay + (opts.height ?? 1.9), az + (opts.offsetZ ?? 0.85)],
+        posEnd: [ax, ay + (opts.height ?? 1.9) * 0.88, az + (opts.offsetZ ?? 0.85) * 0.85],
+        lookStart: [ax, ay, az], lookEnd: [ax, ay, az],
+        fovStart: 36, fovEnd: 34, ease: 'smoothstep', handheld: 0.008, ...opts,
+      };
+    }
+    if (pattern === 'sideTrack') {
+      const span = opts.span ?? 8.0, dist = opts.dist ?? 4.8;
+      return {
+        type: 'dolly', start, end,
+        posStart: [ax - span * 0.5, ay + 0.4, az + dist],
+        posEnd: [ax + span * 0.5, ay + 0.4, az + dist],
+        lookStart: [ax - span * 0.5, ay + 0.2, az],
+        lookEnd: [ax + span * 0.5, ay + 0.2, az],
+        fovStart: 40, fovEnd: 40, ease: 'linear', handheld: 0.015, ...opts,
+      };
+    }
+    // Default: 'twoShotBubble' (clean symmetrical 2-shot with room for speech bubble above heads)
+    return {
+      type: 'dolly', start, end,
+      posStart: [ax, ay + 0.35, az + (opts.dist ?? 4.4)],
+      posEnd: [ax, ay + 0.35, az + (opts.dist ?? 4.4) - 0.18],
+      lookStart: [ax, ay + 0.45, az], lookEnd: [ax, ay + 0.45, az],
+      fovStart: 42, fovEnd: 41, ease: 'smoothstep', handheld: 0.012, ...opts,
+    };
+  }
+
+  return { ease, smootherstep, explainerShot, BEAT_TIMINGS, beatMove, pushThroughTransition, moveLandHold, outAndBackReveal, lockedTimeChange, createContinuousPath, createCameraRig, createLivingBG };
+}
+
+
+// === STORY SCENE ===
+
+// Self-contained Three.js 9:16 60fps scene: The Siege of Themiscyra (71 BCE)
+// Connected 3D World built strictly from world_blueprint.json
+function createStory(THREE, canvas, width = 1080, height = 1920) {
+  const DURATION = 53.7;
+  const kit = stickmanKit(THREE);
+  const assets = assetKit(THREE, kit);
+  const cinema = cinemaRig(THREE);
+  const { mix, smootherstep, spring, whipMix, shake, walkTo, gaitPose,
+    actionPunch, actionPull, actionPushProp, actionHandOver, lipSyncEnvelope,
+    CHAR_RATIOS, patchStableShadows, snapShadowCenter, tintActorByLight, auditFrame } = kit;
+
+  patchStableShadows();
+
+  // Deterministic seeded PRNG (ZERO Math.random anywhere)
   function mulberry32(seed) {
     let a = seed >>> 0;
-    return function () {
+    return () => {
       a |= 0; a = (a + 0x6D2B79F5) | 0;
       let t = Math.imul(a ^ (a >>> 15), 1 | a);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  const rng = mulberry32(18441231);
+  const rnd = mulberry32(71071);
 
-  // Renderer & Scene
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
+  renderer.setPixelRatio(1);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.12;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.autoClear = false;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9ec8eb);
-  scene.fog = new THREE.FogExp2(0xdce8f4, 0.0065);
+  const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 220);
 
-  const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 240);
+  // ── LIGHTING & SKY (Daylight -> Golden Sunset transition at t=40.6..42.0) ──
+  const skyObj = assets.buildDaylightSky(scene, {
+    zenith: 0x2c6dd5, mid: 0x7cb7f2, horizon: 0xe4eef8,
+    clouds: 12, seed: 7101, addLights: false, fog: false
+  });
+  const fog = new THREE.Fog(0xd8e7f5, 34, 115);
+  scene.fog = fog;
 
-  // Initialize upgraded skill kits
-  const kit = stickmanKit(THREE);
-  const props = assetKit(THREE, kit);
-  const rBox = (w, h, d, rad, mat) => props.buildRoundedBox(w, h, d, 0xc8b8a0, { radius: rad, material: mat });
-  const rCyl = (rt, rb, h, rad, mat) => props.buildRoundedCylinder(rt, rb, h, 0x8b6a4e, { radius: rad, material: mat });
-  const hWall = (w, h, thick, holes, mat) => props.buildHoleWall(w, h, holes.map(o => [o.x, o.y - o.h/2, o.w, o.h]), { thickness: thick, material: mat });
-  kit.patchStableShadows();
-
-  // Lighting rig (smoothly interpolated across connected 3D world flights)
-  const hemi = new THREE.HemisphereLight(0xfff4df, 0x6a5c4f, 0.95);
+  const hemi = new THREE.HemisphereLight(0xbbe0ff, 0x8a7558, 0.88);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff1d6, 1.55);
-  sun.position.set(14, 22, 16);
+  const sun = new THREE.DirectionalLight(0xfff5e0, 2.0);
+  sun.position.set(-18, 28, 22);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 95;
-  const S_EXT = 16;
-  sun.shadow.camera.left = -S_EXT;
-  sun.shadow.camera.right = S_EXT;
-  sun.shadow.camera.top = S_EXT;
-  sun.shadow.camera.bottom = -S_EXT;
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.025;
+  const SHADOW_EXT = 22;
+  sun.shadow.camera.left = -SHADOW_EXT; sun.shadow.camera.right = SHADOW_EXT;
+  sun.shadow.camera.top = SHADOW_EXT; sun.shadow.camera.bottom = -SHADOW_EXT;
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 95;
+  sun.shadow.bias = -0.00045;
   scene.add(sun);
   scene.add(sun.target);
 
-  const fillLight = new THREE.DirectionalLight(0xc2dcff, 0.45);
-  fillLight.position.set(-10, 8, 12);
-  scene.add(fillLight);
+  const rimLight = new THREE.DirectionalLight(0x7aa4ff, 0.48);
+  rimLight.position.set(-16, 10, -12);
+  scene.add(rimLight);
 
-  // Shared PBR Textures
-  const woodTex = kit.pbrWoodTex({ base: '#8c5e3c', grain: '#5e3b21', seed: 11 });
-  const darkWoodTex = kit.pbrWoodTex({ base: '#4f3220', grain: '#2e1b10', seed: 22 });
-  const warmWallTex = props.makePaintedTex({ color: 0xebd8b7, seed: 33 });
-  const creamPlasterTex = props.makePaintedTex({ color: 0xf2e6cf, seed: 44 });
-  const brickTex = kit.pbrBrickTex({ base: '#9e4e3a', mortar: '#d8ccb8', seed: 55 });
-  const cobbleTex = kit.pbrCobbleTex({ base: '#8e8a82', grout: '#55514a', seed: 66 });
-  cobbleTex.map.wrapS = cobbleTex.map.wrapT = THREE.RepeatWrapping;
-  cobbleTex.map.repeat.set(9, 2.5);
-  cobbleTex.bumpMap.wrapS = cobbleTex.bumpMap.wrapT = THREE.RepeatWrapping;
-  cobbleTex.bumpMap.repeat.set(9, 2.5);
+  // Underground warm fill light (soft bounce in tunnel)
+  const tunnelFill = new THREE.PointLight(0xffad5c, 4.6, 26, 1.2);
+  tunnelFill.position.set(4.5, -2.0, 3.6);
+  scene.add(tunnelFill);
+  const tunnelFill2 = new THREE.PointLight(0xffba70, 3.6, 22, 1.2);
+  tunnelFill2.position.set(-1.5, -2.0, 3.4);
+  scene.add(tunnelFill2);
+  const tunnelBounce = new THREE.PointLight(0xffcb8c, 2.2, 16, 1.3);
+  tunnelBounce.position.set(4.8, -3.55, 2.2);
+  scene.add(tunnelBounce);
 
-  const darkWoodMat = new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.78 });
-  const medWoodMat = new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.82 });
-  const trimStoneMat = new THREE.MeshStandardMaterial({ color: 0xc8beae, roughness: 0.88 });
-  const aoMat = new THREE.MeshBasicMaterial({ color: 0x120e0b, transparent: true, opacity: 0.28, depthWrite: false });
+  // ── SHARED PAINTED PBR MATERIALS (Zero flat plastic) ──
+  const stoneTex = assets.makePaintedTex({ color: 0xcbbba0, rows: 10, cols: 5, seed: 101, rx: 3, ry: 2 });
+  const darkStoneTex = assets.makePaintedTex({ color: 0x7d7264, rows: 10, cols: 5, seed: 102, rx: 3, ry: 2 });
+  const flagstoneTex = assets.makePaintedTex({ color: 0xd6cab2, rows: 8, cols: 8, seed: 103, rx: 4, ry: 4 });
+  const dirtTex = assets.makePaintedTex({ color: 0x8f6f4e, rows: 6, cols: 6, seed: 104, rx: 5, ry: 4 });
+  const clayTex = assets.makePaintedTex({ color: 0x7a573d, rows: 6, cols: 4, seed: 105, rx: 4, ry: 2 });
+  const timberPBR = kit.pbrWoodTex({ base: '#6e4527', line: '#2b160a', rx: 2, ry: 2, seed: 106 });
+  const darkWoodPBR = kit.pbrWoodTex({ base: '#4a2c18', line: '#1b0e06', rx: 2, ry: 2, seed: 107 });
+  const terracottaTex = assets.makePaintedTex({ color: 0xb85334, rows: 12, cols: 6, seed: 108, rx: 3, ry: 2 });
+  const soilTex = assets.makePaintedTex({ color: 0x4b3a28, rows: 4, cols: 4, seed: 109, rx: 3, ry: 2 });
 
-  // Helper: Grounded contact shadow (AO strip) under furniture/counters/beds
-  function addContactAO(parent, w, d, x, z, y = 0.012) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), aoMat);
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(x, y, z);
+  const matStone = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.88, metalness: 0.04 });
+  const matDarkStone = new THREE.MeshStandardMaterial({ map: darkStoneTex, roughness: 0.90, metalness: 0.05 });
+  const matFlagstone = new THREE.MeshStandardMaterial({ map: flagstoneTex, roughness: 0.80, metalness: 0.04 });
+  const matDirt = new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 0.95 });
+  const matClay = new THREE.MeshStandardMaterial({ map: clayTex, roughness: 0.94 });
+  const matTimber = new THREE.MeshStandardMaterial({ ...timberPBR, roughness: 0.84, bumpScale: 0.03 });
+  const matDarkWood = new THREE.MeshStandardMaterial({ ...darkWoodPBR, roughness: 0.86, bumpScale: 0.03 });
+  const matRoof = new THREE.MeshStandardMaterial({ map: terracottaTex, roughness: 0.82 });
+  const matSoil = new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.96 });
+  const matBronze = new THREE.MeshStandardMaterial({ color: 0xc9963b, roughness: 0.34, metalness: 0.72 });
+  const matIron = new THREE.MeshStandardMaterial({ color: 0x383c47, roughness: 0.48, metalness: 0.65 });
+  const matCrimson = new THREE.MeshStandardMaterial({ color: 0x9e1f24, roughness: 0.82 });
+  const matPonticBlue = new THREE.MeshStandardMaterial({ color: 0x1e5c78, roughness: 0.80 });
+  const matStraw = new THREE.MeshStandardMaterial({
+    map: assets.makePaintedTex({ color: 0xd9b252, rows: 16, cols: 2, seed: 110, rx: 2, ry: 2 }),
+    roughness: 0.90
+  });
+
+  function addInkedBox(parent, w, h, d, material, pos, rot = [0, 0, 0], name = '') {
+    const m = assets.buildRoundedBox(w, h, d, 0xffffff, { material, radius: Math.min(0.05, w * 0.15, h * 0.15, d * 0.15), segments: 2 });
+    m.position.set(...pos);
+    m.rotation.set(...rot);
+    if (name) m.name = name;
+    kit.inked(m, 28, 0x181527);
     parent.add(m);
     return m;
   }
 
-  // Helper: Architectural molding, baseboard, and corner timber columns (Round 6 Realism)
-  function addRoomArchitecture(parent, roomW, roomH, backZ, sideX, opts = {}) {
-    const trimCol = opts.mat || darkWoodMat;
-    // Crown molding along top of back wall
-    const crown = rBox(roomW + 0.1, 0.20, 0.22, 0.02, trimCol);
-    crown.position.set(0, roomH - 0.16, backZ + 0.16);
-    parent.add(crown);
-    // Baseboard along bottom of back wall
-    const baseB = rBox(roomW + 0.1, 0.18, 0.12, 0.015, trimCol);
-    baseB.position.set(0, 0.09, backZ + 0.15);
-    parent.add(baseB);
-    // Vertical timber pilasters / columns framing left, center-flanks, right
-    const xs = opts.pilasters || [-sideX + 0.15, sideX - 0.15];
-    xs.forEach((px) => {
-      const col = rBox(0.24, roomH, 0.26, 0.03, trimCol);
-      col.position.set(px, roomH * 0.5, backZ + 0.16);
-      col.castShadow = true; col.receiveShadow = true;
-      parent.add(col);
-      // Column plinth
-      const plinth = rBox(0.34, 0.28, 0.34, 0.02, trimCol);
-      plinth.position.set(px, 0.14, backZ + 0.16);
-      parent.add(plinth);
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 1. CONNECTED 3D WORLD ARCHITECTURE (Strictly per world_blueprint.json)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const world = new THREE.Group();
+  scene.add(world);
+
+  // Far Horizon Anatolian Hills (Zero empty void!)
+  const hillMatFar = new THREE.MeshStandardMaterial({ color: 0x5c7c68, roughness: 0.95 });
+  const hillMatMid = new THREE.MeshStandardMaterial({ color: 0x6e8c58, roughness: 0.94 });
+  for (let i = 0; i < 11; i++) {
+    const hx = -48 + i * 10 + (rnd() - 0.5) * 3;
+    const hr = 10 + rnd() * 9;
+    const hh = 5.5 + rnd() * 7.5;
+    const hMesh = new THREE.Mesh(new THREE.ConeGeometry(hr, hh, 7), i % 2 ? hillMatFar : hillMatMid);
+    hMesh.position.set(hx, hh * 0.42 - 1.0, -34 - rnd() * 18);
+    hMesh.scale.set(1.6, 1.0, 0.85);
+    world.add(hMesh);
+  }
+
+  // Ground Plane (Roman Siege Plain x = -28..-4)
+  const westGround = new THREE.Mesh(new THREE.PlaneGeometry(26, 30), matDirt);
+  westGround.rotation.x = -Math.PI / 2;
+  westGround.position.set(-16.5, 0.0, -1.0);
+  westGround.receiveShadow = true;
+  world.add(westGround);
+  world.add(assets.makeScuffOverlay(16, 12, { x: -12, y: 0.01, z: 0, seed: 201, opacity: 0.85 }));
+
+  // Themiscyra Flagstone Courtyard (x = 1.5..22, z = -7.0..10.0) — with REAL hole at x=6.2, z=0.0!
+  // Build courtyard floor around the 2.4m x 2.2m breach shaft opening [x: 5.0..7.4, z: -1.1..1.1]
+  function addSlab(xMin, xMax, zMin, zMax, yTop, thickness, mat, name = 'slab') {
+    const w = xMax - xMin, d = zMax - zMin;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, thickness, d), mat);
+    m.position.set((xMin + xMax) * 0.5, yTop - thickness * 0.5, (zMin + zMax) * 0.5);
+    m.receiveShadow = true; m.castShadow = true; m.name = name;
+    world.add(m);
+    return m;
+  }
+  // Courtyard stone deck around breach hole [5.0..7.4, -1.1..1.1]
+  addSlab(1.5, 5.0, -7.2, 2.05, 0.02, 1.24, matFlagstone, 'courtyard_west');
+  addSlab(7.4, 20.5, -7.2, 2.05, 0.02, 1.24, matFlagstone, 'courtyard_east');
+  addSlab(5.0, 7.4, -7.2, -1.1, 0.02, 1.24, matFlagstone, 'courtyard_north');
+  addSlab(5.0, 7.4, 1.1, 2.05, 0.02, 1.24, matFlagstone, 'courtyard_south');
+  world.add(assets.makeScuffOverlay(12, 8, { x: 10.5, y: 0.03, z: 0.5, seed: 202, opacity: 0.65 }));
+
+  // Removable / cracking wooden-and-stone ceiling plug inside the breach opening (breaks open at t=2.45s!)
+  const breachPlug = new THREE.Group();
+  breachPlug.position.set(6.2, -0.58, 0.0);
+  world.add(breachPlug);
+  const plugSlabs = [];
+  for (let i = 0; i < 4; i++) {
+    const sx = (i % 2 === 0 ? -0.55 : 0.55);
+    const sz = (i < 2 ? -0.48 : 0.48);
+    const sl = addInkedBox(breachPlug, 1.08, 0.22, 0.96, matStone, [sx, 0.48, sz], [0, 0, 0], 'breach_slab_' + i);
+    plugSlabs.push({ mesh: sl, bx: sx, bz: sz, dirX: sx > 0 ? 1 : -1, dirZ: sz > 0 ? 1 : -1 });
+  }
+  // Stone rim curb around breach shaft on courtyard floor (visible pried-up stones)
+  const priedStones = new THREE.Group();
+  priedStones.position.set(6.2, 0.02, 0.0);
+  world.add(priedStones);
+  [[-1.35, 0.10, -0.65, 0.18], [1.38, 0.12, 0.55, -0.22], [-0.45, 0.09, -1.32, 0.12]].forEach(([px, py, pz, ry]) => {
+    addInkedBox(priedStones, 0.68, 0.16, 0.52, matStone, [px, py, pz], [0.15, ry, 0.08], 'pried_stone');
+  });
+
+  // ── ISOLATED STONE-BORDERED PLANTER BEDS (ZERO GRASS ON ROADS/PAVING/INDOORS!) ──
+  const grassMeshes = [];
+  const windTrees = [];
+  function buildIsolatedPlanter(xMin, xMax, zMin, zMax, treeSpots, grassCount, seedBase) {
+    const w = xMax - xMin, d = zMax - zMin;
+    const cx = (xMin + xMax) * 0.5, cz = (zMin + zMax) * 0.5;
+    // Stone curb walls
+    addInkedBox(world, w + 0.3, 0.36, 0.26, matDarkStone, [cx, 0.18, zMax], [0, 0, 0], 'planter_curb_s');
+    addInkedBox(world, w + 0.3, 0.36, 0.26, matDarkStone, [cx, 0.18, zMin], [0, 0, 0], 'planter_curb_n');
+    addInkedBox(world, 0.26, 0.36, d, matDarkStone, [xMin, 0.18, cz], [0, 0, 0], 'planter_curb_w');
+    addInkedBox(world, 0.26, 0.36, d, matDarkStone, [xMax, 0.18, cz], [0, 0, 0], 'planter_curb_e');
+    // Soil bed strictly inside curb
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 0.22, d - 0.1), matSoil);
+    soil.position.set(cx, 0.11, cz);
+    soil.receiveShadow = true;
+    world.add(soil);
+    // Instanced grass strictly inset 0.45m inside soil bed
+    const gMesh = assets.buildInstancedGrass(world, {
+      count: grassCount, width: w - 0.9, depth: d - 0.9,
+      pos: [cx, 0.22, cz], seed: seedBase, bladeHeight: 0.48
     });
-    // Exposed ceiling rafters
-    if (opts.rafters) {
-      for (let rx = -sideX + 1.1; rx <= sideX - 1.1; rx += 2.2) {
-        const rafter = rBox(0.18, 0.22, 5.8, 0.02, trimCol);
-        rafter.position.set(rx, roomH - 0.24, backZ + 3.0);
-        parent.add(rafter);
-      }
-    }
+    grassMeshes.push(gMesh);
+    // Leafy trees strictly inside planter
+    treeSpots.forEach(([tx, tz, sc], idx) => {
+      const tr = assets.buildLeafyTree(world, { pos: [tx, 0.22, tz], scale: sc, seed: seedBase + idx * 31 });
+      windTrees.push(tr);
+    });
+  }
+  // West Camp North Planter: x=-21..-7.5, z=-12.5..-7.5
+  buildIsolatedPlanter(-21.0, -7.5, -12.5, -7.5, [[-18.5, -10.2, 0.95], [-13.5, -9.8, 1.08], [-9.2, -10.4, 0.88]], 520, 711);
+  // Courtyard North Garden Planter: x=4.0..16.5, z=-12.5..-7.8
+  buildIsolatedPlanter(4.0, 16.5, -12.5, -7.8, [[6.0, -10.2, 0.92], [10.8, -10.0, 1.05], [14.8, -10.3, 0.90]], 460, 722);
+
+  // ── CITY FORTIFICATION WALL OF THEMISCYRA (x = -4.0 to +1.5, y = 0..7.8) ──
+  const wallGroup = new THREE.Group();
+  world.add(wallGroup);
+  // Main stone wall with real archway opening via buildHoleWall (x=-4.0 face and x=+1.5 face)
+  const mainWallWest = assets.buildHoleWall(18.2, 7.6, [[-4.9, 0.0, 3.4, 4.0]], {
+    thickness: 5.5, material: matStone, pos: [-1.25, 0.0, -4.9], rotY: Math.PI / 2
+  });
+  mainWallWest.name = 'themiscyra_city_wall';
+  wallGroup.add(mainWallWest);
+
+  // Stone buttresses on west face (kept strictly clear of banner z=-2.2..+2.2 and cutaway z<=4.2)
+  [-9.5, -5.2, 3.5].forEach((bz) => {
+    addInkedBox(wallGroup, 0.9, 7.4, 1.1, matDarkStone, [-4.3, 3.7, bz], [0, 0, 0], 'wall_buttress');
+  });
+  // Crenellations (merlons along parapet y=7.6..8.5, stopping cleanly before cutaway z=4.2)
+  for (let mz = -13.0; mz <= 3.6; mz += 1.65) {
+    addInkedBox(wallGroup, 0.65, 0.95, 0.95, matStone, [-3.7, 8.05, mz], [0, 0, 0], 'merlon_w');
+    addInkedBox(wallGroup, 0.65, 0.95, 0.95, matStone, [1.2, 8.05, mz], [0, 0, 0], 'merlon_e');
+  }
+  // Heavy iron-studded oak city gates inside archway
+  addInkedBox(wallGroup, 0.25, 3.85, 1.62, matDarkWood, [-3.6, 1.92, -0.82], [0, 0.06, 0], 'gate_left');
+  addInkedBox(wallGroup, 0.25, 3.85, 1.62, matDarkWood, [-3.6, 1.92, 0.82], [0, -0.06, 0], 'gate_right');
+  // Decorative stone arch lintel + carved keystone + cornice string-course molding + gate ironwork
+  addInkedBox(wallGroup, 0.65, 0.48, 4.2, matDarkStone, [-4.05, 4.18, 0.0], [0, 0, 0], 'gate_lintel');
+  addInkedBox(wallGroup, 0.72, 0.65, 0.55, matStone, [-4.08, 4.35, 0.0], [0, 0, 0], 'gate_keystone');
+  addInkedBox(wallGroup, 0.52, 0.28, 18.0, matDarkStone, [-4.05, 7.45, -4.9], [0, 0, 0], 'wall_cornice_molding');
+  addInkedBox(wallGroup, 0.58, 0.45, 18.0, matDarkStone, [-4.05, 0.22, -4.9], [0, 0, 0], 'wall_plinth_base');
+  // Iron cross-straps & bronze rings on oak city gates
+  for (const gy of [1.1, 2.7]) {
+    addInkedBox(wallGroup, 0.32, 0.14, 3.2, matIron, [-3.62, gy, 0.0], [0, 0, 0], 'gate_strap');
+  }
+  for (const gz of [-0.55, 0.55]) {
+    const ring = kit.inked(new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 14), matBronze), 22);
+    ring.rotation.y = Math.PI / 2; ring.position.set(-3.76, 1.95, gz); wallGroup.add(ring);
+  }
+  // Flanking wall watchtower braziers with warm glow
+  for (const bz of [-2.85, 2.85]) {
+    const sconce = addInkedBox(wallGroup, 0.55, 0.26, 0.42, matIron, [-4.22, 4.6, bz]);
+    kit.glowLamp(wallGroup, [-4.38, 4.88, bz], { color: 0xff9a3c, bulbRadius: 0.10, haloSize: 1.1, intensity: 1.6, distance: 7 });
   }
 
-  // Helper: Sculpted colonial brass hanging lantern housing (replaces bare glowing orbs!)
-  function addSculptedLantern(parent, pos, opts = {}) {
-    const g = new THREE.Group();
-    const brass = new THREE.MeshStandardMaterial({ color: 0x3b2c1d, roughness: 0.45, metalness: 0.65 });
-    const glass = new THREE.MeshStandardMaterial({ color: opts.color || 0xffd27a, emissive: opts.color || 0xffb84d, emissiveIntensity: 1.4, roughness: 0.25 });
-    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.55, 8), brass);
-    chain.position.y = 0.48;
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.16, 6), brass);
-    cap.position.y = 0.18;
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.26, 6), glass);
-    core.position.y = 0.0;
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.10, 0.07, 6), brass);
-    base.position.y = -0.15;
-    g.add(chain, cap, core, base);
-    g.position.set(pos[0], pos[1], pos[2]);
-    parent.add(g);
-    const pt = new THREE.PointLight(opts.color || 0xffcf78, opts.intensity || 1.35, opts.distance || 8.5, 1.8);
-    pt.position.set(pos[0], pos[1] - 0.05, pos[2]);
-    parent.add(pt);
-    return g;
-  }
-
-  // Helper: create crisp CanvasTexture sign/calendar/poster
-  function makeSignMesh(w, h, drawFn, opts = {}) {
-    const cw = opts.cw || 768;
-    const ch = opts.ch || Math.round(cw * (h / w));
-    const cv = document.createElement('canvas');
-    cv.width = cw; cv.height = ch;
-    const ctx = cv.getContext('2d');
-    drawFn(ctx, cw, ch);
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.02 });
-    const grp = new THREE.Group();
-    const frameDepth = opts.depth || 0.08;
-    const border = opts.border || 0.09;
-    const frameMat = new THREE.MeshStandardMaterial({ color: opts.frameColor || 0x4b2f1d, roughness: 0.78 });
-    const frame = rBox(w + border * 2, h + border * 2, frameDepth, 0.025, frameMat);
-    frame.castShadow = true; frame.receiveShadow = true;
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    face.position.z = frameDepth * 0.5 + 0.008;
-    grp.add(frame, face);
-    grp.userData.canvas = cv;
-    grp.userData.ctx = ctx;
-    grp.userData.tex = tex;
-    grp.userData.redraw = (fn) => { fn(ctx, cw, ch); tex.needsUpdate = true; };
-    return grp;
-  }
-
-  // Helper: build detailed burlap rice sack
-  function buildRiceSack(labelText = 'BIGAS', scale = 1.0) {
-    const g = new THREE.Group();
-    const cv = document.createElement('canvas');
-    cv.width = 512; cv.height = 512;
+  // CLEAN UNOCCLUDED WALL BANNER: "THEMISCYRA • 71 BCE" (x=-4.14, y=6.0, z=0)
+  function makeSignMesh(title, subtitle, bg, accent, w, h) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192;
     const cx = cv.getContext('2d');
-    cx.fillStyle = '#d6bc8e'; cx.fillRect(0, 0, 512, 512);
-    cx.strokeStyle = 'rgba(120,86,48,0.25)'; cx.lineWidth = 2;
-    for (let i = 0; i < 512; i += 10) {
-      cx.beginPath(); cx.moveTo(i, 0); cx.lineTo(i, 512); cx.stroke();
-      cx.beginPath(); cx.moveTo(0, i); cx.lineTo(512, i); cx.stroke();
+    cx.fillStyle = bg; cx.fillRect(0, 0, 512, 192);
+    cx.strokeStyle = accent; cx.lineWidth = 12; cx.strokeRect(10, 10, 492, 172);
+    cx.fillStyle = '#fff6df'; cx.font = '900 58px Georgia, serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(title, 256, 78);
+    if (subtitle) {
+      cx.fillStyle = accent; cx.font = 'bold 34px sans-serif';
+      cx.fillText(subtitle, 256, 140);
     }
-    cx.fillStyle = '#a83328'; cx.fillRect(0, 195, 512, 118);
-    cx.fillStyle = '#f8f0dc'; cx.font = 'bold 88px Georgia, serif';
-    cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    cx.fillText(labelText, 256, 256);
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const bodyMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 });
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 16), bodyMat);
-    body.scale.set(1.0, 1.32, 0.86);
-    body.position.y = 0.44;
-    body.castShadow = true; body.receiveShadow = true;
-    const rope = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.032, 8, 18), new THREE.MeshStandardMaterial({ color: 0x6e4724, roughness: 0.9 }));
-    rope.rotation.x = Math.PI / 2; rope.position.y = 0.86;
-    const topRuffle = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.20, 12), new THREE.MeshStandardMaterial({ color: 0xcab082, roughness: 0.92 }));
-    topRuffle.rotation.x = Math.PI; topRuffle.position.y = 0.96;
-    g.add(body, rope, topRuffle);
-    g.scale.setScalar(scale);
-    g.name = 'rice_sack';
-    return g;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), [
+      matDarkStone, matDarkStone, matDarkStone, matDarkStone,
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65 }),
+      matDarkStone
+    ]);
+    kit.inked(m, 25, 0x181527);
+    return m;
   }
+  const cityBanner = makeSignMesh('THEMISCYRA', '71 BCE', '#1e3a52', '#e8b84b', 3.9, 1.45);
+  cityBanner.rotation.y = -Math.PI / 2;
+  cityBanner.position.set(-4.16, 6.0, 0.0);
+  wallGroup.add(cityBanner);
 
-  // Helper: varied shelf props (clay jar, corked glass bottle, woven basket)
-  function buildJar(r, h, col) {
-    const g = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.06 });
-    const body = rCyl(r, r * 0.82, h, 0.03, mat);
-    body.position.y = h * 0.5;
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(r * 0.68, 0.025, 8, 14), mat);
-    lip.rotation.x = Math.PI / 2; lip.position.y = h;
-    g.add(body, lip);
-    return g;
-  }
-
-  function buildGlassBottle(h, col) {
-    const g = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.22, metalness: 0.12 });
-    const body = rCyl(0.085, 0.085, h * 0.62, 0.02, mat);
-    body.position.y = h * 0.31;
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.055, h * 0.32, 10), mat);
-    neck.position.y = h * 0.76;
-    const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0xb88b54, roughness: 0.9 }));
-    cork.position.y = h * 0.95;
-    g.add(body, neck, cork);
-    return g;
-  }
-
-  function buildSpiceBasket(r = 0.16, h = 0.15) {
-    const g = new THREE.Group();
-    const bMat = new THREE.MeshStandardMaterial({ color: 0xc29152, roughness: 0.92 });
-    const tub = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.78, h, 14), bMat);
-    tub.position.y = h * 0.5;
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 6, 14), new THREE.MeshStandardMaterial({ color: 0x8f6232, roughness: 0.9 }));
-    rim.rotation.x = Math.PI / 2; rim.position.y = h;
-    const fill = new THREE.Mesh(new THREE.SphereGeometry(r * 0.86, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd9a03b, roughness: 0.88 }));
-    fill.scale.set(1, 0.42, 1); fill.position.y = h * 0.95;
-    g.add(tub, rim, fill);
-    return g;
-  }
-
-  function tintActor(act, hexCol, strength = 0.22) {
-    if (!act || !act.mesh || !act.mesh.material || !act.mesh.material.color) return;
-    act.mesh.material.color.setHex(0xffffff).lerp(new THREE.Color(hexCol), strength);
-  }
-
-  function registerActor(act, name, height = 1.78) {
-    act.mesh.userData.__isActor = true;
-    act.shadow.userData.__isActor = true;
-    act.mesh.name = name;
-    return { act, name, height, obj: act.mesh };
-  }
-
-  // =========================================================================
-  // ONE CONNECTED 1844 MANILA 3D WORLD (ZERO TELEPORTING — CONTINUOUS STREET!)
-  // Z1 Tindahan (X=0) -> Z2 Bedroom (X=12) -> Z3 Plaza (X=26) -> Z4 Palace (X=40) -> Z5 Kitchen (X=52)
-  // =========================================================================
-  const X_Z1 = 0;
-  const X_Z2 = 12;
-  const X_Z3 = 26;
-  const X_Z4 = 40;
-  const X_Z5 = 52;
-
-  // Continuous 1844 Manila Cobblestone Avenue & Curbstones connecting ALL 5 zones!
-  const mainStreet = new THREE.Mesh(
-    new THREE.PlaneGeometry(88, 22),
-    new THREE.MeshStandardMaterial({ map: cobbleTex.map, bumpMap: cobbleTex.bumpMap, bumpScale: 0.035, roughness: 0.92 })
-  );
-  mainStreet.rotation.x = -Math.PI / 2;
-  mainStreet.position.set(26, -0.02, 7.2);
-  mainStreet.receiveShadow = true;
-  scene.add(mainStreet);
-
-  // Stone curbstone dividing interior sidewalks & street
-  const curbMat = new THREE.MeshStandardMaterial({ color: 0x767068, roughness: 0.92 });
-  const curbstone = rBox(82, 0.14, 0.30, 0.03, curbMat);
-  curbstone.position.set(26, 0.05, 2.75);
-  curbstone.receiveShadow = true;
-  scene.add(curbstone);
-
-  // Connecting colonial street lamp posts along the street between zones (creates rich 3D parallax during whip-flights!)
-  [6.0, 17.5, 34.5, 46.2].forEach((lx) => {
-    const post = new THREE.Group();
-    const pole = rCyl(0.06, 0.10, 3.6, 0.02, new THREE.MeshStandardMaterial({ color: 0x26242a, roughness: 0.55, metalness: 0.6 }));
-    pole.position.y = 1.8;
-    const arm = rBox(0.65, 0.08, 0.08, 0.02, new THREE.MeshStandardMaterial({ color: 0x26242a, roughness: 0.55, metalness: 0.6 }));
-    arm.position.set(0.28, 3.55, 0);
-    const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 1), new THREE.MeshStandardMaterial({ color: 0xffe09c, emissive: 0xffbe55, emissiveIntensity: 1.1 }));
-    bulb.position.set(0.55, 3.35, 0);
-    post.add(pole, arm, bulb);
-    post.position.set(lx, 0, 2.25);
-    scene.add(post);
+  // Pontic fluttering banners on wall
+  const wavingBanners = [];
+  [-3.8, 3.8].forEach((bz) => {
+    const bg = new THREE.Group();
+    bg.position.set(-4.18, 6.8, bz);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.15, 8), matBronze);
+    rod.rotation.x = Math.PI / 2;
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.35, 2, 6), matPonticBlue);
+    cloth.rotation.y = -Math.PI / 2;
+    cloth.position.set(-0.04, -1.2, 0);
+    cloth.material.side = THREE.DoubleSide;
+    bg.add(rod, cloth);
+    wallGroup.add(bg);
+    wavingBanners.push(cloth);
   });
 
-  // Connecting exterior colonial stucco dividers between adjoining buildings (so flying between zones looks like a continuous street block!)
-  [6.0, 46.2].forEach((bx) => {
-    const alleyWall = rBox(2.2, 5.4, 0.45, 0.04, new THREE.MeshStandardMaterial({ map: brickTex.map, bumpMap: brickTex.bumpMap, bumpScale: 0.03, roughness: 0.9 }));
-    alleyWall.position.set(bx, 2.7, -2.9);
-    const eave = rBox(2.4, 0.25, 1.1, 0.03, new THREE.MeshStandardMaterial({ color: 0x7a3426, roughness: 0.85 }));
-    eave.position.set(bx, 5.35, -2.55);
-    scene.add(alleyWall, eave);
+  // Roman Victory SPQR Standard atop Themiscyra wall (rises smoothly at t=40.8..42.0!)
+  const romanVictoryFlag = new THREE.Group();
+  romanVictoryFlag.position.set(-1.5, 4.5, 0.0);
+  const vPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 4.2, 10), matBronze);
+  vPole.position.y = 2.1;
+  const vCv = document.createElement('canvas'); vCv.width = 256; vCv.height = 160;
+  const vCx = vCv.getContext('2d');
+  vCx.fillStyle = '#9e1b22'; vCx.fillRect(0, 0, 256, 160);
+  vCx.strokeStyle = '#f2c14e'; vCx.lineWidth = 10; vCx.strokeRect(8, 8, 240, 144);
+  vCx.fillStyle = '#f2c14e'; vCx.font = '900 58px Georgia, serif'; vCx.textAlign = 'center'; vCx.textBaseline = 'middle';
+  vCx.fillText('SPQR', 128, 84);
+  const vTex = new THREE.CanvasTexture(vCv); vTex.colorSpace = THREE.SRGBColorSpace;
+  const vCloth = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.3),
+    new THREE.MeshStandardMaterial({ map: vTex, roughness: 0.72, side: THREE.DoubleSide }));
+  vCloth.position.set(-1.05, 3.45, 0);
+  romanVictoryFlag.add(vPole, vCloth);
+  wallGroup.add(romanVictoryFlag);
+  wavingBanners.push(vCloth);
+
+  // ── ZONE 1: ROMAN SIEGE CAMP (x = -22..-4, >= 13 distinct props) ──
+  const campGroup = new THREE.Group();
+  world.add(campGroup);
+
+  // 1. Multi-Part Roman Siege Tower (rolling forward smoothly during Lucullus beat!)
+  const siegeTower = new THREE.Group();
+  siegeTower.position.set(-15.8, 0.0, -2.6);
+  campGroup.add(siegeTower);
+  const towerWheels = [];
+  [[-1.3, 1.4], [1.3, 1.4], [-1.3, -1.4], [1.3, -1.4]].forEach(([wx, wz]) => {
+    const wg = new THREE.Group();
+    wg.position.set(wx, 0.65, wz);
+    const rim = kit.inked(new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 8, 16), matDarkWood), 22);
+    const hub = kit.inked(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.24, 10), matIron), 22);
+    hub.rotation.x = Math.PI / 2;
+    wg.add(rim, hub);
+    for (let s = 0; s < 6; s++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.15, 0.06), matTimber);
+      sp.rotation.z = (s * Math.PI) / 6;
+      wg.add(sp);
+    }
+    siegeTower.add(wg);
+    towerWheels.push(wg);
+  });
+  // Tower timber tiers (3 levels)
+  addInkedBox(siegeTower, 3.1, 0.35, 2.9, matDarkWood, [0, 0.75, 0], [0, 0, 0], 'tower_base');
+  addInkedBox(siegeTower, 2.75, 2.4, 2.6, matTimber, [0, 2.1, 0], [0, 0, 0], 'tower_tier1');
+  addInkedBox(siegeTower, 2.45, 2.2, 2.35, matTimber, [0, 4.4, 0], [0, 0, 0], 'tower_tier2');
+  addInkedBox(siegeTower, 2.2, 1.9, 2.1, matDarkWood, [0, 6.4, 0], [0, 0, 0], 'tower_tier3');
+  // Sloped armored roof + hinged drawbridge + hanging Roman shields
+  addInkedBox(siegeTower, 2.55, 0.24, 2.45, matRoof, [0, 7.55, 0], [0, 0, -0.18], 'tower_roof');
+  addInkedBox(siegeTower, 0.18, 2.3, 1.65, matDarkWood, [1.22, 6.4, 0], [0, 0, -0.14], 'tower_bridge');
+  for (let sy of [2.1, 4.4, 6.3]) {
+    addInkedBox(siegeTower, 0.12, 0.95, 0.62, matCrimson, [1.38, sy, 0.72], [0, 0, 0], 'tower_shield');
+    addInkedBox(siegeTower, 0.12, 0.95, 0.62, matCrimson, [1.38, sy, -0.72], [0, 0, 0], 'tower_shield');
+  }
+
+  // 2. Terraced Earthen Siege Mound (climbing toward wall)
+  const mound1 = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.5, 2.4, 10), matDirt);
+  mound1.position.set(-7.6, 1.1, -4.4); mound1.scale.set(1.4, 1.0, 0.95);
+  mound1.castShadow = mound1.receiveShadow = true; campGroup.add(mound1);
+  const mound2 = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.8, 2.0, 10), matClay);
+  mound2.position.set(-6.0, 2.4, -4.6); mound2.scale.set(1.3, 1.0, 0.9);
+  mound2.castShadow = mound2.receiveShadow = true; campGroup.add(mound2);
+
+  // 3. Roman Crimson Command Tent
+  const tent = new THREE.Group();
+  tent.position.set(-18.2, 0.0, 2.4);
+  campGroup.add(tent);
+  const tentBody = kit.inked(new THREE.Mesh(new THREE.ConeGeometry(2.4, 2.6, 4), matCrimson), 24);
+  tentBody.rotation.y = Math.PI / 4; tentBody.position.y = 2.0;
+  const tentBase = addInkedBox(tent, 3.1, 1.0, 3.1, matCrimson, [0, 0.5, 0]);
+  const tentFinial = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), matBronze);
+  tentFinial.position.y = 3.35;
+  tent.add(tentBody, tentFinial);
+
+  // 4. Golden Aquila Eagle Standard
+  const aquila = new THREE.Group();
+  aquila.position.set(-10.8, 0.0, -0.9);
+  campGroup.add(aquila);
+  const aPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 3.1, 8), matBronze);
+  aPole.position.y = 1.55;
+  const aBar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 0.08), matBronze);
+  aBar.position.y = 2.8;
+  const aEagle = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), matBronze);
+  aEagle.position.y = 3.15; aEagle.scale.set(1.4, 0.9, 0.7);
+  aquila.add(aPole, aBar, aEagle);
+
+  // 5-10. Supply cart, crates, barrels, shield rack, fire brazier, palisade stakes, foreground parallax post
+  const supplyCart = assets.buildCart(campGroup, { wood: 0x7c4a2d, rim: 0x522e1a, spoke: 0xd49a38 });
+  supplyCart.position.set(-15.2, 0.0, 2.8); supplyCart.rotation.y = 0.35; supplyCart.scale.setScalar(0.85);
+  addInkedBox(campGroup, 0.85, 0.72, 0.85, matTimber, [-11.4, 0.36, -2.5]);
+  addInkedBox(campGroup, 0.68, 0.62, 0.68, matDarkWood, [-11.3, 1.02, -2.45], [0, 0.24, 0]);
+  [-10.1, -9.45].forEach((bx) => {
+    const bar = assets.buildRoundedCylinder(0.32, 0.30, 0.86, 0x6b4226, { material: matDarkWood, inked: true });
+    bar.position.set(bx, 0.43, -2.2); campGroup.add(bar);
+  });
+  // Glowing Camp Fire Brazier
+  const brazier = new THREE.Group(); brazier.position.set(-10.2, 0.0, 1.8); campGroup.add(brazier);
+  const bBowl = kit.inked(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.24, 0.38, 10), matIron), 22);
+  bBowl.position.y = 0.85;
+  const bStand = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.28, 0.72, 8), matIron);
+  bStand.position.y = 0.36;
+  brazier.add(bBowl, bStand);
+  const campFireLamp = kit.glowLamp(brazier, [0, 1.18, 0], { color: 0xff9436, bulbRadius: 0.14, haloSize: 1.5, intensity: 2.6, distance: 9 });
+  // Palisade stakes along south flank
+  for (let sx = -18; sx <= -7; sx += 1.4) {
+    const st = new THREE.Mesh(new THREE.ConeGeometry(0.10, 1.45, 6), matDarkWood);
+    st.position.set(sx, 0.68, 5.2); st.rotation.z = -0.22; st.castShadow = true; campGroup.add(st);
+  }
+  // Foreground parallax timber post (west camp)
+  addInkedBox(campGroup, 0.28, 3.6, 0.28, matDarkWood, [-11.0, 1.8, 4.4], [0, 0, 0], 'parallax_post_camp');
+
+  // ── ZONE 2: UNDERGROUND ROMAN SIEGE TUNNEL (x = -10.5..11.5, y = -4.2..-1.2) ──
+  const tunnelGroup = new THREE.Group();
+  world.add(tunnelGroup);
+
+  // Underground floor & cross-section cutaway earth face (like Manhole Rescue!)
+  addSlab(-11.0, 12.0, -2.5, 2.2, -4.2, 1.4, matClay, 'tunnel_floor');
+  // Multi-layered stratified earth cross-section below tunnel floor (Manhole Rescue style!)
+  addInkedBox(tunnelGroup, 23.0, 0.28, 0.38, matTimber, [0.5, -4.32, 2.02], [0, 0, 0], 'tunnel_floor_edge_plank');
+  addInkedBox(tunnelGroup, 23.0, 0.45, 0.35, matDirt, [0.5, -4.68, 2.05], [0, 0, 0], 'cutaway_stratum_upper');
+  addInkedBox(tunnelGroup, 23.0, 0.68, 0.35, matClay, [0.5, -5.22, 2.05], [0, 0, 0], 'cutaway_stratum_lower');
+  // Embedded cross-section stones/pebbles along cutaway lip
+  for (let px = -7.0; px <= 9.0; px += 1.85) {
+    const peb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14 + (Math.abs(px) % 0.08), 0), matDarkStone);
+    peb.position.set(px, -4.75 - (Math.abs(px * 3) % 0.45), 2.20);
+    peb.scale.set(1.4, 0.85, 0.6); tunnelGroup.add(peb);
+  }
+  // Tunnel back wall (earthen clay + massive limestone city wall foundation blocks at x=4.5..9.5)
+  addInkedBox(tunnelGroup, 15.5, 3.2, 0.45, matClay, [-3.0, -2.6, -2.3], [0, 0, 0], 'tunnel_back_clay');
+  addInkedBox(tunnelGroup, 7.6, 3.2, 0.55, matStone, [8.2, -2.6, -2.25], [0, 0, 0], 'tunnel_foundation_wall');
+  // East dead-end digging face at x = 9.2
+  addInkedBox(tunnelGroup, 0.8, 3.2, 4.8, matDarkStone, [9.6, -2.6, 0.0], [0, 0, 0], 'tunnel_east_face');
+  // Tunnel ceiling left of breach shaft (x=-10.5..5.0) & right of breach shaft (x=7.4..10.5)
+  addInkedBox(tunnelGroup, 15.5, 0.45, 4.6, matClay, [-2.75, -1.0, 0.0], [0, 0, 0], 'tunnel_ceil_west');
+  addInkedBox(tunnelGroup, 3.2, 0.45, 4.6, matClay, [9.0, -1.0, 0.0], [0, 0, 0], 'tunnel_ceil_east');
+
+  // 7 Timber Shoring Bents (bracketing breach shaft x=6.2 cleanly at 4.7 and 7.7!)
+  const bentXs = [-8.2, -5.6, -3.0, -0.4, 2.2, 4.6, 7.7];
+  bentXs.forEach((bx, idx) => {
+    addInkedBox(tunnelGroup, 0.26, 3.05, 0.26, matDarkWood, [bx, -2.68, -1.85], [0, 0, 0], 'bent_back_' + idx);
+    if (idx === 0 || idx === bentXs.length - 1) {
+      addInkedBox(tunnelGroup, 0.22, 3.05, 0.22, matDarkWood, [bx, -2.68, 1.85], [0, 0, 0], 'bent_front_' + idx);
+    }
+    addInkedBox(tunnelGroup, 0.26, 0.24, 3.85, matTimber, [bx, -1.24, 0.0], [0, 0, 0], 'bent_top_' + idx);
+    addInkedBox(tunnelGroup, 0.15, 0.76, 0.15, matTimber, [bx, -1.55, -1.52], [0.72, 0, 0]);
   });
 
-  // =========================================================================
-  // ZONE 1 (X = 0): TINDAHAN NI ALING ROSA (1844 MANILA STOREFRONT & COUNTER)
-  // =========================================================================
-  const Z1 = new THREE.Group();
-  Z1.position.set(X_Z1, 0, 0);
-  scene.add(Z1);
-
-  const z1Floor = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.14, 6.2), medWoodMat);
-  z1Floor.position.set(0, -0.05, -0.8); z1Floor.receiveShadow = true;
-  Z1.add(z1Floor);
-
-  const z1BackWall = new THREE.Mesh(new THREE.BoxGeometry(10.2, 5.5, 0.26), new THREE.MeshStandardMaterial({ map: warmWallTex, roughness: 0.88 }));
-  z1BackWall.position.set(0, 2.75, -3.2); z1BackWall.receiveShadow = true;
-  Z1.add(z1BackWall);
-  const z1Wainscot = new THREE.Mesh(new THREE.BoxGeometry(10.1, 1.28, 0.30), darkWoodMat);
-  z1Wainscot.position.set(0, 0.64, -3.14);
-  const z1ChairRail = rBox(10.15, 0.09, 0.34, 0.02, darkWoodMat);
-  z1ChairRail.position.set(0, 1.30, -3.12);
-  Z1.add(z1Wainscot, z1ChairRail);
-
-  const z1LeftWall = hWall(6.4, 5.5, 0.26, [{ x: 0.2, y: 2.2, w: 1.5, h: 1.7 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
-  z1LeftWall.rotation.y = Math.PI / 2; z1LeftWall.position.set(-4.8, 0, -0.2);
-  Z1.add(z1LeftWall);
-  // Right wall has real arched colonial doorway opening connecting toward Z2!
-  const z1RightWall = hWall(6.4, 5.5, 0.26, [{ x: 0.5, y: 1.35, w: 1.4, h: 2.55 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
-  z1RightWall.rotation.y = Math.PI / 2; z1RightWall.position.set(4.8, 0, -0.2);
-  Z1.add(z1RightWall);
-
-  // Architectural moldings, pilasters & exposed rafters (Round 6 Realism)
-  addRoomArchitecture(Z1, 9.8, 5.4, -3.2, 4.7, { pilasters: [-4.55, -2.35, 2.35, 4.55], rafters: true });
-
-  const z1RoofBeam = rBox(10.6, 0.30, 0.42, 0.04, darkWoodMat);
-  z1RoofBeam.position.set(0, 4.82, 0.45);
-  Z1.add(z1RoofBeam);
-
-  // Hero Shop Signboard mounted HIGH & CLEANLY framed (slightly narrower 3.85m so NEVER clipped!)
-  const z1ShopSign = makeSignMesh(3.85, 0.58, (ctx, w, h) => {
-    ctx.fillStyle = '#5c2419'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#e5be67'; ctx.lineWidth = 10; ctx.strokeRect(10, 10, w - 20, h - 20);
-    ctx.fillStyle = '#fdf3d6'; ctx.font = 'bold 52px Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('TINDAHAN NI ALING ROSA', w / 2, h / 2 + 2);
-  }, { frameColor: 0x3b1f12, border: 0.08 });
-  z1ShopSign.position.set(0, 3.92, -2.96);
-  Z1.add(z1ShopSign);
-
-  // Hero Wall Calendar "DISYEMBRE 1844"
-  const z1Calendar = makeSignMesh(1.48, 1.56, (ctx, w, h) => {
-    ctx.fillStyle = '#fbf4e2'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#9e2620'; ctx.fillRect(0, 0, w, h * 0.24);
-    ctx.fillStyle = '#fff9eb'; ctx.font = 'bold 46px Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('DISYEMBRE 1844', w / 2, h * 0.125);
-    ctx.fillStyle = '#2a221d'; ctx.font = 'bold 34px sans-serif';
-    ctx.fillText('LUNES 30   |   MARTES 31', w / 2, h * 0.36);
-    ctx.beginPath(); ctx.arc(w * 0.50, h * 0.64, 128, 0, Math.PI * 2);
-    ctx.strokeStyle = '#c4261f'; ctx.lineWidth = 16; ctx.stroke();
-    ctx.fillStyle = '#1b1614'; ctx.font = 'bold 148px Georgia, serif';
-    ctx.fillText('31', w * 0.50, h * 0.65);
-    ctx.fillStyle = '#9e2620'; ctx.font = 'bold 34px sans-serif';
-    ctx.fillText('ARAW NG BAYARAN', w * 0.50, h * 0.90);
-  }, { frameColor: 0x4a2c18, border: 0.07 });
-  z1Calendar.position.set(0.15, 2.48, -2.98);
-  Z1.add(z1Calendar);
-
-  // Wooden shop counter with decorative front wood paneling + grounded AO strip
-  const z1CounterBase = rBox(5.2, 0.82, 0.86, 0.04, medWoodMat);
-  z1CounterBase.position.set(-0.35, 0.41, -0.35); z1CounterBase.castShadow = true; z1CounterBase.receiveShadow = true;
-  const z1CounterTop = rBox(5.44, 0.11, 1.04, 0.03, darkWoodMat);
-  z1CounterTop.position.set(-0.35, 0.865, -0.35); z1CounterTop.castShadow = true; z1CounterTop.receiveShadow = true;
-  Z1.add(z1CounterBase, z1CounterTop);
-  [-1.9, -0.35, 1.2].forEach((px) => {
-    const panel = rBox(1.25, 0.52, 0.04, 0.015, darkWoodMat);
-    panel.position.set(px, 0.42, 0.08);
-    Z1.add(panel);
-  });
-  addContactAO(Z1, 5.5, 1.15, -0.35, -0.35);
-
-  // Counter Props: Open Utang Ledger + Brass Balance Scale
-  const z1Ledger = rBox(0.56, 0.07, 0.42, 0.015, new THREE.MeshStandardMaterial({ color: 0xa42822, roughness: 0.72 }));
-  z1Ledger.position.set(-1.55, 0.955, -0.22); z1Ledger.rotation.y = 0.14;
-  const z1LedgerPage = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.02, 0.34), new THREE.MeshStandardMaterial({ color: 0xf7ecd2, roughness: 0.85 }));
-  z1LedgerPage.position.set(-1.55, 0.995, -0.22); z1LedgerPage.rotation.y = 0.14;
-  Z1.add(z1Ledger, z1LedgerPage);
-
-  const scaleGrp = new THREE.Group();
-  const scaleMat = new THREE.MeshStandardMaterial({ color: 0xd4a644, roughness: 0.32, metalness: 0.72 });
-  const scaleBase = rCyl(0.14, 0.18, 0.08, 0.02, scaleMat); scaleBase.position.y = 0.04;
-  const scalePost = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.48, 10), scaleMat); scalePost.position.y = 0.28;
-  const scaleArm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, 0.025), scaleMat); scaleArm.position.y = 0.48;
-  [-0.21, 0.21].forEach((px) => {
-    const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.04, 12), scaleMat);
-    pan.position.set(px, 0.31, 0);
-    scaleGrp.add(pan);
-  });
-  scaleGrp.add(scaleBase, scalePost, scaleArm);
-  scaleGrp.position.set(-2.45, 0.92, -0.35);
-  Z1.add(scaleGrp);
-
-  // Left & Right Wall Shelves with brackets + VARIED jars, corked glass bottles, and spice baskets!
-  [-2.85, 2.75].forEach((sx, si) => {
-    [1.65, 2.45].forEach((sy, row) => {
-      const plank = rBox(2.25, 0.08, 0.46, 0.02, darkWoodMat);
-      plank.position.set(sx, sy, -2.85);
-      Z1.add(plank);
-      // Corbel shelf brackets
-      [-0.82, 0.82].forEach((bx) => {
-        const br = rBox(0.08, 0.22, 0.32, 0.015, darkWoodMat);
-        br.position.set(sx + bx, sy - 0.14, -2.90);
-        Z1.add(br);
-      });
-      const cols = si === 0 ? [0xb55a34, 0x2e6b4a, 0xd8a84a, 0x8f342c] : [0x3d5c82, 0xc77a38, 0x6b4b32, 0xa83b32];
-      for (let k = 0; k < 4; k++) {
-        let item;
-        if ((k + row) % 3 === 0) item = buildGlassBottle(0.38, cols[(k + row) % 4]);
-        else if ((k + row) % 3 === 1) item = buildSpiceBasket(0.15, 0.16);
-        else item = buildJar(0.12, 0.28 + (k % 2) * 0.07, cols[(k + row) % 4]);
-        item.position.set(sx - 0.80 + k * 0.53, sy + 0.04, -2.84);
-        Z1.add(item);
-      }
+  // 6 Flickering Wall Torches with Iron Sconces + Glow Lamps + Sculpted Flames
+  const torches = [];
+  [-6.9, -4.3, -1.7, 0.9, 3.4, 8.2].forEach((tx, idx) => {
+    const tg = new THREE.Group();
+    tg.position.set(tx, -2.35, -1.82);
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.35), matIron);
+    bracket.position.z = 0.12;
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.03, 0.52, 8), matDarkWood);
+    handle.position.set(0, 0.12, 0.26); handle.rotation.x = 0.22;
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 7),
+      new THREE.MeshBasicMaterial({ color: 0xffb838 }));
+    flame.position.set(0, 0.45, 0.31);
+    const gl = kit.glowLamp(tg, [0, 0.48, 0.32], {
+      color: 0xff8c2b, bulbRadius: 0.07, haloSize: 1.15, intensity: idx >= 3 ? 2.4 : 1.8, distance: 7.5
     });
+    tg.add(bracket, handle, flame);
+    tunnelGroup.add(tg);
+    torches.push({ flame, light: gl.light, halo: gl.halo, phase: idx * 1.7 });
   });
 
-  // Woven bilao basket with mangoes + stacked floor rice sacks
-  const bilao = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 0.14, 18), new THREE.MeshStandardMaterial({ color: 0xc29354, roughness: 0.9 }));
-  bilao.position.set(-2.85, 0.07, 0.85);
-  Z1.add(bilao);
-  for (let m = 0; m < 6; m++) {
-    const ang = (m / 6) * Math.PI * 2;
-    const mango = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf0be32, roughness: 0.52 }));
-    mango.scale.set(1.25, 0.85, 0.95);
-    mango.position.set(-2.85 + Math.cos(ang) * 0.20, 0.18, 0.85 + Math.sin(ang) * 0.20);
-    Z1.add(mango);
+  // Fresnel Volumetric Sunbeam pouring down Breach Shaft into dark tunnel!
+  const breachShaftBeam = kit.lightShaft(tunnelGroup, [6.2, 0.4, 0.0], [6.2, -4.2, 0.0], {
+    color: 0xffe9b5, topRadius: 0.85, bottomRadius: 1.75, opacity: 0.26, softness: 1.8
+  });
+
+  // Tunnel Clutter Props (>= 14 distinct props, all >= 0.45m clear of walk lane z=0.0!)
+  // Dirt mounds, wooden buckets, spoked wheelbarrow, amphorae, stacked beams, leaning shields, crates, coiled rope
+  [[-1.6, -1.2], [1.4, -1.3], [7.9, -1.1]].forEach(([mx, mz]) => {
+    const mp = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.48, 9), matClay);
+    mp.position.set(mx, -3.96, mz); mp.receiveShadow = true; tunnelGroup.add(mp);
+  });
+  [[-0.8, -1.25], [3.6, -1.35], [7.2, -1.3]].forEach(([bx, bz]) => {
+    const bkt = assets.buildRoundedCylinder(0.22, 0.17, 0.38, 0x7c4e2a, { material: matTimber, inked: true });
+    bkt.position.set(bx, -4.01, bz); tunnelGroup.add(bkt);
+  });
+  // Spoked wooden mine cart / wheelbarrow at x=-2.2, z=-1.1
+  const mineCart = assets.buildCart(tunnelGroup, { wood: 0x784a2a, rim: 0x452613, spoke: 0xc99238 });
+  mineCart.position.set(-2.2, -4.2, -1.15); mineCart.scale.setScalar(0.55); mineCart.rotation.y = 0.15;
+  // Leaning Roman Scutum shields & supply crate + lantern
+  [0.2, 0.85].forEach((sx) => {
+    addInkedBox(tunnelGroup, 0.56, 1.05, 0.10, matCrimson, [sx, -3.68, -1.85], [-0.18, 0.08, 0], 'tunnel_shield');
+  });
+  addInkedBox(tunnelGroup, 0.68, 0.55, 0.58, matTimber, [-4.4, -3.92, -1.28], [0, 0.15, 0], 'tunnel_crate');
+  addInkedBox(tunnelGroup, 1.65, 0.16, 0.18, matDarkWood, [-6.8, -4.12, -1.35], [0, 0.08, 0], 'spare_beam_1');
+  addInkedBox(tunnelGroup, 1.65, 0.16, 0.18, matTimber, [-6.75, -3.96, -1.32], [0, -0.05, 0], 'spare_beam_2');
+  // Clay amphorae
+  [[-3.6, -1.45], [-3.2, -1.32], [2.7, -1.42]].forEach(([ax, az]) => {
+    const amp = assets.buildRoundedCylinder(0.11, 0.18, 0.58, 0xb8623d, { inked: true });
+    amp.position.set(ax, -3.91, az); tunnelGroup.add(amp);
+  });
+  // Coiled hemp rope
+  const ropeCoil = kit.inked(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 8, 16), matStraw), 22);
+  ropeCoil.rotation.x = Math.PI / 2; ropeCoil.position.set(4.1, -4.14, -1.35); tunnelGroup.add(ropeCoil);
+
+  // In-World Callout Arrow: "WIDE TUNNEL" (shown via smooth spring scale during Beat 6!)
+  const wideTunnelCallout = assets.buildCalloutArrow(tunnelGroup, 'WIDE TUNNEL', {
+    pos: [3.2, -1.72, -1.25], color: '#ffe14d', scale: 1.35
+  });
+  wideTunnelCallout.scale.setScalar(0.001);
+
+  // ── ZONE 3: THEMISCYRA COURTYARD (x = 1.5..19.0, y = 0.02, >= 13 distinct props) ──
+  const courtGroup = new THREE.Group();
+  world.add(courtGroup);
+
+  // Hellenic Doric Colonnade along north side of courtyard (z = -6.2)
+  for (let cx = 3.6; cx <= 16.6; cx += 2.6) {
+    const col = assets.buildRoundedCylinder(0.26, 0.30, 4.1, 0xddd0b8, { material: matStone, inked: true, segments: 12 });
+    col.position.set(cx, 2.07, -6.0);
+    const cap = addInkedBox(courtGroup, 0.78, 0.24, 0.78, matStone, [cx, 4.22, -6.0]);
+    const plinth = addInkedBox(courtGroup, 0.76, 0.22, 0.76, matDarkStone, [cx, 0.13, -6.0]);
+    courtGroup.add(col);
   }
-  const bgSack1 = buildRiceSack('BIGAS', 0.95); bgSack1.position.set(2.85, 0.0, -1.65); bgSack1.rotation.y = -0.35;
-  const bgSack2 = buildRiceSack('BIGAS', 0.90); bgSack2.position.set(3.45, 0.0, -1.15); bgSack2.rotation.y = -0.6;
-  Z1.add(bgSack1, bgSack2);
-
-  const heroSack = buildRiceSack('BIGAS', 0.88);
-  heroSack.position.set(0.82, 0.92, -0.32);
-  Z1.add(heroSack);
-
-  addSculptedLantern(Z1, [-3.1, 3.72, -0.5], { color: 0xffd27a, intensity: 1.4, distance: 8.5 });
-  addSculptedLantern(Z1, [3.1, 3.72, -0.5], { color: 0xffd27a, intensity: 1.4, distance: 8.5 });
-
-  const pot = rCyl(0.28, 0.22, 0.45, 0.03, new THREE.MeshStandardMaterial({ color: 0xa65032, roughness: 0.85 }));
-  pot.position.set(3.85, 0.225, 1.2);
-  const shrub = props.buildLeafyTree(null, { pos: [3.85, 0.1, 1.2], scale: 0.42, leafColor: 0x3b7a3e });
-  Z1.add(pot, shrub);
-  // Round 8 Foreground Parallax: colonial wooden hitching posts flanking street foreground
-  [-2.75, 2.85].forEach((px) => {
-    const hPost = rCyl(0.08, 0.10, 0.92, 0.02, darkWoodMat);
-    hPost.position.set(px, 0.46, 3.35);
-    const hCap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), darkWoodMat);
-    hCap.position.set(px, 0.95, 3.35);
-    Z1.add(hPost, hCap);
-  });
-
-  // =========================================================================
-  // ZONE 2 (X = 12): PEDRO'S 1844 BEDROOM (CONNECTED NEXT DOOR!)
-  // =========================================================================
-  const Z2 = new THREE.Group();
-  Z2.position.set(X_Z2, 0, 0);
-  scene.add(Z2);
-
-  const z2Floor = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.14, 7.6), darkWoodMat);
-  z2Floor.position.set(0, -0.06, 0); z2Floor.receiveShadow = true;
-  Z2.add(z2Floor);
-
-  const z2BackWall = hWall(9.6, 5.4, 0.26, [{ x: 1.35, y: 2.55, w: 1.85, h: 1.65 }], medWoodMat);
-  z2BackWall.position.set(0, 0, -2.55);
-  Z2.add(z2BackWall);
-
-  // Starry night sky backing behind capiz window cutout
-  const nightSkyCv = document.createElement('canvas');
-  nightSkyCv.width = 512; nightSkyCv.height = 512;
-  const ncx = nightSkyCv.getContext('2d');
-  const nGrad = ncx.createLinearGradient(0, 0, 0, 512);
-  nGrad.addColorStop(0, '#0a1230'); nGrad.addColorStop(1, '#1d3261');
-  ncx.fillStyle = nGrad; ncx.fillRect(0, 0, 512, 512);
-  ncx.fillStyle = '#fff2be'; ncx.beginPath(); ncx.arc(340, 155, 52, 0, Math.PI * 2); ncx.fill();
-  ncx.fillStyle = '#111d42'; ncx.beginPath(); ncx.arc(362, 142, 46, 0, Math.PI * 2); ncx.fill();
-  ncx.fillStyle = '#ffffff';
-  for (let s = 0; s < 36; s++) {
-    ncx.beginPath(); ncx.arc(rng() * 512, rng() * 440, 2 + rng() * 3.2, 0, Math.PI * 2); ncx.fill();
+  // Colonnade entablature + terracotta tiled roof + rafters
+  addInkedBox(courtGroup, 15.2, 0.65, 1.4, matStone, [10.1, 4.65, -6.0]);
+  addInkedBox(courtGroup, 15.8, 0.32, 2.6, matRoof, [10.1, 5.25, -6.0], [0.22, 0, 0], 'portico_roof');
+  for (let rx = 3.2; rx <= 17.0; rx += 1.15) {
+    addInkedBox(courtGroup, 0.14, 0.16, 2.75, matDarkWood, [rx, 4.98, -5.95], [0.22, 0, 0], 'portico_rafter');
   }
-  const nightTex = new THREE.CanvasTexture(nightSkyCv);
-  nightTex.colorSpace = THREE.SRGBColorSpace;
-  const z2NightBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.8), new THREE.MeshBasicMaterial({ map: nightTex }));
-  z2NightBackdrop.position.set(1.35, 2.55, -2.85);
-  Z2.add(z2NightBackdrop);
-
-  // Recessed Capiz window frame, mullions, sill & linen side curtains!
-  const mullionMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.78 });
-  const winV = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.65, 0.14), mullionMat); winV.position.set(1.35, 2.55, -2.55);
-  const winH = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.07, 0.14), mullionMat); winH.position.set(1.35, 2.55, -2.55);
-  const winTop = rBox(2.12, 0.12, 0.30, 0.02, mullionMat); winTop.position.set(1.35, 3.40, -2.48);
-  const winSill = rBox(2.12, 0.10, 0.34, 0.02, mullionMat); winSill.position.set(1.35, 1.70, -2.48);
-  const curtainMat = new THREE.MeshStandardMaterial({ color: 0xd9cbb2, roughness: 0.92 });
-  const curL = rBox(0.32, 1.82, 0.10, 0.04, curtainMat); curL.position.set(0.38, 2.55, -2.38);
-  const curR = rBox(0.32, 1.82, 0.10, 0.04, curtainMat); curR.position.set(2.32, 2.55, -2.38);
-  Z2.add(winV, winH, winTop, winSill, curL, curR);
-
-  const z2LeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.4, 7.6), medWoodMat); z2LeftWall.position.set(-4.6, 2.7, 0);
-  const z2RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.4, 7.6), medWoodMat); z2RightWall.position.set(4.6, 2.7, 0);
-  Z2.add(z2LeftWall, z2RightWall);
-  addRoomArchitecture(Z2, 9.2, 5.4, -2.55, 4.45, { pilasters: [-4.35, -2.2, 4.35], rafters: true });
-
-  kit.lightShaft(Z2, [1.5, 3.2, -2.5], [0.2, 0.5, 0.4], { color: 0x9ec0ff, opacity: 0.16, rTop: 0.45, rBottom: 1.55 });
-
-  // Wooden Bed Frame + Grounded AO + Sculpted Pillow + Draped Blanket
-  const bedBase = rBox(2.75, 0.36, 1.48, 0.05, darkWoodMat);
-  bedBase.position.set(-0.35, 0.34, -0.55); bedBase.castShadow = true; bedBase.receiveShadow = true;
-  const bedHead = rBox(0.16, 1.38, 1.56, 0.04, darkWoodMat); bedHead.position.set(-1.72, 0.76, -0.55);
-  const bedFoot = rBox(0.14, 0.92, 1.56, 0.04, darkWoodMat); bedFoot.position.set(1.02, 0.52, -0.55);
-  const mattress = rBox(2.58, 0.24, 1.38, 0.09, new THREE.MeshStandardMaterial({ color: 0xefe7d3, roughness: 0.92 }));
-  mattress.position.set(-0.35, 0.60, -0.55); mattress.receiveShadow = true;
-  Z2.add(bedBase, bedHead, bedFoot, mattress);
-  addContactAO(Z2, 2.95, 1.75, -0.35, -0.55);
-
-  const pillow = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), new THREE.MeshStandardMaterial({ color: 0xfaf6eb, roughness: 0.88 }));
-  pillow.scale.set(0.88, 0.44, 1.35); pillow.position.set(-1.18, 0.80, -0.55);
-  Z2.add(pillow);
-
-  const z2Blanket = props.buildDrapedBlanket(Z2, { width: 1.65, depth: 1.42, height: 0.34, color: 0x3b6e8c, pos: [0.18, 0.74, -0.44] });
-
-  // Nightstand + Sculpted Oil Lamp + Pitcher
-  const nightstand = rBox(0.68, 0.72, 0.58, 0.03, darkWoodMat);
-  nightstand.position.set(-2.25, 0.36, -1.25);
-  Z2.add(nightstand);
-  addContactAO(Z2, 0.82, 0.72, -2.25, -1.25);
-  kit.glowLamp(Z2, [-2.25, 0.92, -1.25], { color: 0xffb85c, radius: 0.11, intensity: 1.25, distance: 6.5 });
-  const pitcher = buildJar(0.09, 0.24, 0x9c5a38); pitcher.position.set(-2.05, 0.72, -1.12);
-  Z2.add(pitcher);
-
-  // Salakot hat hung neatly on wooden wall peg
-  const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 8), darkWoodMat);
-  peg.rotation.x = Math.PI / 2; peg.position.set(-1.35, 2.25, -2.38);
-  const wallSalakot = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.24, 18), new THREE.MeshStandardMaterial({ color: 0xd4a652, roughness: 0.82 }));
-  wallSalakot.rotation.x = Math.PI * 0.42; wallSalakot.position.set(-1.35, 2.20, -2.26);
-  const salakotTip = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), new THREE.MeshStandardMaterial({ color: 0x6b451c, roughness: 0.7 }));
-  salakotTip.position.set(-1.35, 2.16, -2.14);
-  Z2.add(peg, wallSalakot, salakotTip);
-
-  // Woven Geometric Pandan Banig Mat (Round 6 Realism — replaces flat tan slab!)
-  const banigCv = document.createElement('canvas');
-  banigCv.width = 512; banigCv.height = 256;
-  const bcx = banigCv.getContext('2d');
-  bcx.fillStyle = '#c9a362'; bcx.fillRect(0, 0, 512, 256);
-  bcx.strokeStyle = '#9c7338'; bcx.lineWidth = 4;
-  for (let i = 0; i < 512; i += 16) { bcx.beginPath(); bcx.moveTo(i, 0); bcx.lineTo(i, 256); bcx.stroke(); }
-  for (let j = 0; j < 256; j += 16) { bcx.beginPath(); bcx.moveTo(0, j); bcx.lineTo(512, j); bcx.stroke(); }
-  bcx.strokeStyle = '#8f2d24'; bcx.lineWidth = 14; bcx.strokeRect(14, 14, 484, 228);
-  bcx.strokeStyle = '#2d5c46'; bcx.lineWidth = 6; bcx.strokeRect(32, 32, 448, 192);
-  const banigTex = new THREE.CanvasTexture(banigCv); banigTex.colorSpace = THREE.SRGBColorSpace;
-  const banig = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.025, 1.35), new THREE.MeshStandardMaterial({ map: banigTex, roughness: 0.94 }));
-  banig.position.set(-0.2, 0.015, 0.78);
-  // Wooden slippers (bakya) beside the bed
-  [-0.55, -0.32].forEach((sx, si) => {
-    const bakya = rBox(0.14, 0.05, 0.28, 0.015, new THREE.MeshStandardMaterial({ color: 0x7c4824, roughness: 0.8 }));
-    bakya.position.set(sx, 0.04, 0.42); bakya.rotation.y = si === 0 ? 0.12 : -0.18;
-    Z2.add(bakya);
+  // Back portico wall with warm sunlit plaster & Pontic banners
+  addInkedBox(courtGroup, 15.2, 4.6, 0.35, matStone, [10.1, 2.32, -7.1]);
+  [5.0, 10.1, 15.2].forEach((bx) => {
+    const pb = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.2), matPonticBlue);
+    pb.position.set(bx, 3.0, -6.85);
+    courtGroup.add(pb);
   });
 
-  const baul = rBox(1.15, 0.58, 0.62, 0.04, darkWoodMat); baul.position.set(1.85, 0.29, -1.65);
-  const z2Sack = buildRiceSack('BIGAS', 0.82); z2Sack.position.set(2.35, 0, -0.55); z2Sack.rotation.y = -0.45;
-  const z2Pic = makeSignMesh(0.75, 0.92, (ctx, w, h) => {
-    ctx.fillStyle = '#d8c7a4'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#4e735c'; ctx.fillRect(40, 220, w - 80, h - 260);
-    ctx.fillStyle = '#e5a94e'; ctx.beginPath(); ctx.arc(w * 0.5, 160, 60, 0, Math.PI * 2); ctx.fill();
-  }, { frameColor: 0x3a2315, border: 0.05 });
-  z2Pic.position.set(-0.35, 2.45, -2.40);
-  Z2.add(baul, banig, z2Sack, z2Pic);
+  // Wooden Iron-Barred BEAR CAGE at x = 3.2, z = -1.6 (with swinging hinged door!)
+  const bearCage = new THREE.Group();
+  bearCage.position.set(3.2, 0.02, -1.6);
+  courtGroup.add(bearCage);
+  addInkedBox(bearCage, 2.1, 0.16, 1.85, matDarkWood, [0, 0.08, 0]);
+  addInkedBox(bearCage, 2.1, 0.16, 1.85, matDarkWood, [0, 1.88, 0]);
+  [[-0.95, -0.82], [0.95, -0.82], [-0.95, 0.82], [0.95, 0.82]].forEach(([px, pz]) => {
+    addInkedBox(bearCage, 0.14, 1.8, 0.14, matTimber, [px, 0.98, pz]);
+  });
+  // Iron bars on back & sides
+  for (let b = -0.65; b <= 0.65; b += 0.32) {
+    const barB = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.72, 6), matIron);
+    barB.position.set(b, 0.98, -0.82); bearCage.add(barB);
+    const barF = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.72, 6), matIron);
+    barF.position.set(b, 0.98, 0.82); bearCage.add(barF);
+  }
+  // Hinged east cage door (pivots open at t=26.9..27.6!)
+  const cageDoorPivot = new THREE.Group();
+  cageDoorPivot.position.set(0.95, 0.98, -0.82);
+  bearCage.add(cageDoorPivot);
+  addInkedBox(cageDoorPivot, 0.08, 1.65, 1.56, matTimber, [0, 0, 0.78]);
+  for (let z = 0.25; z <= 1.35; z += 0.35) {
+    const dbar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.55, 6), matIron);
+    dbar.position.set(0.04, 0, z); cageDoorPivot.add(dbar);
+  }
 
-  // =========================================================================
-  // ZONE 3 (X = 26): DAYLIGHT 1844 MANILA TOWN PLAZA (CONNECTED DOWN THE STREET!)
-  // =========================================================================
-  const Z3 = new THREE.Group();
-  Z3.position.set(X_Z3, 0, 0);
-  scene.add(Z3);
+  // Wooden Beehive Stand + 5 Woven Straw Beehive Skeps (x = 9.0, z = -1.3)
+  const hiveStand = new THREE.Group();
+  hiveStand.position.set(9.0, 0.02, -1.3);
+  courtGroup.add(hiveStand);
+  addInkedBox(hiveStand, 2.3, 0.12, 0.85, matTimber, [0, 0.68, 0]);
+  [[-0.95, -0.32], [0.95, -0.32], [-0.95, 0.32], [0.95, 0.32]].forEach(([lx, lz]) => {
+    addInkedBox(hiveStand, 0.12, 0.68, 0.12, matDarkWood, [lx, 0.34, lz]);
+  });
+  function buildBeehiveSkep(parent, pos) {
+    const g = new THREE.Group();
+    g.position.set(...pos);
+    for (let r = 0; r < 5; r++) {
+      const rad = 0.26 - r * 0.036;
+      const ring = kit.inked(new THREE.Mesh(new THREE.TorusGeometry(rad, 0.052, 8, 16), matStraw), 22);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.06 + r * 0.085;
+      g.add(ring);
+    }
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), matStraw);
+    dome.position.y = 0.45;
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.065, 10), new THREE.MeshBasicMaterial({ color: 0x1a1412 }));
+    hole.position.set(0, 0.16, 0.255);
+    g.add(dome, hole);
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    if (parent) parent.add(g);
+    return g;
+  }
+  [[-0.72, 0.74, 0], [0.0, 0.74, 0], [0.72, 0.74, 0], [-0.36, 0.0, 0.55]].forEach((p) => buildBeehiveSkep(hiveStand, p));
+  // Hero Interactive Beehive Skep (carried and tipped down breach shaft by Lyra!)
+  const heroHive = buildBeehiveSkep(world, [8.6, 0.76, -1.0]);
 
-  const z3Sky = props.buildDaylightSky(Z3, { radius: 68, cloudCount: 11 });
+  // Bronze Listening Shield on courtyard paving (x = 7.45, z = 0.25)
+  const bronzeShield = kit.inked(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.08, 18), matBronze), 22);
+  bronzeShield.position.set(7.45, 0.06, 0.25);
+  courtGroup.add(bronzeShield);
 
-  const z3Plaza = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, 24),
-    new THREE.MeshStandardMaterial({ map: cobbleTex.map, bumpMap: cobbleTex.bumpMap, bumpScale: 0.03, roughness: 0.92 })
+  // Courtyard Amphorae, Stone Wellhead, Crates & Foreground Parallax Stone Pillar
+  [[11.4, -2.5], [11.9, -2.1], [10.9, -2.8]].forEach(([ax, az]) => {
+    const a = assets.buildRoundedCylinder(0.13, 0.21, 0.66, 0xb8623d, { inked: true });
+    a.position.set(ax, 0.35, az); courtGroup.add(a);
+  });
+  const well = assets.buildRoundedCylinder(0.62, 0.66, 0.82, 0xcbbba0, { material: matStone, inked: true });
+  well.position.set(12.2, 0.43, 1.4); courtGroup.add(well);
+  addInkedBox(courtGroup, 0.85, 0.68, 0.75, matTimber, [4.6, 0.36, -3.5]);
+  // Foreground parallax stone pillar (courtyard)
+  const courtParallaxPillar = assets.buildRoundedCylinder(0.24, 0.26, 3.8, 0xddd0b8, { material: matStone, inked: true });
+  courtParallaxPillar.position.set(10.8, 1.92, 1.75); courtGroup.add(courtParallaxPillar);
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 2. HERO SCULPTED 3D CREATURES (Cave Bear + 28 Angry 3D Bees + Hero Macro Bee)
+  // ═══════════════════════════════════════════════════════════════════════════
+  function buildBear() {
+    const g = new THREE.Group();
+    const furMat = new THREE.MeshStandardMaterial({
+      map: assets.makePaintedTex({ color: 0x764c2d, rows: 8, cols: 4, seed: 301 }),
+      roughness: 0.90
+    });
+    const snoutMat = new THREE.MeshStandardMaterial({ color: 0xb08256, roughness: 0.82 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1518, roughness: 0.6 });
+    const fangMat = new THREE.MeshBasicMaterial({ color: 0xfff8ec });
+
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.78, 8, 16), furMat);
+    body.rotation.z = Math.PI / 2; body.position.set(0, 0.74, 0);
+    const head = new THREE.Group(); head.position.set(-0.68, 0.96, 0);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), furMat);
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.20, 0.28, 10), snoutMat);
+    snout.rotation.z = Math.PI / 2; snout.position.set(-0.32, -0.05, 0);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), darkMat);
+    nose.position.set(-0.46, -0.01, 0);
+    // Open roaring jaw + fangs
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.22), new THREE.MeshBasicMaterial({ color: 0x8a1c28 }));
+    jaw.position.set(-0.28, -0.17, 0);
+    for (const fz of [-0.07, 0.07]) {
+      const fang = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.09, 6), fangMat);
+      fang.rotation.x = Math.PI; fang.position.set(-0.34, -0.13, fz);
+      head.add(fang);
+    }
+    // Round ears + angry eyes
+    for (const ez of [-0.22, 0.22]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), furMat);
+      ear.position.set(-0.02, 0.28, ez); head.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd24c }));
+      eye.position.set(-0.26, 0.10, ez * 0.65); head.add(eye);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.14), darkMat);
+      brow.position.set(-0.28, 0.16, ez * 0.65); brow.rotation.x = ez > 0 ? 0.35 : -0.35; head.add(brow);
+    }
+    head.add(skull, snout, nose, jaw);
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), snoutMat);
+    chest.position.set(-0.34, 0.68, 0); chest.scale.set(0.85, 0.95, 0.85);
+    g.add(body, chest, head);
+
+    const legs = [];
+    [[-0.38, 0.28], [-0.38, -0.28], [0.42, 0.28], [0.42, -0.28]].forEach(([lx, lz]) => {
+      const lg = new THREE.Group(); lg.position.set(lx, 0.56, lz);
+      const limbM = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.34, 6, 10), furMat);
+      limbM.position.y = -0.22;
+      lg.add(limbM);
+      g.add(lg);
+      legs.push(lg);
+    });
+    assets.addInvertedHullInk(g, 0.036, 0x14121b);
+    g.traverse((o) => { if (o.isMesh && !o.userData.__isInkHull) { o.castShadow = true; o.receiveShadow = true; } });
+    return { group: g, head, jaw, legs };
+  }
+  const bear = buildBear();
+  scene.add(bear.group);
+
+  // Sculpted 3D Bee Builder (Striped body + angry brows + flapping translucent wings)
+  const beeYellow = new THREE.MeshStandardMaterial({ color: 0xffcf24, roughness: 0.45 });
+  const beeBlack = new THREE.MeshStandardMaterial({ color: 0x16141c, roughness: 0.55 });
+  const beeWingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+  function buildBee(scale = 1.0) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), beeYellow);
+    body.scale.set(1.45, 0.95, 0.95);
+    const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.102, 0.045, 10), beeBlack);
+    s1.rotation.z = Math.PI / 2; s1.position.x = -0.02;
+    const s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.045, 10), beeBlack);
+    s2.rotation.z = Math.PI / 2; s2.position.x = 0.06;
+    const stinger = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.09, 6), beeBlack);
+    stinger.rotation.z = -Math.PI / 2; stinger.position.x = 0.18;
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), beeBlack);
+    eyeL.position.set(-0.12, 0.03, 0.048);
+    const eyeR = eyeL.clone(); eyeR.position.z = -0.048;
+    const wingGeo = new THREE.PlaneGeometry(0.12, 0.18);
+    wingGeo.translate(0, 0.09, 0);
+    const wingL = new THREE.Mesh(wingGeo, beeWingMat); wingL.position.set(0.0, 0.08, 0.05);
+    const wingR = new THREE.Mesh(wingGeo, beeWingMat); wingR.position.set(0.0, 0.08, -0.05);
+    g.add(body, s1, s2, stinger, eyeL, eyeR, wingL, wingR);
+    g.scale.setScalar(scale);
+    return { group: g, wingL, wingR };
+  }
+  const beeSwarm = [];
+  for (let i = 0; i < 28; i++) {
+    const b = buildBee(0.95 + rnd() * 0.45);
+    b.phase = rnd() * Math.PI * 2;
+    b.r = 0.45 + rnd() * 1.45;
+    b.spd = 3.2 + rnd() * 3.8;
+    b.yOff = (rnd() - 0.5) * 1.3;
+    scene.add(b.group);
+    beeSwarm.push(b);
+  }
+  const heroMacroBee = buildBee(0.95);
+  scene.add(heroMacroBee.group);
+
+  // ── 3D HANDHELD PROPS (Pickaxe, Shovel, Gladius Sword, Crowbar, Command Baton) ──
+  function buildPickaxe() {
+    const g = new THREE.Group();
+    const h = kit.inked(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.05, 8), matDarkWood), 22);
+    h.position.y = 0.52;
+    const head = kit.inked(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.10, 0.10), matIron), 22);
+    head.position.y = 0.98;
+    g.add(h, head);
+    return g;
+  }
+  const marcusPickaxe = buildPickaxe(); scene.add(marcusPickaxe);
+  const titusPickaxe = buildPickaxe(); scene.add(titusPickaxe);
+
+  function buildGladius() {
+    const g = new THREE.Group();
+    const blade = kit.inked(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.82, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0xd9e0e8, roughness: 0.24, metalness: 0.82 })), 22);
+    blade.position.y = 0.52;
+    const guard = kit.inked(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.08), matBronze), 22);
+    guard.position.y = 0.12;
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.20, 8), matDarkWood);
+    g.add(blade, guard, grip);
+    return g;
+  }
+  const marcusSword = buildGladius(); scene.add(marcusSword);
+
+  // Dust & Debris Particles (Deterministic)
+  const dustPuffs = [];
+  for (let i = 0; i < 12; i++) {
+    const sp = kit.softSmoke(scene, { color: 0xd8c4a0, size: 0.9, opacity: 0.0 });
+    dustPuffs.push({ sp, phase: i * 0.7 });
+  }
+  // Floating Torch Sparks / Dust Motes in Tunnel
+  const livingBG = cinema.createLivingBG(scene);
+  livingBG.addAmbientParticles(55, { center: [2.0, -2.5, 0.0], bounds: [18, 3.0, 4.0], color: 0xffd280, size: 0.08, opacity: 0.65, driftY: 0.25, driftX: 0.18 });
+  livingBG.addAmbientParticles(35, { center: [5.0, 2.5, -1.0], bounds: [26, 6.0, 12.0], color: 0xfff8dc, size: 0.09, opacity: 0.45, driftY: 0.15, driftX: 0.30 });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 3. 5 EXPRESSIVE 2D ROUNDED-PILL CHARACTERS (4-Layer Roman & Pontic Costumes)
+  // ═══════════════════════════════════════════════════════════════════════════
+  function drawRomanLorica(d, isGeneral = false) {
+    const { path, oval, pose } = d;
+    const hy = (pose && pose.hip) ? pose.hip[1] : 0.50;
+    const plateCol = isGeneral ? '#e0b048' : '#8b93a0';
+    const baseY = hy + 0.02;
+    for (let k = 0; k < 4; k++) {
+      const py = baseY + k * 0.095;
+      path([[-0.21, py], [0.21, py], [0.19, py + 0.07], [-0.19, py + 0.07]], 0.014, plateCol, true);
+    }
+    oval(-0.22, baseY + 0.39, 0.082, 0.062, plateCol, 0.016);
+    oval(0.22, baseY + 0.39, 0.082, 0.062, plateCol, 0.016);
+    if (isGeneral) oval(0, baseY + 0.36, 0.055, 0.055, '#f4c542', 0.014);
+  }
+  function drawRomanHelmet(d, plumeColor = '#d62828', tallCrest = false) {
+    const { ctx, path, oval, ink } = d;
+    const helmCol = tallCrest ? '#d9a441' : '#9aa3b2';
+    // Red horsehair crest plume
+    const crestH = tallCrest ? 0.56 : 0.48;
+    path([[-0.18, 0.26], [-0.24, crestH], [0.24, crestH], [0.18, 0.26]], 0.022, plumeColor, true);
+    // Bronze/Iron dome & brow guard
+    path([[-0.34, 0.16], [-0.30, 0.34], [0.0, 0.39], [0.30, 0.34], [0.34, 0.16], [0.0, 0.20]], 0.024, helmCol, true);
+    // Cheek guards
+    path([[-0.32, 0.16], [-0.28, -0.02], [-0.20, 0.02], [-0.22, 0.16]], 0.016, helmCol, true);
+    path([[0.32, 0.16], [0.28, -0.02], [0.20, 0.02], [0.22, 0.16]], 0.016, helmCol, true);
+  }
+  function drawBeeStingBumps(d) {
+    const { oval, pose } = d;
+    if (!pose.stung) return;
+    oval(-0.18, 0.08, 0.048, 0.042, '#f26a6a', 0.012);
+    oval(0.19, -0.04, 0.044, 0.038, '#f26a6a', 0.012);
+    oval(0.04, 0.15, 0.040, 0.036, '#f26a6a', 0.012);
+  }
+
+  const marcus = kit.actor(scene, {
+    bodyType: 'short', scale: CHAR_RATIOS.adult * 0.96,
+    shirt: '#b82e2a', accent: '#d9a441', belt: '#4a2b16', fabricPattern: 'quilted',
+    hair: 'spiky', hairColor: '#3d281c', headShape: 'bean',
+    outfit: (d) => drawRomanLorica(d, false),
+    head: (d) => { drawRomanHelmet(d, '#d62828', false); drawBeeStingBumps(d); }
+  });
+  marcus.mesh.userData.__isActor = true; marcus.mesh.name = 'marcus';
+
+  const titus = kit.actor(scene, {
+    bodyType: 'thin', scale: CHAR_RATIOS.adult,
+    shirt: '#9e2624', accent: '#c8963e', belt: '#3d2212', fabricPattern: 'linen',
+    hair: 'spiky', hairColor: '#2a1d15', headShape: 'squircle', mustache: 'short',
+    outfit: (d) => drawRomanLorica(d, false),
+    head: (d) => { drawRomanHelmet(d, '#c93828', false); drawBeeStingBumps(d); }
+  });
+  titus.mesh.userData.__isActor = true; titus.mesh.name = 'titus';
+
+  const lucullus = kit.actor(scene, {
+    bodyType: 'tall', scale: CHAR_RATIOS.tall, outfitPreset: 'official',
+    shirt: '#6e1622', accent: '#f0c14b', neckColor: '#8c1926', belt: '#381e10',
+    hair: 'wavy', hairColor: '#4c464e', headShape: 'tapered', goatee: true,
+    outfit: (d) => drawRomanLorica(d, true),
+    head: (d) => drawRomanHelmet(d, '#f2c14e', true)
+  });
+  lucullus.mesh.userData.__isActor = true; lucullus.mesh.name = 'lucullus';
+
+  const lyra = kit.actor(scene, {
+    bodyType: 'thin', scale: CHAR_RATIOS.adult, outfitPreset: 'tunic',
+    shirt: '#246b75', accent: '#e8b44c', neckColor: '#1a4952', belt: '#4a2e1a',
+    hair: 'wavy', hairColor: '#261a14', sideHair: true, headband: '#e8b44c', headShape: 'oval'
+  });
+  lyra.mesh.userData.__isActor = true; lyra.mesh.name = 'lyra';
+
+  const nikias = kit.actor(scene, {
+    bodyType: 'short', scale: CHAR_RATIOS.adult * 0.96, outfitPreset: 'tunic',
+    shirt: '#b55d2e', accent: '#e0b04b', neckColor: '#75381b', belt: '#3b2414',
+    hair: 'spiky', hairColor: '#362318', hat2d: 'feathered', hatColor: '#245866', hatAccent: '#f0be3d', headShape: 'wide'
+  });
+  nikias.mesh.userData.__isActor = true; nikias.mesh.name = 'nikias';
+
+  // ── 2D COMIC VFX WORLD SPRITES (Scale-animated via spring(), ZERO .visible teleport!) ──
+  function makeVfxSprite(text, bgCol, txtCol, scale = 1.6) {
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 192;
+    const cx = cv.getContext('2d');
+    // Comic starburst polygon
+    cx.fillStyle = bgCol; cx.strokeStyle = '#14121b'; cx.lineWidth = 10;
+    cx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const r = i % 2 === 0 ? 170 : 122;
+      const px = 192 + Math.cos(a) * r, py = 96 + Math.sin(a) * (r * 0.48);
+      i === 0 ? cx.moveTo(px, py) : cx.lineTo(px, py);
+    }
+    cx.closePath(); cx.fill(); cx.stroke();
+    cx.font = '900 62px "Arial Black", sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.lineWidth = 14; cx.strokeStyle = '#14121b'; cx.strokeText(text, 192, 98);
+    cx.fillStyle = txtCol; cx.fillText(text, 192, 98);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.scale.set(scale, scale * 0.5, 1);
+    scene.add(sp);
+    return { sp, baseScale: scale };
+  }
+  const vfxRoar = makeVfxSprite('ROAR!', '#ff595e', '#ffe14d', 1.15);
+  const vfxThud = makeVfxSprite('THUD!', '#f77f00', '#ffffff', 0.80);
+  const vfxBuzz = makeVfxSprite('BZZZ!', '#ffbe0b', '#ffffff', 0.84);
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 4. ORTHOGRAPHIC HUD: KINETIC 1-3 WORD COMIC CAPTIONS (-2/60 s EARLY LEAD)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const hudScene = new THREE.Scene();
+  const hudCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 10);
+  const capCanvas = document.createElement('canvas');
+  capCanvas.width = 1080; capCanvas.height = 360;
+  const capCtx = capCanvas.getContext('2d');
+  const capTex = new THREE.CanvasTexture(capCanvas);
+  capTex.colorSpace = THREE.SRGBColorSpace;
+  const capPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.0, 2.0 * (360 / 1920)),
+    new THREE.MeshBasicMaterial({ map: capTex, transparent: true, depthTest: false })
   );
-  z3Plaza.rotation.x = -Math.PI / 2; z3Plaza.position.set(0, 0.005, -2.0); z3Plaza.receiveShadow = true;
-  Z3.add(z3Plaza);
+  // Placed in lower safe zone (~72% from top = y = -0.44 in NDC, safely above Reels/Shorts UI!)
+  capPlane.position.set(0, -0.50, -1);
+  hudScene.add(capPlane);
 
-  // Dedicated stone-bordered green park lawn beds (ZERO grass on cobblestone road or indoor floors!)
-  const lawnMat = new THREE.MeshStandardMaterial({ color: 0x3b6e35, roughness: 0.95 });
-  [-6.2, 6.2].forEach((gx) => {
-    const border = rBox(3.4, 0.14, 6.8, 0.03, trimStoneMat);
-    border.position.set(gx, 0.07, -4.6); border.receiveShadow = true;
-    const soil = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.16, 6.45), lawnMat);
-    soil.position.set(gx, 0.08, -4.6); soil.receiveShadow = true;
-    Z3.add(border, soil);
-  });
-  const z3GrassL = props.buildInstancedGrass(Z3, { width: 2.7, depth: 5.9, count: 240, pos: [-6.2, 0.15, -4.6] });
-  const z3GrassR = props.buildInstancedGrass(Z3, { width: 2.7, depth: 5.9, count: 240, pos: [6.2, 0.15, -4.6] });
+  // Speed-line border overlay during fast whip-flights
+  const speedCv = document.createElement('canvas'); speedCv.width = 540; speedCv.height = 960;
+  const speedCx = speedCv.getContext('2d');
+  speedCx.strokeStyle = 'rgba(255,255,255,0.68)'; speedCx.lineWidth = 4;
+  for (let i = 0; i < 36; i++) {
+    const ang = (i / 36) * Math.PI * 2;
+    const x1 = 270 + Math.cos(ang) * 230, y1 = 480 + Math.sin(ang) * 390;
+    const x2 = 270 + Math.cos(ang) * 380, y2 = 480 + Math.sin(ang) * 610;
+    speedCx.beginPath(); speedCx.moveTo(x1, y1); speedCx.lineTo(x2, y2); speedCx.stroke();
+  }
+  const speedTex = new THREE.CanvasTexture(speedCv);
+  const speedMat = new THREE.MeshBasicMaterial({ map: speedTex, transparent: true, opacity: 0.0, depthTest: false });
+  const speedPlane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), speedMat);
+  speedPlane.position.set(0, 0, -2);
+  hudScene.add(speedPlane);
 
-  props.buildStorefront(Z3, { pos: [-6.4, 0, -8.8], rotY: 0.22, width: 5.4, height: 5.6, wallColor: 0xe6d3b3, awningColor: 0x8f2e24, lamp: true });
-  props.buildStorefront(Z3, { pos: [6.4, 0, -8.8], rotY: -0.22, width: 5.4, height: 5.8, wallColor: 0xdfd4c0, awningColor: 0x2c5678, lamp: true });
-  props.buildStorefront(Z3, { pos: [0, 0, -13.2], rotY: 0, width: 7.4, height: 6.4, wallColor: 0xebd9be, awningColor: 0x3b6948, lamp: false });
-  // Terracotta tiled roof eaves crowning the center plaza hall (Round 6 Realism)
-  const plazaRoof = rBox(8.0, 0.45, 2.2, 0.06, new THREE.MeshStandardMaterial({ color: 0x993d29, roughness: 0.85 }));
-  plazaRoof.position.set(0, 6.5, -12.6); plazaRoof.rotation.x = 0.25;
-  Z3.add(plazaRoof);
-
-  const z3Trees = [
-    props.buildLeafyTree(Z3, { pos: [-5.6, 0, -4.2], scale: 1.05, leafColor: 0x3f7d3a }),
-    props.buildLeafyTree(Z3, { pos: [5.6, 0, -4.4], scale: 1.12, leafColor: 0x488a40 }),
-    props.buildLeafyTree(Z3, { pos: [-6.4, 0.15, -2.6], scale: 0.92, leafColor: 0x377035 }),
-    props.buildLeafyTree(Z3, { pos: [6.4, 0.15, -2.6], scale: 0.95, leafColor: 0x44823d })
+  // Exact synced 1-3 word captions (with -2/60s = -0.033s onset lead!)
+  const CAPTIONS = [
+    [0.00, 1.35, 'A Roman soldier', 'Roman'],
+    [1.35, 2.55, 'digging under', 'digging'],
+    [2.55, 4.10, 'ceiling opened!', 'opened!'],
+    [4.50, 5.55, 'Then, a BEAR', 'BEAR'],
+    [5.55, 6.75, 'into the tunnel!', 'tunnel!'],
+    [7.15, 8.55, 'THEMISCYRA', 'THEMISCYRA'],
+    [8.55, 9.85, 'Rome wanted it', 'Rome'],
+    [10.25, 11.75, 'General Lucullus', 'Lucullus'],
+    [11.75, 13.65, 'towers & mounds', 'towers'],
+    [13.65, 15.70, 'tunnels so wide', 'wide'],
+    [15.70, 17.65, 'underground battles', 'battles'],
+    [18.00, 19.95, 'dug closer', 'closer'],
+    [19.95, 21.55, 'wall to fall', 'fall'],
+    [21.90, 23.60, 'they were listening', 'listening'],
+    [24.00, 25.35, 'cut openings', 'openings'],
+    [25.35, 26.55, 'from above', 'above'],
+    [26.90, 29.15, 'threw down BEARS', 'BEARS'],
+    [29.15, 31.15, 'swarms of BEES!', 'BEES!'],
+    [31.50, 33.95, 'trapped underground', 'trapped'],
+    [33.95, 35.30, 'no room to run', 'no room'],
+    [35.30, 36.75, 'a BEAR ahead', 'BEAR'],
+    [36.75, 38.10, 'BEES everywhere!', 'BEES'],
+    [38.10, 40.65, 'tunnel turned trap', 'trap'],
+    [41.15, 42.90, 'Themiscyra fell', 'fell'],
+    [42.90, 44.75, 'before Rome won', 'Rome'],
+    [44.75, 46.90, 'something strange', 'strange'],
+    [47.25, 49.00, 'most terrifying', 'terrifying'],
+    [49.00, 50.35, 'not a sword', 'sword'],
+    [50.75, 51.60, 'ALIVE,', 'ALIVE,'],
+    [51.90, 52.55, 'ANGRY,', 'ANGRY,'],
+    [52.70, 53.70, 'and BUZZING!', 'BUZZING!'],
   ];
 
-  // Giant Clean Town-Square Calendar Monument
-  const calStandL = rBox(0.24, 3.85, 0.24, 0.03, darkWoodMat); calStandL.position.set(-1.72, 1.92, -3.55);
-  const calStandR = calStandL.clone(); calStandR.position.x = 1.72;
-  const calBase = rBox(4.05, 0.40, 0.78, 0.04, trimStoneMat); calBase.position.set(0, 0.20, -3.55);
-  Z3.add(calStandL, calStandR, calBase);
-  [-2.35, 2.35].forEach((fx) => {
-    const planter = rBox(0.68, 0.36, 0.56, 0.03, new THREE.MeshStandardMaterial({ color: 0x9c5234, roughness: 0.88 }));
-    planter.position.set(fx, 0.18, -3.45);
-    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), new THREE.MeshStandardMaterial({ color: 0x3b7d38, roughness: 0.85 }));
-    bush.scale.set(1.15, 0.75, 0.9); bush.position.set(fx, 0.46, -3.45);
-    Z3.add(planter, bush);
-    for (let fl = 0; fl < 5; fl++) {
-      const petal = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: fl % 2 === 0 ? 0xf2b724 : 0xe35224, roughness: 0.6 }));
-      petal.position.set(fx - 0.18 + fl * 0.09, 0.62 + (fl % 2) * 0.06, -3.30);
-      Z3.add(petal);
+  let lastCapIdx = -2;
+  function updateCaptionHUD(t) {
+    const tLead = t + 2 / 60; // 2 frames early onset!
+    let idx = -1;
+    for (let i = 0; i < CAPTIONS.length; i++) {
+      if (tLead >= CAPTIONS[i][0] && tLead <= CAPTIONS[i][1]) { idx = i; break; }
     }
-  });
-  addContactAO(Z3, 4.3, 1.1, 0, -3.55);
-
-  const z3BigCalendar = makeSignMesh(3.25, 2.55, (ctx, w, h) => {
-    ctx.fillStyle = '#fcf6e6'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#1f6a46'; ctx.fillRect(0, 0, w, h * 0.24);
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 48px Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('MIYERKULES — ENERO 1', w / 2, h * 0.125);
-    ctx.fillStyle = '#1d1920'; ctx.font = 'bold 186px Georgia, serif';
-    ctx.fillText('1845!', w / 2, h * 0.56);
-    ctx.fillStyle = '#c45a1e'; ctx.font = 'bold 54px sans-serif';
-    ctx.fillText('BAGONG TAON NA!', w / 2, h * 0.85);
-  }, { frameColor: 0x4a2c18, border: 0.12 });
-  z3BigCalendar.position.set(0, 2.65, -3.52);
-  Z3.add(z3BigCalendar);
-
-  // Festive Fiesta Bunting Pennants
-  const buntingCols = [0xd6392e, 0xf2bf38, 0x2d7ab8, 0x3b9152];
-  for (let b = 0; b < 11; b++) {
-    const bx = -4.5 + b * 0.90;
-    const sag = -0.35 * Math.sin((b / 10) * Math.PI);
-    const flag = new THREE.Mesh(
-      new THREE.ConeGeometry(0.20, 0.38, 3),
-      new THREE.MeshStandardMaterial({ color: buntingCols[b % 4], roughness: 0.7 })
-    );
-    flag.rotation.x = Math.PI; flag.position.set(bx, 4.75 + sag, -2.9);
-    Z3.add(flag);
-  }
-
-  const z3Cart = props.buildCart(Z3, { scale: 0.78 }); z3Cart.position.set(-4.6, 0, -1.6); z3Cart.rotation.y = 0.55;
-  const plazaBench = rBox(1.85, 0.45, 0.56, 0.04, darkWoodMat);
-  plazaBench.position.set(4.1, 0.225, -1.8); plazaBench.rotation.y = -0.38;
-  Z3.add(plazaBench);
-  // Round 8 Foreground Parallax: wrought-iron plaza bollards
-  [-3.1, 3.1].forEach((bx) => {
-    const bol = rCyl(0.07, 0.10, 0.85, 0.02, new THREE.MeshStandardMaterial({ color: 0x26242a, roughness: 0.5, metalness: 0.65 }));
-    bol.position.set(bx, 0.425, 3.55);
-    Z3.add(bol);
-  });
-
-  const confettiList = [];
-  for (let c = 0; c < 36; c++) {
-    const cf = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.14, 0.08),
-      new THREE.MeshBasicMaterial({ color: buntingCols[c % 4], side: THREE.DoubleSide })
-    );
-    const bx = -3.6 + rng() * 7.2;
-    const by = 1.6 + rng() * 4.2;
-    const bz = -2.8 + rng() * 4.2;
-    cf.userData = { bx, by, bz, sp: 0.6 + rng() * 0.9, ph: rng() * 6.28 };
-    cf.position.set(bx, by, bz);
-    Z3.add(cf);
-    confettiList.push(cf);
-  }
-
-  // =========================================================================
-  // ZONE 4 (X = 40): GOVERNOR-GENERAL'S PALACE OFFICE (INTRAMUROS, 1844)
-  // =========================================================================
-  const Z4 = new THREE.Group();
-  Z4.position.set(X_Z4, 0, 0);
-  scene.add(Z4);
-
-  const z4Floor = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.14, 8.2), darkWoodMat);
-  z4Floor.position.set(0, -0.06, 0); z4Floor.receiveShadow = true;
-  Z4.add(z4Floor);
-
-  // Ornate Crimson & Gold Royal Carpet Texture (Round 6 Realism)
-  const rugCv = document.createElement('canvas'); rugCv.width = 512; rugCv.height = 512;
-  const rcx = rugCv.getContext('2d');
-  rcx.fillStyle = '#7a1e24'; rcx.fillRect(0, 0, 512, 512);
-  rcx.strokeStyle = '#d9ae4c'; rcx.lineWidth = 18; rcx.strokeRect(24, 24, 464, 464);
-  rcx.strokeStyle = '#a8342e'; rcx.lineWidth = 8; rcx.strokeRect(52, 52, 408, 408);
-  const rugTex = new THREE.CanvasTexture(rugCv); rugTex.colorSpace = THREE.SRGBColorSpace;
-  const z4Carpet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 5.2), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.9 }));
-  z4Carpet.position.set(0, 0.015, 0.4); z4Carpet.receiveShadow = true;
-  Z4.add(z4Carpet);
-
-  const z4BackWall = new THREE.Mesh(new THREE.BoxGeometry(10.4, 5.6, 0.26), medWoodMat);
-  z4BackWall.position.set(0, 2.8, -2.8); z4BackWall.receiveShadow = true;
-  Z4.add(z4BackWall);
-  const z4LeftWall = hWall(8.2, 5.6, 0.26, [{ x: -0.4, y: 2.5, w: 1.8, h: 2.4 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.85 }));
-  z4LeftWall.rotation.y = Math.PI / 2; z4LeftWall.position.set(-4.6, 0, 0);
-  Z4.add(z4LeftWall);
-  const z4RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.6, 8.2), new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.85 }));
-  z4RightWall.position.set(4.6, 2.8, 0);
-  Z4.add(z4RightWall);
-  addRoomArchitecture(Z4, 10.0, 5.5, -2.8, 4.45, { pilasters: [-4.3, -2.15, 2.15, 4.3], rafters: true });
-  kit.lightShaft(Z4, [-4.3, 3.8, -0.4], [-0.4, 0.8, -0.2], { color: 0xffe4a8, opacity: 0.16, rTop: 0.6, rBottom: 2.1 });
-
-  // Framed Royal Seal positioned slightly inward so NEVER cropped!
-  const z4RoyalSeal = makeSignMesh(1.38, 1.25, (ctx, w, h) => {
-    ctx.fillStyle = '#2d1c16'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#d9ae4c'; ctx.lineWidth = 14; ctx.strokeRect(18, 18, w - 36, h - 36);
-    ctx.fillStyle = '#9e2620';
-    ctx.beginPath(); ctx.moveTo(w * 0.34, h * 0.28); ctx.lineTo(w * 0.66, h * 0.28);
-    ctx.lineTo(w * 0.66, h * 0.58); ctx.quadraticCurveTo(w * 0.50, h * 0.78, w * 0.34, h * 0.58); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#f0c659'; ctx.lineWidth = 10; ctx.stroke();
-    ctx.fillStyle = '#f0c659'; ctx.font = 'bold 38px Georgia, serif';
-    ctx.textAlign = 'center'; ctx.fillText('GOBERNADOR-HENERAL', w * 0.5, h * 0.88);
-    ctx.font = 'bold 64px Georgia, serif'; ctx.fillText('1844', w * 0.5, h * 0.54);
-  }, { frameColor: 0x8c6323, border: 0.08 });
-  z4RoyalSeal.position.set(-1.12, 3.05, -2.62);
-  Z4.add(z4RoyalSeal);
-
-  const bookCols = [0x7a2420, 0x26486b, 0x2f5e3e, 0x8f6b29, 0x54314a];
-  [-3.35, 3.35].forEach((bx) => {
-    const caseBody = rBox(1.75, 3.35, 0.48, 0.03, darkWoodMat); caseBody.position.set(bx, 1.675, -2.42);
-    Z4.add(caseBody);
-    for (let row = 0; row < 4; row++) {
-      const sy = 0.62 + row * 0.74;
-      for (let bk = 0; bk < 8; bk++) {
-        const bh = 0.38 + ((bk + row) % 3) * 0.08;
-        const book = new THREE.Mesh(
-          new THREE.BoxGeometry(0.16, bh, 0.32),
-          new THREE.MeshStandardMaterial({ color: bookCols[(bk + row) % bookCols.length], roughness: 0.78 })
-        );
-        book.position.set(bx - 0.68 + bk * 0.195, sy + bh * 0.5, -2.26);
-        Z4.add(book);
-      }
+    if (idx === -1) {
+      capPlane.scale.setScalar(0.0001);
+      lastCapIdx = -1;
+      return;
     }
-  });
-
-  // Heavy Carved Mahogany Desk with brass trim panels + scrolls + wax seal + AO
-  const z4Desk = rBox(3.45, 0.80, 1.12, 0.04, darkWoodMat);
-  z4Desk.position.set(0, 0.40, -0.25); z4Desk.castShadow = true; z4Desk.receiveShadow = true;
-  Z4.add(z4Desk);
-  [-1.05, 0, 1.05].forEach((dx) => {
-    const dPanel = rBox(0.86, 0.52, 0.05, 0.015, new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.72 }));
-    dPanel.position.set(dx, 0.40, 0.32);
-    Z4.add(dPanel);
-  });
-  addContactAO(Z4, 3.7, 1.35, 0, -0.25);
-
-  const decreePaper = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.02, 0.62), new THREE.MeshStandardMaterial({ color: 0xf7ecd0, roughness: 0.85 }));
-  decreePaper.position.set(-0.25, 0.815, -0.10); decreePaper.rotation.y = 0.06;
-  const waxSeal = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.018, 12), new THREE.MeshStandardMaterial({ color: 0xb8221c, roughness: 0.4 }));
-  waxSeal.position.set(0.05, 0.83, 0.08);
-  const inkwell = buildJar(0.065, 0.12, 0x20222b); inkwell.position.set(0.95, 0.80, -0.18);
-  const quill = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.48, 6), new THREE.MeshStandardMaterial({ color: 0xfaf6eb, roughness: 0.6 }));
-  quill.position.set(1.02, 1.10, -0.18); quill.rotation.z = -0.32;
-  const brassBell = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xdfb143, roughness: 0.28, metalness: 0.75 }));
-  brassBell.position.set(-1.12, 0.89, -0.12);
-  Z4.add(decreePaper, waxSeal, inkwell, quill, brassBell);
-  // Round 7 Hero Props: Rolled parchment scrolls with crimson ribbon + brass candlestick
-  const scrollMat = new THREE.MeshStandardMaterial({ color: 0xf4e4c1, roughness: 0.85 });
-  const scroll1 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.44, 12), scrollMat);
-  scroll1.rotation.z = Math.PI / 2; scroll1.rotation.y = 0.25; scroll1.position.set(-0.85, 0.85, 0.14);
-  const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.012, 8, 14), new THREE.MeshStandardMaterial({ color: 0xb8221c, roughness: 0.6 }));
-  ribbon.rotation.y = Math.PI / 2 + 0.25; ribbon.position.set(-0.85, 0.85, 0.14);
-  const candleBase = rCyl(0.06, 0.09, 0.06, 0.015, new THREE.MeshStandardMaterial({ color: 0xd4a644, roughness: 0.3, metalness: 0.72 }));
-  candleBase.position.set(1.28, 0.83, 0.08);
-  const candleWax = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.22, 10), new THREE.MeshStandardMaterial({ color: 0xfaf0d7, roughness: 0.7 }));
-  candleWax.position.set(1.28, 0.96, 0.08);
-  const candleFlame = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.075, 8), new THREE.MeshBasicMaterial({ color: 0xffcf4d }));
-  candleFlame.position.set(1.28, 1.11, 0.08);
-  Z4.add(scroll1, ribbon, candleBase, candleWax, candleFlame);
-  // Round 8 Foreground Parallax: palace foreground archway columns (outside actor sightline)
-  [-2.85, 2.85].forEach((ax) => {
-    const fCol = rBox(0.28, 4.8, 0.28, 0.03, darkWoodMat);
-    fCol.position.set(ax, 2.4, 2.75);
-    Z4.add(fCol);
-  });
-
-  const globeStand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.24, 0.88, 12), darkWoodMat);
-  globeStand.position.set(-2.35, 0.44, -0.75);
-  const globeBall = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), new THREE.MeshStandardMaterial({ color: 0x7ea4a8, roughness: 0.58 }));
-  globeBall.position.set(-2.35, 1.15, -0.75);
-  Z4.add(globeStand, globeBall);
-
-  let lastStampState = -1;
-  const z4DecreeCal = makeSignMesh(1.78, 1.56, (ctx, w, h) => {}, { frameColor: 0x5c361c, border: 0.08 });
-  z4DecreeCal.position.set(0.96, 2.75, -2.60);
-  Z4.add(z4DecreeCal);
-
-  function drawDecreeCalendar(stampProgress) {
-    const quantized = Math.round(stampProgress * 10);
-    if (quantized === lastStampState) return;
-    lastStampState = quantized;
-    z4DecreeCal.userData.redraw((ctx, w, h) => {
-      ctx.fillStyle = '#fbf3de'; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#7a1f1c'; ctx.fillRect(0, 0, w, h * 0.24);
-      ctx.fillStyle = '#fff8e6'; ctx.font = 'bold 42px Georgia, serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('KALENDARYO NG PILIPINAS', w / 2, h * 0.125);
-      const boxes = [
-        { lbl: 'DIS 30', sub: 'LUNES', x: w * 0.18, bg: '#f0e5c8' },
-        { lbl: 'DIS 31', sub: 'BURADO!', x: w * 0.50, bg: '#f8dfd8' },
-        { lbl: 'ENE 1', sub: 'MIYER.', x: w * 0.82, bg: '#dff0e2' }
-      ];
-      boxes.forEach((b) => {
-        ctx.fillStyle = b.bg; ctx.fillRect(b.x - 108, h * 0.34, 216, h * 0.54);
-        ctx.strokeStyle = '#3b2b20'; ctx.lineWidth = 6; ctx.strokeRect(b.x - 108, h * 0.34, 216, h * 0.54);
-        ctx.fillStyle = '#1d1614'; ctx.font = 'bold 54px Georgia, serif';
-        ctx.fillText(b.lbl, b.x, h * 0.55);
-        ctx.fillStyle = '#5c4b3c'; ctx.font = 'bold 28px sans-serif';
-        ctx.fillText(b.sub, b.x, h * 0.77);
+    const [s, e, text, hi] = CAPTIONS[idx];
+    const pop = spring(tLead, s, 0.14, 1.8);
+    capPlane.scale.set(0.92 + 0.08 * pop, 0.92 + 0.08 * pop, 1);
+    if (idx !== lastCapIdx) {
+      lastCapIdx = idx;
+      capCtx.clearRect(0, 0, 1080, 360);
+      capCtx.font = '900 84px "DejaVu Sans", "Arial Black", sans-serif';
+      capCtx.textAlign = 'center'; capCtx.textBaseline = 'middle';
+      capCtx.lineJoin = 'round';
+      // Measure & draw with highlighted keyword in warm yellow #FFE14D
+      const words = text.split(' ');
+      const spaceW = capCtx.measureText(' ').width;
+      const widths = words.map((w) => capCtx.measureText(w).width);
+      const totalW = widths.reduce((a, b) => a + b, 0) + spaceW * (words.length - 1);
+      const scaleX = totalW > 940 ? 940 / totalW : 1.0;
+      capCtx.save();
+      capCtx.translate(540, 180);
+      capCtx.scale(scaleX, scaleX);
+      let cx = -totalW / 2;
+      words.forEach((w, wi) => {
+        const wx = cx + widths[wi] / 2;
+        capCtx.lineWidth = 22; capCtx.strokeStyle = '#14121b';
+        capCtx.strokeText(w, wx, 0);
+        capCtx.fillStyle = (hi && w.toUpperCase().includes(hi.toUpperCase().replace(/[^A-Z]/g, ''))) ? '#FFE14D' : '#FFFFFF';
+        capCtx.fillText(w, wx, 0);
+        cx += widths[wi] + spaceW;
       });
-      if (stampProgress > 0.02) {
-        const s = Math.min(1, stampProgress);
-        ctx.save();
-        ctx.strokeStyle = '#d11f1a'; ctx.lineWidth = 26; ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(w * 0.50 - 92 * s, h * 0.38); ctx.lineTo(w * 0.50 + 92 * s, h * 0.84);
-        ctx.moveTo(w * 0.50 + 92 * s, h * 0.38); ctx.lineTo(w * 0.50 - 92 * s, h * 0.84);
-        ctx.stroke();
-        ctx.restore();
-      }
-    });
-  }
-  drawDecreeCalendar(0);
-
-  const govStamp = new THREE.Group();
-  const stHandle = rCyl(0.055, 0.04, 0.24, 0.02, new THREE.MeshStandardMaterial({ color: 0x8f221c, roughness: 0.55 }));
-  stHandle.position.y = 0.14;
-  const stPad = rBox(0.22, 0.06, 0.16, 0.015, new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.75 }));
-  stPad.position.y = 0.03;
-  govStamp.add(stHandle, stPad);
-  govStamp.position.set(0.35, 0.94, -0.10);
-  Z4.add(govStamp);
-
-  addSculptedLantern(Z4, [-2.2, 3.65, -2.35], { color: 0xffd27a, intensity: 1.35, distance: 8.5 });
-  addSculptedLantern(Z4, [2.2, 3.65, -2.35], { color: 0xffd27a, intensity: 1.35, distance: 8.5 });
-
-  // =========================================================================
-  // ZONE 5 (X = 52): PEDRO'S 1844 KITCHEN & DINING ROOM (FINALE!)
-  // =========================================================================
-  const Z5 = new THREE.Group();
-  Z5.position.set(X_Z5, 0, 0);
-  scene.add(Z5);
-
-  const z5Floor = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.14, 8.4), medWoodMat);
-  z5Floor.position.set(0, -0.06, 0); z5Floor.receiveShadow = true;
-  Z5.add(z5Floor);
-
-  const z5BackWall = new THREE.Mesh(new THREE.BoxGeometry(10.8, 5.4, 0.26), new THREE.MeshStandardMaterial({ map: warmWallTex, roughness: 0.88 }));
-  z5BackWall.position.set(0, 2.7, -2.75); z5BackWall.receiveShadow = true;
-  const z5Wainscot = new THREE.Mesh(new THREE.BoxGeometry(10.7, 1.18, 0.30), darkWoodMat);
-  z5Wainscot.position.set(0, 0.59, -2.70);
-  // Brick hearth backsplash behind the kalan stove (Round 6 Realism!)
-  const kalanBacksplash = rBox(2.2, 3.1, 0.18, 0.02, new THREE.MeshStandardMaterial({ map: brickTex.map, bumpMap: brickTex.bumpMap, bumpScale: 0.035, roughness: 0.92 }));
-  kalanBacksplash.position.set(1.15, 1.55, -2.58);
-  Z5.add(z5BackWall, z5Wainscot, kalanBacksplash);
-  addRoomArchitecture(Z5, 10.4, 5.3, -2.75, 4.55, { pilasters: [-4.45, -1.65, 2.45, 3.35], rafters: true });
-
-  const z5LeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.4, 8.4), new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
-  z5LeftWall.position.set(-4.8, 2.7, 0);
-  Z5.add(z5LeftWall);
-
-  // Real Doorway Opening on Right Wall with Hinged Swinging Wooden Door!
-  const z5RightWall = hWall(8.4, 5.4, 0.26, [{ x: -0.35, y: 1.25, w: 1.35, h: 2.50 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
-  z5RightWall.rotation.y = Math.PI / 2; z5RightWall.position.set(3.45, 0, 0);
-  Z5.add(z5RightWall);
-
-  const z5DoorPivot = new THREE.Group();
-  z5DoorPivot.position.set(3.38, 0, -0.32);
-  const z5DoorLeaf = rBox(0.10, 2.46, 1.32, 0.02, darkWoodMat);
-  z5DoorLeaf.position.set(0, 1.23, 0.66);
-  const z5DoorKnob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: 0xdfb143, roughness: 0.35, metalness: 0.7 }));
-  z5DoorKnob.position.set(-0.08, 1.15, 1.12);
-  z5DoorPivot.add(z5DoorLeaf, z5DoorKnob);
-  Z5.add(z5DoorPivot);
-
-  // Brick & Clay Kalan + Sculpted Firewood + Layered 3D Flames + Palayok + Rising Steam
-  const kalanBase = rBox(1.55, 0.92, 0.96, 0.04, new THREE.MeshStandardMaterial({ map: brickTex.map, bumpMap: brickTex.bumpMap, bumpScale: 0.03, roughness: 0.9 }));
-  kalanBase.position.set(1.15, 0.46, -1.95); kalanBase.castShadow = true; kalanBase.receiveShadow = true;
-  addContactAO(Z5, 1.75, 1.15, 1.15, -1.95);
-  const hearthGroup = new THREE.Group();
-  hearthGroup.position.set(1.15, 0.38, -1.46);
-  const hearthCavity = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.14), new THREE.MeshStandardMaterial({ color: 0x1a100c, roughness: 0.95 }));
-  const logMat = new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.92 });
-  const log1 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.46, 8), logMat);
-  log1.rotation.z = Math.PI / 2 - 0.18; log1.position.set(0, -0.10, 0.05);
-  const log2 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.44, 8), logMat);
-  log2.rotation.z = Math.PI / 2 + 0.22; log2.position.set(0.02, -0.07, 0.07);
-  const flameOuter = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 8), new THREE.MeshBasicMaterial({ color: 0xe64515 }));
-  flameOuter.position.set(0, 0.03, 0.07);
-  const flameMid = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 8), new THREE.MeshBasicMaterial({ color: 0xff8c1a }));
-  flameMid.position.set(-0.04, 0.02, 0.09);
-  const flameCore = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.17, 7), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
-  flameCore.position.set(0.03, 0.00, 0.10);
-  hearthGroup.add(hearthCavity, log1, log2, flameOuter, flameMid, flameCore);
-  Z5.add(hearthGroup);
-  const hearthLight = new THREE.PointLight(0xff7722, 1.35, 4.2, 1.8);
-  hearthLight.position.set(1.15, 0.48, -1.25);
-  Z5.add(hearthLight);
-  // Hanging garlic & chili braid beside brick hearth
-  for (let gIdx = 0; gIdx < 5; gIdx++) {
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: gIdx % 2 === 0 ? 0xf2ebd9 : 0xc42a22, roughness: 0.75 }));
-    bulb.position.set(2.15 + (gIdx % 2) * 0.04, 2.38 - gIdx * 0.11, -2.44);
-    Z5.add(bulb);
+      capCtx.restore();
+      capTex.needsUpdate = true;
+    }
   }
 
-  const palayok = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), new THREE.MeshStandardMaterial({ color: 0x5c3728, roughness: 0.85 }));
-  palayok.scale.set(1.05, 0.82, 1.05); palayok.position.set(1.15, 1.12, -1.95);
-  const palayokRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 16), new THREE.MeshStandardMaterial({ color: 0x45281c, roughness: 0.85 }));
-  palayokRim.rotation.x = Math.PI / 2; palayokRim.position.set(1.15, 1.34, -1.95);
-  Z5.add(kalanBase, palayok, palayokRim);
-
-  const z5Steam = Array.from({ length: 5 }, (_, i) => {
-    const sp = kit.softSmoke(Z5, { color: 0xffffff, size: 0.78 + i * 0.10, opacity: 0.65 });
-    sp.position.set(1.15, 1.45 + i * 0.25, -1.95);
-    return sp;
-  });
-
-  const z5Calendar = makeSignMesh(1.38, 1.52, (ctx, w, h) => {
-    ctx.fillStyle = '#fbf4e2'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#226b44'; ctx.fillRect(0, 0, w, h * 0.24);
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('ENERO 1845', w / 2, h * 0.125);
-    ctx.fillStyle = '#1d1816'; ctx.font = 'bold 172px Georgia, serif';
-    ctx.fillText('1', w / 2, h * 0.56);
-    ctx.fillStyle = '#226b44'; ctx.font = 'bold 38px sans-serif';
-    ctx.fillText('MIYERKULES!', w / 2, h * 0.86);
-  }, { frameColor: 0x4a2c18, border: 0.06 });
-  z5Calendar.position.set(-0.55, 2.65, -2.58);
-  Z5.add(z5Calendar);
-
-  // Kitchen Shelf with varied bottles & spice jars + Hanging Copper Pans
-  const kShelf = rBox(2.25, 0.08, 0.42, 0.02, darkWoodMat); kShelf.position.set(-2.65, 2.35, -2.42);
-  Z5.add(kShelf);
-  [0xb85b35, 0x2f6b4b, 0xd8a84a, 0x7c4a32].forEach((c, idx) => {
-    const item = idx % 2 === 0 ? buildGlassBottle(0.36, c) : buildJar(0.11, 0.28, c);
-    item.position.set(-3.35 + idx * 0.46, 2.39, -2.40);
-    Z5.add(item);
-  });
-  const rackBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.35, 8), new THREE.MeshStandardMaterial({ color: 0x2a2523, roughness: 0.5, metalness: 0.6 }));
-  rackBar.rotation.z = Math.PI / 2; rackBar.position.set(1.25, 2.55, -2.46);
-  Z5.add(rackBar);
-  [-0.35, 0.25].forEach((px, pi) => {
-    const pan = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.20, 0.18, 0.05, 14),
-      new THREE.MeshStandardMaterial({ color: pi === 0 ? 0xa85a32 : 0x2e2b30, roughness: 0.42, metalness: 0.65 })
-    );
-    pan.rotation.x = Math.PI / 2; pan.position.set(1.25 + px, 2.15, -2.44);
-    Z5.add(pan);
-  });
-
-  const z5Sack = buildRiceSack('BIGAS', 0.88);
-  z5Sack.position.set(-2.95, 0, -1.65); z5Sack.rotation.y = 0.35;
-  Z5.add(z5Sack);
-
-  // Dining Table with checkered runner + steaming bowl + clay cup + AO
-  const z5TableTop = rBox(1.55, 0.09, 0.92, 0.03, darkWoodMat);
-  z5TableTop.position.set(-1.68, 0.82, 0.65); z5TableTop.castShadow = true; z5TableTop.receiveShadow = true;
-  const runner = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.015, 0.94), new THREE.MeshStandardMaterial({ color: 0xa63229, roughness: 0.88 }));
-  runner.position.set(-1.68, 0.87, 0.65);
-  Z5.add(z5TableTop, runner);
-  addContactAO(Z5, 1.75, 1.12, -1.68, 0.65);
-  [[-0.65, -0.35], [0.65, -0.35], [-0.65, 0.35], [0.65, 0.35]].forEach(([lx, lz]) => {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.80, 0.09), darkWoodMat);
-    leg.position.set(-1.68 + lx, 0.40, 0.65 + lz);
-    Z5.add(leg);
-  });
-  const riceBowl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xeae4d3, roughness: 0.55 }));
-  riceBowl.position.set(-1.45, 0.96, 0.65);
-  const riceMound = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }));
-  riceMound.scale.set(1, 0.55, 1); riceMound.position.set(-1.45, 0.98, 0.65);
-  const clayCup = buildJar(0.08, 0.18, 0xa85534); clayCup.position.set(-1.92, 0.86, 0.58);
-  Z5.add(riceBowl, riceMound, clayCup);
-
-  const ladle = new THREE.Group();
-  const ladleStick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 8), new THREE.MeshStandardMaterial({ color: 0x7a4c28, roughness: 0.8 }));
-  ladleStick.position.y = 0.25;
-  const ladleScoop = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5c361a, roughness: 0.8 }));
-  ladleScoop.scale.set(1, 0.55, 1); ladleScoop.position.y = -0.05;
-  ladle.add(ladleStick, ladleScoop);
-  ladle.position.set(1.15, 1.35, -1.95);
-  Z5.add(ladle);
-
-  const rosaHandLedger = makeSignMesh(0.36, 0.44, (ctx, w, h) => {
-    ctx.fillStyle = '#9e231c'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#f0c659'; ctx.lineWidth = 14; ctx.strokeRect(18, 18, w - 36, h - 36);
-    ctx.fillStyle = '#fff5d6'; ctx.font = 'bold 58px Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('LISTAHAN', w / 2, h * 0.36);
-    ctx.fillStyle = '#ffd54a'; ctx.font = 'bold 74px Georgia, serif';
-    ctx.fillText('UTANG', w / 2, h * 0.62);
-  }, { frameColor: 0x5c1410, border: 0.025, depth: 0.05 });
-  rosaHandLedger.position.set(X_Z5 + 2.5, -5.0, 0.55);
-  scene.add(rosaHandLedger);
-
-  // Sculpted brass kitchen ceiling lantern (no washed-out orb!)
-  addSculptedLantern(Z5, [0.1, 3.85, -0.4], { color: 0xffd37d, intensity: 1.5, distance: 10 });
-
-  // =========================================================================
-  // CAST OF CHARACTERS (4-layer pill rigs — faithful to saved character refs!)
-  // =========================================================================
-  const pedro = kit.actor(scene, {
-    bodyType: 'thin', outfitPreset: 'tunic', shirt: '#3f7d58', accent: '#c99738', neckColor: '#2c593e',
-    face: '#fff8ec', hair: 'spiky', hairColor: '#1e1a24', headband: '#b83227',
-    hat2d: 'salakot', hatColor: '#d9ab54', hatAccent: '#6b451c', scale: 1.0, lit: true
-  });
-  const pedroReg = registerActor(pedro, 'Pedro', 1.82);
-
-  const rosa = kit.actor(scene, {
-    bodyType: 'short', outfitPreset: 'overalls', shirt: '#b83c34', accent: '#e8b954', neckColor: '#f2e0ba',
-    face: '#fff7eb', hair: 'wavy', hairColor: '#241d26', sideHair: true, headShape: 'wide', scale: 0.94, lit: true
-  });
-  const rosaReg = registerActor(rosa, 'AlingRosa', 1.66);
-
-  const gov = kit.actor(scene, {
-    bodyType: 'tall', outfitPreset: 'official', shirt: '#263459', accent: '#e5bc52', neckColor: '#1a233d',
-    face: '#fdf5e6', hat2d: 'shako', hatColor: '#9e2620', hatAccent: '#f0c659', monocle: true, goatee: true, scale: 1.08, lit: true
-  });
-  const govReg = registerActor(gov, 'Gobernador', 2.02);
-
-  const town1 = kit.actor(scene, {
-    bodyType: 'short', outfitPreset: 'overalls', shirt: '#486c8c', accent: '#d6a449', neckColor: '#e8d8b9',
-    face: '#fff7eb', hair: 'wavy', hat2d: 'newsboy', hatColor: '#6e5034', scale: 0.92, lit: true
-  });
-  const town1Reg = registerActor(town1, 'Townsperson1', 1.65);
-
-  const town2 = kit.actor(scene, {
-    bodyType: 'thin', outfitPreset: 'tunic', shirt: '#8f5236', accent: '#d9b159', neckColor: '#5c3320',
-    face: '#fff7eb', hair: 'spiky', hat2d: 'feathered', hatColor: '#405945', hatAccent: '#d9483b', scale: 0.96, lit: true
-  });
-  const town2Reg = registerActor(town2, 'Townsperson2', 1.76);
-
-  // =========================================================================
-  // ZERO-WOBBLE FLYING CAMERA ENGINE (Fast Flight -> Steady Monotone Glide)
-  // ZERO Math.sin(t) wobble! ZERO camera teleporting!
-  // =========================================================================
-  const SHOTS = [
-    // Act 1: Tindahan ni Aling Rosa (X = 0)
-    { t0: 0.0,  t1: 4.0,  fly: 0.00, p0: [-1.75, 2.55, 6.25], p1: [-0.85, 2.10, 5.55], l0: [-0.05, 1.55, -0.85], l1: [-0.05, 1.48, -0.75], f0: 58, f1: 56 },
-    { t0: 4.0,  t1: 8.0,  fly: 0.38, p0: [1.35, 1.88, 5.80],  p1: [0.65, 1.96, 5.45],  l0: [-0.05, 1.48, -0.75], l1: [-0.05, 1.48, -0.75], f0: 56, f1: 55 },
-    { t0: 8.0,  t1: 13.0, fly: 0.40, p0: [1.15, 1.95, 5.90],  p1: [-0.30, 1.88, 5.35], l0: [0.35, 1.45, -0.65],  l1: [-0.05, 1.45, -0.65], f0: 57, f1: 56 },
-    { t0: 13.0, t1: 16.0, fly: 0.36, p0: [-0.45, 1.92, 5.75], p1: [0.30, 1.85, 5.55],  l0: [-0.05, 1.45, -0.75], l1: [-0.05, 1.45, -0.75], f0: 56, f1: 55 },
-    { t0: 16.0, t1: 19.0, fly: 0.36, p0: [0.45, 1.82, 5.45],  p1: [0.85, 1.78, 5.15],  l0: [0.05, 1.50, -0.85],  l1: [0.08, 1.52, -0.85],  f0: 55, f1: 54 },
-    // Aling Rosa MCU eyebrow raise -> angry push-in
-    { t0: 19.0, t1: 21.8, fly: 0.40, p0: [-0.62, 1.58, 2.80], p1: [-0.35, 1.56, 2.62], l0: [-0.95, 1.18, -1.12], l1: [-0.95, 1.18, -1.12], f0: 52, f1: 51 },
-    { t0: 21.8, t1: 25.0, fly: 0.34, p0: [-0.30, 1.56, 2.52], p1: [-0.05, 1.54, 2.34], l0: [-0.95, 1.18, -1.12], l1: [-0.95, 1.18, -1.12], f0: 51, f1: 50 },
-    // Pedro pitch & rice sack handover
-    { t0: 25.0, t1: 29.0, fly: 0.40, p0: [-0.45, 1.88, 5.65], p1: [0.55, 1.84, 5.25],  l0: [0.0, 1.42, -0.65],   l1: [0.0, 1.42, -0.65],   f0: 56, f1: 55 },
-    { t0: 29.0, t1: 33.0, fly: 0.38, p0: [-0.15, 1.92, 5.72], p1: [0.95, 1.88, 5.28],  l0: [0.05, 1.42, -0.55],  l1: [0.10, 1.42, -0.55],  f0: 56, f1: 55 },
-    // Act 2: WHIP-FLIGHT East along street into Pedro's Bedroom (X = 12)
-    { t0: 33.0, t1: 36.5, fly: 0.48, p0: [X_Z2 - 0.80, 2.35, 4.30], p1: [X_Z2 + 0.70, 1.92, 3.70], l0: [X_Z2 - 0.25, 1.08, -0.65], l1: [X_Z2 - 0.20, 1.05, -0.65], f0: 54, f1: 53 },
-    // Act 3: WHIP-FLIGHT East into Daylight Town Plaza (X = 26) — 2 continuous gliding angles
-    { t0: 36.5, t1: 41.5, fly: 0.48, p0: [X_Z3 - 2.35, 2.85, 6.95], p1: [X_Z3 - 0.35, 2.25, 6.20], l0: [X_Z3, 1.65, -1.65], l1: [X_Z3, 1.65, -1.65], f0: 58, f1: 57 },
-    { t0: 41.5, t1: 46.5, fly: 0.40, p0: [X_Z3 + 0.25, 2.15, 6.05], p1: [X_Z3 + 2.15, 1.85, 5.55], l0: [X_Z3, 1.65, -1.65], l1: [X_Z3, 1.62, -1.65], f0: 57, f1: 56 },
-    // Act 4: WHIP-FLIGHT East into Governor's Palace Office (X = 40) — 3 crisp angles (zero 22s parked camera!)
-    { t0: 46.5, t1: 53.0, fly: 0.48, p0: [X_Z4 - 1.45, 2.12, 5.75], p1: [X_Z4 + 0.35, 2.02, 5.25], l0: [X_Z4 + 0.05, 1.65, -1.25], l1: [X_Z4 + 0.05, 1.65, -1.25], f0: 57, f1: 56 },
-    { t0: 53.0, t1: 62.6, fly: 0.40, p0: [X_Z4 + 0.85, 2.05, 5.35], p1: [X_Z4 - 0.15, 2.08, 4.95], l0: [X_Z4 + 0.10, 1.65, -1.25], l1: [X_Z4 + 0.15, 1.68, -1.25], f0: 56, f1: 54 },
-    { t0: 62.6, t1: 70.0, fly: 0.36, p0: [X_Z4 + 0.55, 2.12, 4.78], p1: [X_Z4 - 0.35, 2.04, 4.42], l0: [X_Z4 + 0.18, 1.68, -1.25], l1: [X_Z4 + 0.18, 1.68, -1.25], f0: 54, f1: 52 },
-    // Act 5: WHIP-FLIGHT East into Pedro's Kitchen (X = 52) — 2 dynamic gliding angles
-    { t0: 70.0, t1: 79.0, fly: 0.48, p0: [X_Z5 - 1.15, 2.08, 5.20], p1: [X_Z5 + 0.65, 1.82, 4.48], l0: [X_Z5 + 0.15, 1.45, -1.25], l1: [X_Z5 + 0.15, 1.45, -1.25], f0: 55, f1: 54 },
-    { t0: 79.0, t1: 91.09,fly: 0.42, p0: [X_Z5 + 0.72, 2.02, 5.25], p1: [X_Z5 - 0.52, 1.82, 5.75], l0: [X_Z5 + 0.05, 1.40, -0.45], l1: [X_Z5 + 0.05, 1.40, -0.45], f0: 58, f1: 57 }
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 5. ZERO-WOBBLE FLYING CAMERA TIMELINE (Fast Whip-Flights + Steady Glides)
+  //    Alternates Wide (6-7.4m) <-> Medium (3.6-4.8m) <-> Tight Macro (2.1-2.7m)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const CAM_BEATS = [
+    // [tStart, tEnd, p0, p1, l0, l1, fov0, fov1, isWhip]
+    // Beat 1: Hook MS inside tunnel on Marcus digging
+    [0.00, 2.20, [3.35, -2.55, 3.95], [3.75, -2.65, 3.55], [4.75, -3.15, 0.0], [4.85, -3.12, 0.0], 48, 46, false],
+    // Beat 2: Tight Macro Zoom-Tilt UP onto cracking tunnel ceiling & sunbeam
+    [2.20, 2.58, [3.75, -2.65, 3.55], [4.70, -2.65, 4.65], [4.85, -3.12, 0.0], [5.05, -2.84, 0.0], 46, 52, true],
+    [2.58, 4.10, [4.70, -2.65, 4.65], [4.85, -2.60, 4.35], [5.05, -2.84, 0.0], [5.15, -2.80, 0.0], 52, 50, false],
+    // Beat 3: Pull-back for Bear Drop + impact shake + reaction push
+    [4.10, 4.50, [4.85, -2.60, 4.35], [4.55, -2.45, 5.75], [5.15, -2.80, 0.0], [4.65, -3.05, 0.0], 50, 55, true],
+    [4.50, 6.66, [4.55, -2.45, 5.75], [4.50, -2.55, 5.25], [4.65, -3.05, 0.0], [4.60, -3.10, 0.0], 55, 53, false],
+    // Beat 4: Fast 0.46s Vertical Whip-Flight UP out of tunnel to sunlit THEMISCYRA Wide Establishing! (z >= 5.25 > 4.2!)
+    [6.66, 7.12, [4.50, -2.55, 5.25], [-11.5, 5.2, 5.8], [4.60, -3.10, 0.0], [-4.0, 4.5, 0.0], 53, 58, true],
+    [7.12, 9.80, [-11.5, 5.2, 5.8], [-11.2, 5.6, 4.2], [-4.0, 4.5, 0.0], [-4.0, 4.8, 0.0], 58, 56, false],
+    // Beat 5: Whip-flight to Roman Siege Camp & Tower -> Zoom-In Tight CU on General Lucullus
+    [9.80, 10.25, [-11.2, 5.6, 4.2], [-13.8, 2.4, 6.2], [-4.0, 4.8, 0.0], [-13.2, 2.1, -0.8], 56, 54, true],
+    [10.25, 12.10, [-13.8, 2.4, 6.2], [-13.1, 2.1, 5.2], [-13.2, 2.1, -0.8], [-12.6, 1.8, 0.2], 54, 50, false],
+    [12.10, 12.48, [-13.1, 2.1, 5.2], [-12.2, 1.72, 3.65], [-12.6, 1.8, 0.2], [-12.5, 1.38, 0.5], 50, 45, true],
+    [12.48, 13.58, [-12.2, 1.72, 3.65], [-12.3, 1.68, 3.35], [-12.5, 1.38, 0.5], [-12.5, 1.40, 0.5], 45, 44, false],
+    // Beat 6: Fast 0.44s Whip-Flight DOWN into Wide Underground Roman Gallery (stays well south of wall cutaway!)
+    [13.58, 14.02, [-12.3, 1.68, 3.35], [0.85, -2.10, 6.15], [-12.5, 1.40, 0.5], [2.8, -2.9, -0.3], 44, 56, true],
+    [14.02, 17.62, [0.85, -2.10, 6.15], [2.15, -2.22, 5.45], [2.8, -2.9, -0.3], [3.5, -3.0, -0.2], 56, 54, false],
+    // Beat 7: 3/4 Diagonal Action Tracking -> Tight Macro on Pickaxe & Cracking Wall Foundation
+    [17.62, 18.00, [2.15, -2.22, 5.45], [2.9, -2.65, 3.9], [3.5, -3.0, -0.2], [4.5, -3.15, 0.0], 54, 48, true],
+    [18.00, 19.80, [2.9, -2.65, 3.9], [3.6, -2.75, 3.2], [4.5, -3.15, 0.0], [5.1, -3.15, -0.1], 48, 45, false],
+    [19.80, 20.18, [3.6, -2.75, 3.2], [4.5, -2.85, 2.35], [5.1, -3.15, -0.1], [5.5, -3.15, -0.3], 45, 41, true],
+    [20.18, 21.50, [4.5, -2.85, 2.35], [4.7, -2.88, 2.25], [5.5, -3.15, -0.3], [5.7, -3.12, -0.3], 41, 40, false],
+    // Beat 8: Vertical Whip-Flight UP to Themiscyra Courtyard (z=2.25..3.45 > 2.05 cutaway!)
+    [21.50, 21.92, [4.7, -2.88, 2.25], [7.9, 1.35, 3.45], [5.7, -3.12, -0.3], [7.55, 0.82, 0.3], 40, 45, true],
+    [21.92, 23.54, [7.9, 1.35, 3.45], [7.7, 1.25, 3.05], [7.55, 0.82, 0.3], [7.50, 0.78, 0.3], 45, 43, false],
+    // Beat 9: 3/4 Medium Action Shot of Lyra & Nikias Prying Stones -> Macro Breach Opening
+    [23.54, 23.94, [7.7, 1.25, 3.05], [6.2, 2.15, 4.45], [7.50, 0.78, 0.3], [6.2, 0.85, 0.0], 43, 50, true],
+    [23.94, 26.48, [6.2, 2.15, 4.45], [6.5, 1.85, 3.65], [6.2, 0.85, 0.0], [6.2, 0.65, 0.0], 50, 46, false],
+    // Beat 10: Medium-Wide Courtyard Pull-Out for Bear Cage Opening & Bear Charging into Shaft
+    [26.48, 26.88, [6.5, 1.85, 3.65], [5.05, 2.35, 5.85], [6.2, 0.65, 0.0], [5.25, 0.95, -0.4], 46, 56, true],
+    [26.88, 29.15, [5.05, 2.35, 5.85], [5.65, 2.15, 5.45], [5.25, 0.95, -0.4], [5.75, 0.85, -0.2], 56, 54, false],
+    // Beat 11: Tight Prop Macro on Woven Beehive Tipping & Swarm Erupting!
+    [29.15, 29.50, [5.65, 2.15, 5.45], [6.9, 1.55, 3.35], [5.75, 0.85, -0.2], [6.8, 1.05, 0.1], 54, 46, true],
+    [29.50, 31.12, [6.9, 1.55, 3.35], [6.7, 1.48, 3.00], [6.8, 1.05, 0.1], [6.7, 1.00, 0.1], 46, 44, false],
+    // Beat 12: Fast Vertical Whip-Dive DOWN in front of cutaway (z=3.00..3.85 > 2.05!) into Trapped Dark Tunnel!
+    [31.12, 31.52, [6.7, 1.48, 3.00], [3.5, -2.55, 3.85], [6.7, 1.00, 0.1], [3.5, -3.10, 0.0], 44, 48, true],
+    [31.52, 34.28, [3.5, -2.55, 3.85], [3.7, -2.62, 3.45], [3.5, -3.10, 0.0], [3.7, -3.12, 0.0], 48, 46, false],
+    // Beat 13: Tight Close-Up on Bear Lunging in Narrow Tunnel!
+    [34.28, 34.62, [3.7, -2.62, 3.45], [4.55, -2.55, 4.75], [3.7, -3.12, 0.0], [4.60, -3.05, 0.0], 46, 52, true],
+    [34.62, 36.70, [4.55, -2.55, 4.75], [4.45, -2.58, 4.35], [4.60, -3.05, 0.0], [4.55, -3.08, 0.0], 52, 50, false],
+    // Beat 14: Wide Cross-Section Pull-Out showing Bees Swarming & Romans Fleeing!
+    [36.70, 37.14, [4.45, -2.58, 4.35], [2.6, -2.05, 6.2], [4.55, -3.08, 0.0], [2.5, -2.8, 0.0], 50, 56, true],
+    [37.14, 40.60, [2.6, -2.05, 6.2], [1.4, -1.95, 6.0], [2.5, -2.8, 0.0], [1.6, -2.7, 0.0], 56, 55, false],
+    // Beat 15: Dramatic 0.52s Crane-Out UP to Golden Sunset Roman Flag over Themiscyra! (z=6.0..7.4 > 4.2!)
+    [40.60, 41.12, [1.4, -1.95, 6.0], [-12.2, 6.9, 7.4], [1.6, -2.7, 0.0], [-2.8, 6.85, 0.0], 55, 56, true],
+    [41.12, 44.70, [-12.2, 6.9, 7.4], [-11.4, 6.6, 6.6], [-2.8, 6.85, 0.0], [-2.9, 6.65, 0.0], 56, 54, false],
+    // Beat 16: Medium Two-Shot of Proud Lucullus & Stung Roman Soldiers
+    [44.70, 45.10, [-11.4, 6.6, 6.6], [-7.4, 1.75, 4.55], [-2.9, 6.65, 0.0], [-7.5, 1.15, 0.4], 54, 48, true],
+    [45.10, 46.90, [-7.4, 1.75, 4.55], [-7.1, 1.65, 3.85], [-7.5, 1.15, 0.4], [-7.2, 1.15, 0.4], 48, 46, false],
+    // Beat 17: Medium Close-Up on Marcus holding & lowering his Gladius Sword deadpan
+    [46.90, 47.28, [-7.1, 1.65, 3.85], [-6.1, 1.55, 3.35], [-7.2, 1.15, 0.4], [-6.2, 1.12, 0.4], 46, 44, true],
+    [47.28, 50.30, [-6.1, 1.55, 3.35], [-6.15, 1.50, 2.95], [-6.2, 1.12, 0.4], [-6.2, 1.15, 0.4], 44, 42, false],
+    // Beat 18: Extreme Macro Zoom-In on Angry Buzzing Bee -> Final Punch Pull-Out!
+    [50.30, 50.64, [-6.15, 1.50, 2.95], [-5.95, 1.38, 3.05], [-6.2, 1.15, 0.4], [-6.05, 1.08, 0.55], 42, 44, true],
+    [50.64, 52.35, [-5.95, 1.38, 3.05], [-6.00, 1.36, 2.85], [-6.05, 1.08, 0.55], [-6.05, 1.08, 0.55], 44, 43, false],
+    [52.35, 53.70, [-6.00, 1.36, 2.85], [-6.35, 1.65, 3.65], [-6.05, 1.08, 0.55], [-6.3, 1.18, 0.4], 43, 48, false],
   ];
 
   function evalCamera(t) {
-    let idx = 0;
-    for (let i = 0; i < SHOTS.length; i++) {
-      if (t >= SHOTS[i].t0 && t < SHOTS[i].t1) { idx = i; break; }
-      if (t >= SHOTS[SHOTS.length - 1].t0) idx = SHOTS.length - 1;
+    let seg = CAM_BEATS[CAM_BEATS.length - 1];
+    for (let i = 0; i < CAM_BEATS.length; i++) {
+      if (t >= CAM_BEATS[i][0] && t < CAM_BEATS[i][1]) { seg = CAM_BEATS[i]; break; }
     }
-    const sh = SHOTS[idx];
-    const localT = t - sh.t0;
-    const dur = Math.max(0.01, sh.t1 - sh.t0);
-    let pos, look, fov, flightVel = 0;
+    const [t0, t1, p0, p1, l0, l1, fov0, fov1, isWhip] = seg;
+    const rawU = Math.max(0, Math.min(1, (t - t0) / Math.max(1e-4, t1 - t0)));
+    const u = isWhip ? whipMix(t, t0, t1, 3.0) : rawU; // Steady monotone glide (zero wobble!) or crisp whip-flight!
+    const eye = [mix(p0[0], p1[0], u), mix(p0[1], p1[1], u), mix(p0[2], p1[2], u)];
+    const look = [mix(l0[0], l1[0], u), mix(l0[1], l1[1], u), mix(l0[2], l1[2], u)];
+    const fov = mix(fov0, fov1, u);
 
-    if (sh.fly > 0 && idx > 0 && localT < sh.fly) {
-      // Fast Whip-Flight (quintic smootherstep) from previous shot's exact end pose!
-      const prev = SHOTS[idx - 1];
-      const fu = localT / sh.fly;
-      const e = kit.smootherstep(fu);
-      // Slight elevated arc (+0.35m) when flying across street between zones so we glide cleanly over curbs
-      const distX = Math.abs(sh.p0[0] - prev.p1[0]);
-      const arcY = distX > 6 ? Math.sin(fu * Math.PI) * 0.45 : 0;
-      const arcZ = distX > 6 ? Math.sin(fu * Math.PI) * 1.65 : 0;
-      pos = [
-        kit.mix(prev.p1[0], sh.p0[0], e),
-        kit.mix(prev.p1[1], sh.p0[1], e) + arcY,
-        kit.mix(prev.p1[2], sh.p0[2], e) + arcZ
-      ];
-      look = [
-        kit.mix(prev.l1[0], sh.l0[0], e),
-        kit.mix(prev.l1[1], sh.l0[1], e),
-        kit.mix(prev.l1[2], sh.l0[2], e)
-      ];
-      fov = kit.mix(prev.f1, sh.f0, e) + (distX > 6 ? Math.sin(fu * Math.PI) * 5.0 : 0);
-      flightVel = distX > 6 ? Math.sin(fu * Math.PI) : Math.sin(fu * Math.PI) * 0.45;
-    } else {
-      // Steady Monotone Directional Glide (ZERO sine-wave wobble!)
-      const glideU = (localT - sh.fly) / Math.max(0.01, dur - sh.fly);
-      pos = [kit.mix(sh.p0[0], sh.p1[0], glideU), kit.mix(sh.p0[1], sh.p1[1], glideU), kit.mix(sh.p0[2], sh.p1[2], glideU)];
-      look = [kit.mix(sh.l0[0], sh.l1[0], glideU), kit.mix(sh.l0[1], sh.l1[1], glideU), kit.mix(sh.l0[2], sh.l1[2], glideU)];
-      fov = kit.mix(sh.f0, sh.f1, glideU);
-    }
-    return { pos, look, fov, flightVel };
+    // Impact-only decaying camera shakes (strictly on physical hits!)
+    const sh1 = shake(t, 2.45, 0.32, 0.08, 46);
+    const sh2 = shake(t, 5.22, 0.42, 0.16, 48);
+    const sh3 = shake(t, 19.60, 0.28, 0.07, 45);
+    const sh4 = shake(t, 34.45, 0.38, 0.14, 50);
+    eye[0] += sh1[0] + sh2[0] + sh3[0] + sh4[0];
+    eye[1] += sh1[1] + sh2[1] + sh3[1] + sh4[1];
+    look[0] += (sh1[0] + sh2[0] + sh3[0] + sh4[0]) * 0.5;
+
+    // Speed-line burst strictly at peak velocity of whip-flights
+    speedMat.opacity = isWhip ? Math.sin(rawU * Math.PI) * 0.38 : 0.0;
+
+    kit.aim(camera, eye, look, fov, 0);
   }
 
-  // =========================================================================
-  // 2D COMIC CAPTIONS & VFX OVERLAY (synced at t - 2/60, clear of faces!)
-  // =========================================================================
-  const CAPTIONS = [
-    [0.0, 2.8, 'NANGUTANG NG BIGAS!'],
-    [2.8, 6.2, 'ARAW NA HINDI DARATING?!'],
-    [6.2, 8.2, 'UTANG PLANO NI PEDRO!'],
-    [8.2, 12.8, 'LUNES SA MAYNILA, 1844'],
-    [12.8, 16.0, 'PAUTANG NG BIGAS!'],
-    [16.0, 19.0, 'BAYAD SA DISYEMBRE 31!'],
-    [19.0, 21.8, 'NAPATAAS ANG KILAY!'],
-    [21.8, 25.0, 'DALAWANG PASKO NA!'],
-    [25.0, 29.0, 'ISULAT NYO SA PAPEL!'],
-    [29.0, 33.0, 'IBINIGAY ANG BIGAS!'],
-    [33.0, 36.5, 'MAHIMBING NA NATULOG...'],
-    [36.5, 40.5, 'NAGULAT ANG BUONG BAYAN!'],
-    [40.5, 43.8, 'LUNES → MIYERKULES?!'],
-    [43.8, 46.5, 'BAGONG TAON NA AGAD!'],
-    [46.5, 51.5, 'PAANO NANGYARI YUN?!'],
-    [51.5, 57.0, 'ISANG ARAW NA NAHUHULI!'],
-    [57.0, 63.0, 'UTOS NG GOBERNADOR!'],
-    [63.0, 66.8, 'BURAHIN ANG DISYEMBRE 31!'],
-    [66.8, 70.0, 'DIS 30 → ENERO 1!'],
-    [70.0, 74.5, 'WALANG DISYEMBRE 31!'],
-    [74.5, 79.0, 'TUWANG-TUWANG NAGSAING!'],
-    [79.0, 82.8, 'MAY BIGLANG KUMATOK!'],
-    [82.8, 86.5, 'PETSA LANG ANG BINURA!'],
-    [86.5, 91.09, 'UTANG MO, AKO MAGBUBURA!']
-  ];
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 6. DETERMINISTIC FRAME RENDERER drawAt(t) — ZERO Math.random, ZERO .visible
+  // ═══════════════════════════════════════════════════════════════════════════
+  const daySkyColor = new THREE.Color(0xd8e7f5);
+  const sunsetSkyColor = new THREE.Color(0xf2a66d);
+  const daySunColor = new THREE.Color(0xfff5e0);
+  const sunsetSunColor = new THREE.Color(0xff9b52);
 
-  const hudCanvas = document.createElement('canvas');
-  hudCanvas.width = 1080; hudCanvas.height = 1920;
-  const hudCtx = hudCanvas.getContext('2d');
-  const hudTex = new THREE.CanvasTexture(hudCanvas);
-  hudTex.colorSpace = THREE.SRGBColorSpace;
-  const hudScene = new THREE.Scene();
-  const hudCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const hudQuad = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, depthTest: false, depthWrite: false })
-  );
-  hudScene.add(hudQuad);
-
-  function drawHud(t, flightVel) {
-    const ct = Math.max(0, t - 2 / FPS);
-    hudCtx.clearRect(0, 0, 1080, 1920);
-
-    // Subtle directional speed-streak overlay ONLY at peak whip-flight velocity!
-    if (flightVel > 0.35) {
-      const alpha = Math.min(0.28, (flightVel - 0.35) * 0.42);
-      hudCtx.save();
-      hudCtx.strokeStyle = `rgba(255, 248, 232, ${alpha.toFixed(3)})`;
-      hudCtx.lineWidth = 5;
-      for (let i = 0; i < 14; i++) {
-        const y = 140 + i * 124;
-        const x0 = ((i * 217) % 520);
-        hudCtx.beginPath();
-        hudCtx.moveTo(x0, y);
-        hudCtx.lineTo(x0 + 460, y);
-        hudCtx.stroke();
-      }
-      hudCtx.restore();
-    }
-
-    if (t >= 19.2 && t <= 22.0) {
-      const p = kit.backOut(Math.min(1, (t - 19.2) / 0.35));
-      hudCtx.save();
-      hudCtx.translate(760, 560); hudCtx.scale(p, p);
-      hudCtx.font = '900 132px "Arial Black", Impact, sans-serif';
-      hudCtx.textAlign = 'center';
-      hudCtx.lineWidth = 16; hudCtx.strokeStyle = '#181527'; hudCtx.strokeText('?', 0, 0);
-      hudCtx.fillStyle = '#ffd54a'; hudCtx.fillText('?', 0, 0);
-      hudCtx.restore();
-    } else if (t >= 33.4 && t <= 36.4) {
-      for (let i = 0; i < 3; i++) {
-        const u = ((t - 33.4) * 0.65 + i * 0.33) % 1;
-        hudCtx.save();
-        hudCtx.globalAlpha = Math.sin(u * Math.PI) * 0.92;
-        hudCtx.translate(520 + i * 52 + Math.sin(u * 5) * 14, 780 - u * 230);
-        hudCtx.font = `900 ${54 + i * 16}px "Arial Black", sans-serif`;
-        hudCtx.lineWidth = 10; hudCtx.strokeStyle = '#14172b'; hudCtx.strokeText('Z', 0, 0);
-        hudCtx.fillStyle = '#d4e6ff'; hudCtx.fillText('Z', 0, 0);
-        hudCtx.restore();
-      }
-    } else if (t >= 63.1 && t <= 65.2) {
-      const u = (t - 63.1) / 2.1;
-      const pop = kit.backOut(Math.min(1, u * 4.5));
-      hudCtx.save();
-      hudCtx.translate(540, 390); hudCtx.scale(pop, pop); hudCtx.rotate(-0.12);
-      hudCtx.font = '900 94px "Arial Black", Impact, sans-serif';
-      hudCtx.textAlign = 'center';
-      hudCtx.lineWidth = 16; hudCtx.strokeStyle = '#181527'; hudCtx.strokeText('BURADO!', 0, 0);
-      hudCtx.fillStyle = '#ff4136'; hudCtx.fillText('BURADO!', 0, 0);
-      hudCtx.restore();
-    } else if (t >= 79.2 && t <= 81.4) {
-      const pulse = 1 + 0.12 * Math.sin((t - 79.2) * 18);
-      hudCtx.save();
-      hudCtx.translate(820, 560); hudCtx.scale(pulse, pulse); hudCtx.rotate(0.14);
-      hudCtx.font = '900 84px "Arial Black", Impact, sans-serif';
-      hudCtx.textAlign = 'center';
-      hudCtx.lineWidth = 14; hudCtx.strokeStyle = '#181527'; hudCtx.strokeText('TOK! TOK!', 0, 0);
-      hudCtx.fillStyle = '#ffd54a'; hudCtx.fillText('TOK! TOK!', 0, 0);
-      hudCtx.restore();
-    }
-
-    const active = CAPTIONS.find(([s, e]) => ct >= s && ct < e);
-    if (active) {
-      const [s, , text] = active;
-      const dt = ct - s;
-      const pop = dt < 0.16 ? 0.78 + 0.22 * kit.backOut(dt / 0.16) : 1.0;
-      hudCtx.save();
-      hudCtx.translate(540, 1615);
-      hudCtx.scale(pop, pop);
-      let fontSize = 68;
-      hudCtx.font = `900 ${fontSize}px "Arial Black", Impact, sans-serif`;
-      const mw = hudCtx.measureText(text).width;
-      if (mw > 900) {
-        fontSize = Math.floor(fontSize * (900 / mw));
-        hudCtx.font = `900 ${fontSize}px "Arial Black", Impact, sans-serif`;
-      }
-      hudCtx.textAlign = 'center'; hudCtx.textBaseline = 'middle'; hudCtx.lineJoin = 'round';
-      hudCtx.fillStyle = 'rgba(12, 10, 20, 0.62)'; hudCtx.fillText(text, 6, 8);
-      hudCtx.lineWidth = Math.max(12, Math.round(fontSize * 0.25));
-      hudCtx.strokeStyle = '#161322'; hudCtx.strokeText(text, 0, 0);
-      hudCtx.fillStyle = '#ffe052'; hudCtx.fillText(text, 0, 0);
-      hudCtx.restore();
-    }
-    hudTex.needsUpdate = true;
-  }
-
-  let currentActiveRegs = [pedroReg, rosaReg];
-
-  // =========================================================================
-  // DETERMINISTIC PER-FRAME CHOREOGRAPHY (ZERO WOBBLE + CONNECTED 3D WORLD)
-  // =========================================================================
   function drawAt(t) {
-    const time = Math.max(0, Math.min(DURATION - 1e-4, t));
-    pedro.mesh.rotation.z = 0;
-    const blink = (Math.sin(time * 2.1 + 0.7) > 0.965) ? 1 : 0;
-    const talk = 0.28 + 0.58 * Math.abs(Math.sin(time * 12.0)) * (Math.sin(time * 3.4) > -0.45 ? 1 : 0.18);
-    const idleBob = Math.sin(time * 4.2) * 0.032;
-    const idleTilt = Math.sin(time * 2.8) * 0.055;
+    // 1. Camera + Texel-snapped deterministic shadows
+    evalCamera(t);
+    const sc = snapShadowCenter([camera.position.x * 0.4, 0, 0], [-18, 28, 22], SHADOW_EXT, 2048);
+    sun.target.position.set(sc[0], 0, sc[2]);
+    sun.position.set(sc[0] - 18, 28, sc[2] + 22);
+    sun.shadow.camera.updateProjectionMatrix();
 
-    // Continuous living 3D background motion
-    if (z3Sky && z3Sky.userData && z3Sky.userData.clouds) {
-      z3Sky.userData.clouds.forEach((cl, idx) => {
-        cl.position.x = -30 + ((time * (0.95 + idx * 0.14) + idx * 7.5) % 60);
-      });
-    }
-    z3Trees.forEach((tr, idx) => {
-      tr.rotation.z = Math.sin(time * 2.2 + idx * 1.1) * 0.045;
+    // 2. Daylight -> Golden Sunset Grade (t = 40.6..42.2)
+    const sunMix = smootherstep((t - 40.6) / 1.6);
+    fog.color.copy(daySkyColor).lerp(sunsetSkyColor, sunMix);
+    sun.color.copy(daySunColor).lerp(sunsetSunColor, sunMix);
+    sun.intensity = mix(2.05, 1.85, sunMix);
+    hemi.intensity = mix(0.88, 0.68, sunMix);
+
+    // 3. Living 3D Backgrounds (Clouds, Grass Wind, Trees, Banners, Torches, Particles)
+    skyObj.group.userData.updateClouds(t);
+    grassMeshes.forEach((gm) => gm.userData.updateWind(t, 0.14));
+    windTrees.forEach((tr, i) => { tr.rotation.z = Math.sin(t * 1.4 + i * 1.3) * 0.022; });
+    wavingBanners.forEach((cl, i) => { cl.rotation.z = Math.sin(t * 3.1 + i * 1.1) * 0.07; });
+    livingBG.update(t);
+
+    // Flickering tunnel torches & campfire
+    torches.forEach((tc) => {
+      const flk = 0.88 + 0.12 * Math.sin(t * 15.0 + tc.phase) * Math.cos(t * 9.3 + tc.phase);
+      tc.flame.scale.set(0.9 + 0.15 * flk, 0.85 + 0.35 * flk, 0.9 + 0.15 * flk);
+      tc.light.intensity = 2.1 * flk;
+      tc.halo.scale.setScalar(1.05 + 0.18 * flk);
     });
-    confettiList.forEach((cf) => {
-      const d = cf.userData;
-      cf.position.y = 0.5 + ((d.by - time * d.sp * 1.55 + 30) % 4.8);
-      cf.position.x = d.bx + Math.sin(time * 3.2 + d.ph) * 0.42;
-      cf.rotation.x = time * 3.6 + d.ph;
-      cf.rotation.y = time * 2.8 + d.ph;
+    campFireLamp.light.intensity = 2.4 + 0.45 * Math.sin(t * 13.0);
+
+    // Roman Victory SPQR Standard rises atop Themiscyra wall at t=40.8..42.0
+    romanVictoryFlag.position.y = mix(4.2, 7.6, smootherstep((t - 40.8) / 1.2));
+
+    // Siege Tower rolls slowly forward during Beat 5 (t=9.8..13.8)
+    const towerU = smootherstep((t - 9.8) / 4.0);
+    siegeTower.position.x = mix(-15.8, -13.6, towerU);
+    towerWheels.forEach((w) => { w.rotation.z = -towerU * 3.4; });
+
+    // Ceiling Breach Plug breaks open at t=2.45..3.05 (and stays open for rest of story!)
+    const crackU = smootherstep((t - 2.45) / 0.55);
+    plugSlabs.forEach((ps, i) => {
+      ps.mesh.position.set(ps.bx + ps.dirX * crackU * 1.1, 0.48 - crackU * 2.2, ps.bz + ps.dirZ * crackU * 0.8);
+      ps.mesh.rotation.set(crackU * 1.2 * ps.dirZ, crackU * 0.7, -crackU * 1.5 * ps.dirX);
+      ps.mesh.scale.setScalar(Math.max(0.001, 1 - smootherstep((t - 2.9) / 0.25)));
     });
-    z5Steam.forEach((sp, i) => {
-      const u = (time * 0.65 + i * 0.20) % 1;
-      sp.position.set(1.15 + Math.sin(u * 6 + i) * 0.18, 1.42 + u * 1.25, -1.95);
-      sp.scale.setScalar(0.58 + u * 0.85);
-      sp.material.opacity = Math.sin(u * Math.PI) * 0.72;
-    });
+    // Sunbeam opens up right as ceiling cracks!
+    breachShaftBeam.material.uniforms.uOpacity.value = 0.26 * smootherstep((t - 2.45) / 0.45);
 
-    // Evaluate Zero-Wobble Flying Camera + impact shake ONLY on physical hits (63.1s stamp, 79.2s door knock)
-    const camState = evalCamera(time);
-    let impactX = 0, impactY = 0;
-    if (time >= 63.1 && time < 63.65) {
-      const shk = kit.shake(time, 63.1, 0.45, 0.14, 52);
-      impactX = shk[0]; impactY = shk[1];
-    } else if (time >= 79.2 && time < 79.75) {
-      const shk = kit.shake(time, 79.2, 0.45, 0.11, 44);
-      impactX = shk[0]; impactY = shk[1];
-    }
-    kit.aim(
-      camera,
-      [camState.pos[0] + impactX, camState.pos[1] + impactY, camState.pos[2]],
-      camState.look,
-      camState.fov
-    );
+    // Bear Cage door swings open at t=26.9..27.5
+    const cageOpen = smootherstep((t - 26.9) / 0.6);
+    cageDoorPivot.rotation.y = cageOpen * 1.95;
 
-    // Park off-camera props cleanly
-    rosaHandLedger.position.set(X_Z5 + 4.5, -5.0, 0);
+    // Wide Tunnel Callout Arrow spring pop during Beat 6 (t=14.4..17.4)
+    const wtScale = (t >= 14.3 && t <= 17.5)
+      ? spring(t, 14.3, 0.28) * (1 - smootherstep((t - 17.1) / 0.35))
+      : 0.001;
+    wideTunnelCallout.scale.set(1.38 * Math.max(0.001, wtScale), 1.04 * Math.max(0.001, wtScale), 1);
 
-    // -----------------------------------------------------------------------
-    // ACT 1: TINDAHAN NI ALING ROSA (0.0s – 33.0s)
-    // -----------------------------------------------------------------------
-    if (time < 33.0) {
-      scene.background.setHex(0xb8d7ef);
-      scene.fog.color.setHex(0xd8e6f2);
-      scene.fog.density = 0.0065;
-      hemi.intensity = 1.02; hemi.color.setHex(0xfff4df);
-      sun.intensity = 1.55; sun.color.setHex(0xfff0d1);
-      sun.position.set(X_Z1 + 10, 18, 14); sun.target.position.set(X_Z1, 1.2, -1);
-      kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
+    // 4. CONTINUOUS ZERO-TELEPORT ACTOR & CREATURE TIMELINES
+    const blinkCycle = (phase) => ((t + phase) % 3.4) > 3.28 ? 1.0 : 0.0;
+    const breath = Math.sin(t * 2.4) * 0.014;
 
-      currentActiveRegs = [pedroReg, rosaReg];
-      const rosaPos = [X_Z1 - 0.95, 0.32, -1.12];
+    // --- MARCUS (Roman Tunnel Soldier: continuous path per zone!) ---
+    let mPos = [4.55, -4.2, 0.08], mExpr = 'deadpan', mHands = [[-0.28, 0.50], [0.34, 0.58]];
+    let mFeet = [[-0.14, 0.018], [0.14, 0.018]], mLean = 0.06, mTilt = 0, mGaze = 1, mSweat = false, mStung = false;
 
-      if (time < 8.0) {
-        pedro.pose(camera, {
-          at: [X_Z1 + 0.92, 0, 0.95], expression: time < 4.0 ? 'smug' : 'happy', hat2d: 'salakot',
-          gaze: -0.45 + Math.sin(time * 2.4) * 0.15, mouth: time > 1.0 ? talk * 0.55 : 0, blink,
-          hip: [0, 0.56 + idleBob], tilt: idleTilt,
-          hands: [[-0.24, 0.92 + Math.sin(time * 5) * 0.08], [0.36, 1.38 + Math.cos(time * 6) * 0.08]],
-          lean: -0.05 + Math.sin(time * 2.6) * 0.04
-        });
-        rosa.pose(camera, {
-          at: rosaPos, expression: 'sly', gaze: 0.55, blink,
-          hip: [0, 0.46 - idleBob * 0.7], tilt: -idleTilt * 0.8,
-          hands: [[-0.26, 0.98 + Math.sin(time * 3.5) * 0.05], [0.24, 0.96]]
-        });
-        heroSack.position.set(0.82, 0.92, -0.32);
-      } else if (time < 13.0) {
-        const u = kit.smootherstep((time - 8.0) / 4.2);
-        const px = kit.mix(2.05, 0.92, u);
-        const g = kit.gaitPose('walk', (time - 8.0) * 2.6, 2.6, -1, 1.0);
-        pedro.pose(camera, {
-          at: [X_Z1 + px, 0, 0.95], expression: 'happy', hat2d: 'salakot', gaze: -0.65, blink,
-          feet: u < 0.98 && g.feet ? g.feet : [[-0.14, 0.02], [0.14, 0.02]],
-          hip: [0, 0.56 + (u < 0.98 ? Math.abs(Math.sin((time - 8.0) * 8)) * 0.06 : idleBob)],
-          tilt: Math.sin((time - 8.0) * 6) * 0.06,
-          hands: [[-0.26, 0.88 + Math.sin(time * 8) * 0.12], [0.28, 0.88 - Math.sin(time * 8) * 0.12]]
-        });
-        rosa.pose(camera, { at: rosaPos, expression: 'deadpan', gaze: 0.65, blink, hip: [0, 0.46 + idleBob], hands: [[-0.24, 0.98], [0.24, 0.98]] });
-        heroSack.position.set(0.82, 0.92, -0.32);
-      } else if (time < 19.0) {
-        pedro.pose(camera, {
-          at: [X_Z1 + 0.92, 0, 0.95], expression: 'smug', hat2d: 'salakot', gaze: -0.55, mouth: talk, blink,
-          hip: [0, 0.56 + idleBob * 1.3], tilt: Math.sin(time * 4.5) * 0.07,
-          hands: [[-0.32, 1.24 + Math.sin(time * 8) * 0.10], [0.34, 1.46 + Math.cos(time * 7) * 0.08]],
-          lean: -0.06 + Math.sin(time * 4) * 0.04
-        });
-        rosa.pose(camera, { at: rosaPos, expression: 'sly', gaze: 0.60, blink, hip: [0, 0.46 - idleBob], hands: [[-0.24, 1.02], [0.26, 1.00]] });
-        heroSack.position.set(0.82, 0.92, -0.32);
-      } else if (time < 25.0) {
-        currentActiveRegs = [rosaReg];
-        pedro.pose(camera, { at: [X_Z1 + 1.55, 0, 1.05], expression: 'sad', hat2d: 'salakot', gaze: -0.6, blink });
-        rosa.pose(camera, {
-          at: rosaPos,
-          expression: time < 21.8 ? 'sly' : 'angry',
-          eyesL: 'open',
-          eyesR: time < 21.8 ? 'halflid' : 'open',
-          browL: time < 21.8 ? [0.168, -0.028] : [0.104, 0.052],
-          browR: time < 21.8 ? [0.086, 0.046] : [0.104, 0.052],
-          mouthStyle: time < 21.8 ? 'smirk' : 'frown',
-          gaze: 0.50, mouth: time > 20.5 ? talk : 0, blink,
-          hip: [0, 0.46 + Math.sin(time * 6.5) * 0.035],
-          tilt: time < 21.8 ? 0.08 + Math.sin(time * 4.2) * 0.04 : Math.sin(time * 5.2) * 0.07,
-          hands: time < 21.8
-            ? [[-0.28, 1.05 + Math.sin(time * 4) * 0.06], [0.28, 1.02]]
-            : [[-0.32, 1.22 + Math.sin(time * 11) * 0.08], [0.34, 1.32 + Math.cos(time * 11) * 0.10]],
-          lean: time >= 21.8 ? 0.08 + Math.sin(time * 7) * 0.04 : 0
-        });
-        heroSack.position.set(1.05, 0.92, -0.32);
-      } else if (time < 29.0) {
-        pedro.pose(camera, {
-          at: [X_Z1 + 0.92, 0, 0.95], expression: 'happy', teethGrin: true, hat2d: 'salakot', gaze: -0.45,
-          mouth: talk * 0.65, blink, hip: [0, 0.56 + Math.abs(Math.sin(time * 6)) * 0.05],
-          tilt: Math.sin(time * 4.8) * 0.07,
-          hands: [[-0.32, 1.14 + Math.sin(time * 8) * 0.09], [0.34, 1.26 - Math.sin(time * 8) * 0.09]], lean: -0.04
-        });
-        rosa.pose(camera, { at: rosaPos, expression: 'squint', gaze: 0.55, blink, hip: [0, 0.46 + idleBob], hands: [[-0.22, 1.04], [0.22, 1.02]] });
-        heroSack.position.set(0.82, 0.92, -0.32);
+    if (t < 6.8) {
+      // Digging vigorously -> looks up at ceiling -> recoils smoothly from falling bear!
+      const swing = Math.sin(t * 6.5);
+      const recoil = walkTo(t, 5.15, 5.95, 4.55, 3.35, { freq: 18, bobAmp: 0.08 });
+      mPos = [recoil.x, -4.2 + recoil.bob, 0.08];
+      if (t < 2.35) {
+        mExpr = 'squint'; mLean = 0.14 + swing * 0.08;
+        mHands = [[0.28 + swing * 0.16, 0.62 + swing * 0.18], [0.38 + swing * 0.18, 0.56 + swing * 0.18]];
+      } else if (t < 4.5) {
+        mExpr = 'surprised'; mTilt = 0.16; mLean = -0.05; mSweat = true;
+        mHands = [[-0.24, 0.72], [0.32, 0.76]];
       } else {
-        const u = kit.smootherstep((time - 29.0) / 3.4);
-        const px = kit.mix(0.92, 1.38, Math.max(0, (u - 0.50) / 0.50));
-        pedro.pose(camera, {
-          at: [X_Z1 + px, 0, 0.95], expression: 'smug', hat2d: 'salakot', gaze: -0.35, blink,
-          hip: [0, 0.56 + Math.sin(time * 6) * 0.04],
-          hands: [[-0.30, 1.08 + Math.sin(u * Math.PI) * 0.14], [0.26, 1.08 + Math.sin(u * Math.PI) * 0.14]], lean: 0.06
-        });
-        rosa.pose(camera, { at: rosaPos, expression: 'squint', gaze: 0.55, blink, hip: [0, 0.46 + idleBob], hands: [[-0.24, 1.00], [0.34, 1.12]] });
-        const sx = u < 0.65 ? kit.mix(-0.15, 0.12, u / 0.65) : kit.mix(0.12, px - 0.28, (u - 0.65) / 0.35);
-        const sy = u < 0.65 ? 0.92 : kit.mix(0.92, 0.56, (u - 0.65) / 0.35) + Math.sin(((u - 0.65) / 0.35) * Math.PI) * 0.18;
-        const sz = u < 0.65 ? kit.mix(-0.22, 0.02, u / 0.65) : kit.mix(0.02, 1.38, (u - 0.65) / 0.35);
-        heroSack.position.set(sx, sy, sz);
+        mExpr = 'surprised'; mLean = -0.18; mTilt = -0.10; mSweat = true;
+        mHands = [[-0.36, 0.82], [0.28, 0.86]];
+        mFeet = [[-0.16 - recoil.stride, 0.018], [0.16 + recoil.stride, 0.018]];
       }
-      tintActor(pedro, 0xfff5e4, 0.18);
-      tintActor(rosa, 0xfff5e4, 0.18);
-    }
-
-    // -----------------------------------------------------------------------
-    // ACT 2: PEDRO'S BEDROOM AT NIGHT (33.0s – 36.5s)
-    // -----------------------------------------------------------------------
-    else if (time < 36.5) {
-      const f2 = kit.smootherstep(Math.min(1, (time - 33.0) / 0.48));
-      scene.background.setHex(0xb8d7ef).lerp(new THREE.Color(0x0d152b), f2);
-      scene.fog.color.setHex(0xd8e6f2).lerp(new THREE.Color(0x131d36), f2);
-      scene.fog.density = kit.mix(0.0065, 0.011, f2);
-      hemi.intensity = kit.mix(1.02, 0.65, f2); hemi.color.setHex(0xfff4df).lerp(new THREE.Color(0x88a8e8), f2);
-      sun.intensity = kit.mix(1.55, 0.55, f2); sun.color.setHex(0xfff0d1).lerp(new THREE.Color(0x9ec0ff), f2);
-      sun.position.set(X_Z2 + 4, 10, -8); sun.target.position.set(X_Z2, 0.9, -0.5);
-      kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
-
-      currentActiveRegs = [pedroReg];
-      const breath = Math.sin(time * 3.2) * 0.03;
-      pedro.pose(camera, {
-        at: [X_Z2 + 0.25, 0.92 + breath, -0.52], yaw: 0, shadow: false,
-        expression: 'happy', eyesL: 'closed', eyesR: 'closed', hat2d: 'none', mouth: 0,
-        hands: [[-0.18, 0.95], [0.18, 0.95]]
-      });
-      pedro.mesh.rotation.z = Math.PI * 0.48;
-      pedro.shadow.visible = false;
-      tintActor(pedro, 0xc2d6fa, 0.26);
-    }
-
-    // -----------------------------------------------------------------------
-    // ACT 3: DAYLIGHT 1844 MANILA TOWN PLAZA (36.5s – 46.5s)
-    // -----------------------------------------------------------------------
-    else if (time < 46.5) {
-      pedro.shadow.visible = true;
-      const f3 = kit.smootherstep(Math.min(1, (time - 36.5) / 0.48));
-      scene.background.setHex(0x0d152b).lerp(new THREE.Color(0x8bc3f2), f3);
-      scene.fog.color.setHex(0x131d36).lerp(new THREE.Color(0xcbe2f7), f3);
-      scene.fog.density = kit.mix(0.011, 0.0045, f3);
-      hemi.intensity = kit.mix(0.65, 1.15, f3); hemi.color.setHex(0x88a8e8).lerp(new THREE.Color(0xfff7e6), f3);
-      sun.intensity = kit.mix(0.55, 1.75, f3); sun.color.setHex(0x9ec0ff).lerp(new THREE.Color(0xfff4d9), f3);
-      sun.position.set(X_Z3 + 12, 24, 16); sun.target.position.set(X_Z3, 1.5, -2.0);
-      kit.snapShadowCenter(sun.target.position, sun, 18, 2048);
-
-      currentActiveRegs = [pedroReg, town1Reg];
-      pedro.pose(camera, {
-        at: [X_Z3 - 0.95, 0, 0.65], expression: 'surprised', hat2d: 'salakot',
-        gaze: Math.sin(time * 4.5) * 0.35, mouth: 0.7, blink: 0,
-        hip: [0, 0.56 + Math.abs(Math.sin(time * 6.5)) * 0.05], tilt: Math.sin(time * 7) * 0.06,
-        hands: [[-0.36, 1.38 + Math.sin(time * 11) * 0.08], [0.36, 1.38 - Math.sin(time * 11) * 0.08]], lean: -0.06
-      });
-      town1.pose(camera, {
-        at: [X_Z3 + 1.15, 0, 0.45], expression: 'happy', gaze: -0.35, mouth: 0.55, blink,
-        hip: [0, 0.46 + Math.abs(Math.sin(time * 6.2)) * 0.14],
-        hands: [[-0.34, 1.50 + Math.sin(time * 9) * 0.12], [0.34, 1.52 + Math.cos(time * 9) * 0.12]]
-      });
-      town2.pose(camera, {
-        at: [X_Z3 - 1.55, 0, -1.65], expression: 'happy', gaze: 0.35, blink,
-        hip: [0, 0.56 + Math.abs(Math.sin(time * 5.8 + 1)) * 0.10],
-        hands: [[-0.28, 1.46 + Math.sin(time * 8) * 0.10], [0.32, 1.46 - Math.sin(time * 8) * 0.10]]
-      });
-      tintActor(pedro, 0xfff8eb, 0.14);
-      tintActor(town1, 0xfff8eb, 0.14);
-      tintActor(town2, 0xfff8eb, 0.14);
-    }
-
-    // -----------------------------------------------------------------------
-    // ACT 4: GOVERNOR-GENERAL'S PALACE OFFICE (46.5s – 70.0s)
-    // -----------------------------------------------------------------------
-    else if (time < 70.0) {
-      pedro.shadow.visible = true;
-      scene.background.setHex(0x3a281d);
-      scene.fog.color.setHex(0x473124);
-      scene.fog.density = 0.008;
-      hemi.intensity = 0.92; hemi.color.setHex(0xffebd0);
-      sun.intensity = 1.48; sun.color.setHex(0xffdfaa);
-      sun.position.set(X_Z4 - 8, 14, 10); sun.target.position.set(X_Z4, 1.5, -1.0);
-      kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
-
-      currentActiveRegs = [govReg];
-      const stampU = time < 63.1 ? 0 : Math.min(1, (time - 63.1) / 0.25);
-      drawDecreeCalendar(stampU);
-
-      const windUp = time >= 61.5 && time < 63.1 ? kit.smootherstep((time - 61.5) / 1.6) : 0;
-      const slam = time >= 63.1 ? 1 : 0;
-      const handR = slam
-        ? [0.22, 0.96 + Math.sin(time * 5) * 0.04]
-        : windUp > 0
-          ? [0.34, 1.12 + windUp * 0.45]
-          : [0.30, 1.10 + Math.sin(time * 4.5) * 0.09];
-      gov.pose(camera, {
-        at: [X_Z4, 0.18, -1.18],
-        expression: time < 57.0 ? 'stern' : (time < 63.1 ? 'determined' : 'angry'),
-        gaze: time > 63.0 ? 0.35 : Math.sin(time * 2.2) * 0.25,
-        mouth: time > 57.5 && time < 68.5 ? talk * 0.7 : 0, blink,
-        hip: [0, 0.64 + idleBob], tilt: Math.sin(time * 3.1) * 0.05,
-        hands: [[-0.28, 1.04 + Math.sin(time * 4.2) * 0.07], handR],
-        lean: slam ? 0.09 : -0.02 + Math.sin(time * 2.4) * 0.03
-      });
-      govStamp.position.set(0.32, windUp > 0 ? 0.88 + windUp * 0.55 : 0.80, -0.10);
-      candleFlame.scale.set(1 + Math.sin(time * 19) * 0.10, 1 + Math.cos(time * 24) * 0.18, 1);
-      tintActor(gov, 0xffe8c7, 0.22);
-    }
-
-    // -----------------------------------------------------------------------
-    // ACT 5: PEDRO'S 1844 KITCHEN & ALING ROSA FINALE (70.0s – 91.09s)
-    // -----------------------------------------------------------------------
-    else {
-      pedro.shadow.visible = true;
-      scene.background.setHex(0x452f21);
-      scene.fog.color.setHex(0x523928);
-      scene.fog.density = 0.0075;
-      hemi.intensity = 0.98; hemi.color.setHex(0xfff0d4);
-      sun.intensity = 1.48; sun.color.setHex(0xffe4b3);
-      sun.position.set(X_Z5 + 6, 16, 12); sun.target.position.set(X_Z5, 1.4, -0.8);
-      kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
-
-      flameOuter.scale.set(1 + Math.sin(time * 17) * 0.12, 1 + Math.cos(time * 21) * 0.22, 1);
-      flameMid.scale.set(1 + Math.cos(time * 19) * 0.14, 1 + Math.sin(time * 23) * 0.24, 1);
-      flameCore.scale.set(1, 1 + Math.sin(time * 27) * 0.20, 1);
-      hearthLight.intensity = 1.25 + Math.sin(time * 16) * 0.28 + Math.cos(time * 23) * 0.12;
-
-      if (time < 79.0) {
-        currentActiveRegs = [pedroReg];
-        const stir = Math.sin(time * 6.4);
-        pedro.pose(camera, {
-          at: [X_Z5 + 0.58, 0, -1.18], expression: 'happy', teethGrin: true, hat2d: 'none', gaze: 0.55, blink,
-          hip: [0, 0.56 + Math.abs(Math.sin(time * 5.2)) * 0.06], tilt: Math.sin(time * 4.5) * 0.08,
-          hands: [[-0.24, 1.02 + Math.cos(time * 6.4) * 0.08], [0.46 + stir * 0.09, 1.24 + Math.cos(time * 6.4) * 0.06]]
-        });
-        ladle.position.set(1.08 + stir * 0.09, 1.30, -1.78);
-        ladle.rotation.z = -0.25 + stir * 0.18;
-        z5DoorPivot.rotation.y = 0;
-        rosa.pose(camera, { at: [X_Z5 + 5.2, 0, 0.35], expression: 'angry', gaze: -0.5, blink });
+    } else if (t < 40.9) {
+      // Tunnel Acts 2 & 3: continuous walk digging -> trapped -> running backward!
+      if (t < 22.0) {
+        const digW = walkTo(t, 14.0, 18.2, 3.45, 4.65, { freq: 12, bobAmp: 0.05 });
+        const swing = Math.sin(t * 7.2);
+        mPos = [digW.x, -4.2 + digW.bob, 0.08];
+        mExpr = t > 19.2 ? 'smug' : 'happy';
+        mLean = 0.12 + swing * 0.07;
+        mHands = [[0.26 + swing * 0.16, 0.60 + swing * 0.18], [0.36 + swing * 0.18, 0.54 + swing * 0.18]];
+        mFeet = [[-0.14 - digW.stride, 0.018], [0.14 + digW.stride, 0.018]];
       } else {
-        currentActiveRegs = [pedroReg, rosaReg];
-        const openU = kit.smootherstep(Math.max(0, Math.min(1, (time - 80.0) / 1.0)));
-        z5DoorPivot.rotation.y = openU * 1.45;
-        const walkU = kit.smootherstep(Math.max(0, Math.min(1, (time - 80.5) / 2.2)));
-        const rosaX = kit.mix(X_Z5 + 3.6, X_Z5 + 1.05, walkU);
-        const g = kit.gaitPose('walk', (time - 80.5) * 2.8, 2.8, -1, 1.0);
-
-        pedro.pose(camera, {
-          at: [X_Z5 - 0.95, 0, -0.45], expression: time < 82.0 ? 'shock' : 'nervous', hat2d: 'none',
-          gaze: 0.72, mouth: time > 82.5 ? 0.25 : 0.65, blink,
-          hip: [0, 0.56 + Math.sin(time * 7.5) * 0.035], tilt: Math.sin(time * 8) * 0.05,
-          hands: [[-0.28, 1.16 + Math.sin(time * 9) * 0.07], [0.24, 1.18 - Math.sin(time * 9) * 0.07]], lean: -0.08
-        });
-
-        rosa.pose(camera, {
-          at: [rosaX, 0, -0.35], expression: 'angry', gaze: -0.75, mouth: time > 82.0 ? talk : 0, blink,
-          feet: walkU < 0.98 && g.feet ? g.feet : [[-0.14, 0.02], [0.14, 0.02]],
-          hip: [0, 0.46 + (walkU < 0.98 ? Math.abs(Math.sin((time - 80.5) * 9)) * 0.06 : Math.abs(Math.sin(time * 7)) * 0.045)],
-          tilt: Math.sin(time * 6.5) * 0.07,
-          hands: [[-0.36, 1.24 + Math.sin(time * 11) * 0.10], [0.28, 1.12 + Math.cos(time * 9) * 0.08]],
-          lean: -0.07 + Math.sin(time * 6) * 0.04
-        });
-
-        rosaHandLedger.position.set(rosaX + 0.42, 1.02 + Math.sin(time * 10) * 0.05, -0.22);
-        rosaHandLedger.rotation.set(0, -0.18, -0.08 + Math.sin(time * 10) * 0.06);
+        // Trapped in dark -> Bear lunges -> Bees swarm & Marcus runs back smoothly!
+        const flee = walkTo(t, 36.8, 40.4, 4.25, 1.35, { freq: 20, bobAmp: 0.09, strideAmp: 0.22 });
+        const gp = gaitPose('run', t * 2.6, flee.moving ? 6.0 : 0.0, -1, 1.0);
+        const punchRec = actionPunch(t, 34.48, -1, { knockback: 0.35 });
+        mPos = [flee.x + (t < 36.8 ? punchRec.target.dx * 0.45 : 0), -4.2 + flee.bob, 0.08];
+        mExpr = t < 34.3 ? 'tired' : (t < 36.8 ? 'angry' : 'squint');
+        mSweat = true; mGaze = t < 36.8 ? 1 : -1;
+        mLean = flee.moving ? -0.18 : -0.10;
+        const swat = Math.sin(t * 22.0) * 0.22;
+        mHands = [[-0.30 + swat, 0.84 - swat * 0.5], [0.30 - swat, 0.86 + swat * 0.5]];
+        mFeet = [[-0.15 - flee.stride, 0.018], [0.15 + flee.stride, 0.018]];
       }
-      tintActor(pedro, 0xfff0d8, 0.20);
-      tintActor(rosa, 0xfff0d8, 0.20);
+    } else {
+      // Golden Sunset Exterior: Marcus exits stung & deadpan, inspects & lowers gladius!
+      const exitW = walkTo(t, 44.6, 46.8, -5.6, -6.2, { freq: 10, bobAmp: 0.04 });
+      mPos = [exitW.x, 0.0 + exitW.bob, 0.42];
+      mStung = true; mSweat = t > 50.3;
+      const lowerU = smootherstep((t - 48.6) / 0.8);
+      mExpr = t < 47.0 ? 'tired' : (t < 50.4 ? 'deadpan' : 'squint');
+      mGaze = t > 50.4 ? 0.2 : -0.4;
+      mHands = [[-0.26, 0.52], [0.34, mix(0.76, 0.42, lowerU)]];
+      mFeet = [[-0.14 - exitW.stride, 0.018], [0.14 + exitW.stride, 0.018]];
+    }
+    marcus.pose(camera, {
+      at: mPos, hip: [0, 0.46 + breath], lean: mLean, tilt: mTilt, gaze: mGaze,
+      blink: blinkCycle(0.2), expression: mExpr, hands: mHands, feet: mFeet,
+      sweatDrops: mSweat, stung: mStung, mouth: lipSyncEnvelope(t, [])
+    });
+    tintActorByLight({ group: marcus.mesh }, t < 40.9 ? 0xffc890 : 0xffd2a8, 0.22);
+
+    // Marcus's Pickaxe (in tunnel) & Gladius Sword (at sunset)
+    const usePick = t < 40.9 && (t < 5.1 || (t >= 13.5 && t < 31.2));
+    marcusPickaxe.position.set(mPos[0] + (usePick ? 0.46 : -30), mPos[1] + 0.55, mPos[2] + 0.14);
+    marcusPickaxe.rotation.z = -0.6 + Math.sin(t * 6.8) * 0.75;
+    const useSword = t >= 46.8;
+    const swLower = smootherstep((t - 48.6) / 0.8);
+    marcusSword.position.set(useSword ? mPos[0] + 0.38 : -30, mPos[1] + mix(0.74, 0.36, swLower), mPos[2] + 0.16);
+    marcusSword.rotation.z = mix(-0.25, -1.35, swLower);
+
+    // --- TITUS (Second Roman Tunnel Soldier) ---
+    let tPos = [2.4, -4.2, -0.35], tExpr = 'deadpan', tLean = 0.05, tSweat = false, tStung = false;
+    let tHands = [[-0.26, 0.56], [0.30, 0.60]], tFeet = [[-0.14, 0.018], [0.14, 0.018]];
+    if (t < 40.9) {
+      if (t < 22.0) {
+        const w = walkTo(t, 14.2, 18.5, 2.2, 3.15, { freq: 11, bobAmp: 0.05 });
+        const sw = Math.sin(t * 6.8 + 1.4);
+        tPos = [w.x, -4.2 + w.bob, -0.35];
+        tExpr = t > 18.5 ? 'happy' : 'deadpan';
+        tHands = [[0.24 + sw * 0.14, 0.64 + sw * 0.14], [0.34 + sw * 0.16, 0.56 + sw * 0.14]];
+        tFeet = [[-0.14 - w.stride, 0.018], [0.14 + w.stride, 0.018]];
+      } else {
+        const fleeT = walkTo(t, 36.6, 40.3, 2.7, -0.4, { freq: 21, bobAmp: 0.09, strideAmp: 0.22 });
+        tPos = [fleeT.x, -4.2 + fleeT.bob, -0.35];
+        tExpr = t < 36.5 ? 'sad' : 'angry'; tSweat = true; tLean = -0.16;
+        const swat = Math.cos(t * 21.0) * 0.22;
+        tHands = [[-0.32 + swat, 0.88], [0.32 - swat, 0.84]];
+        tFeet = [[-0.15 - fleeT.stride, 0.018], [0.15 + fleeT.stride, 0.018]];
+      }
+    } else {
+      tPos = [-7.35, 0.0, 0.25]; tExpr = 'drowsy'; tStung = true; tSweat = true;
+      tHands = [[-0.24, 0.48], [0.24, 0.48]];
+    }
+    titus.pose(camera, {
+      at: tPos, hip: [0, 0.56 + breath], lean: tLean, gaze: t < 36.5 ? 1 : -1,
+      blink: blinkCycle(1.1), expression: tExpr, hands: tHands, feet: tFeet, sweatDrops: tSweat, stung: tStung
+    });
+    tintActorByLight({ group: titus.mesh }, t < 40.9 ? 0xffc890 : 0xffd2a8, 0.22);
+    titusPickaxe.position.set(t < 22.0 ? tPos[0] + 0.44 : -30, tPos[1] + 0.62, tPos[2] + 0.12);
+    titusPickaxe.rotation.z = -0.5 + Math.sin(t * 6.8 + 1.4) * 0.65;
+
+    // --- GENERAL LUCULLUS (Tall Commander at Siege Camp & Sunset Gate) ---
+    const lAt = t < 40.5 ? [-12.5, 0.0, 0.5] : [-8.85, 0.0, 0.45];
+    const pointU = smootherstep((t - 10.6) / 0.55);
+    const lExpr = t < 12.2 ? 'smug' : (t < 14.0 ? 'angry' : 'smug');
+    lucullus.pose(camera, {
+      at: lAt, hip: [0, 0.64 + breath], lean: t < 14.0 ? 0.08 * pointU : -0.04, gaze: 1,
+      blink: blinkCycle(1.9), expression: lExpr,
+      hands: [[-0.30, 0.66], [0.28 + 0.28 * pointU, 0.68 + 0.24 * pointU]],
+      mouth: lipSyncEnvelope(t, [{ start: 10.4, end: 13.4, rate: 18 }])
+    });
+
+    // --- LYRA & NIKIAS (Themiscyra Defenders in Courtyard) ---
+    let lyPos = [7.65, 0.02, 0.35], lyExpr = 'sly', lyLean = -0.14, lyTilt = -0.12;
+    let lyHands = [[-0.30, 0.46], [0.26, 0.48]], lyHipY = 0.56;
+    if (t < 23.6) {
+      // Kneeling/listening with ear toward bronze shield on flagstones!
+      lyHipY = 0.36; lyLean = -0.22; lyTilt = -0.26; lyExpr = 'squint';
+      lyHands = [[-0.32, 0.22], [0.18, 0.32]];
+    } else if (t < 26.6) {
+      // Prying flagstones open with 4-phase actionPull!
+      const pull = actionPull(t, 24.0, 26.2, 1, { dist: 0.25 });
+      lyPos = [7.35 + pull.puller.dx * 0.4, 0.02, 0.25];
+      lyLean = pull.puller.lean * 0.7; lyExpr = 'angry'; lyHands = pull.puller.hands;
+    } else if (t < 31.3) {
+      // Carrying & tipping woven beehive down the breach shaft via actionHandOver!
+      const ho = actionHandOver(t, 27.6, 30.2, 8.2, 6.4, { y: 0.78, z: 0.1 });
+      const wHive = walkTo(t, 26.6, 28.8, 7.6, 7.15, { freq: 12, bobAmp: 0.04 });
+      lyPos = [wHive.x, 0.02 + wHive.bob, 0.22];
+      lyLean = -0.16; lyExpr = 'smug';
+      lyHands = [[-0.42, 0.74], [-0.26, 0.68]];
+      // Position hero beehive smoothly in Lyra's grip -> tipping over shaft rim!
+      const tipU = smootherstep((t - 29.1) / 0.55);
+      heroHive.position.set(mix(7.55, 6.48, smootherstep((t - 27.2) / 1.8)), mix(0.86, 0.68, tipU), 0.12);
+      heroHive.rotation.z = tipU * 2.15;
+    } else {
+      lyPos = [7.25, 0.02, 0.22]; lyExpr = 'happy'; lyLean = -0.14;
+      lyHands = [[-0.34, 0.72], [0.28, 0.76]];
+      heroHive.position.set(6.48, 0.68, 0.12); heroHive.rotation.z = 2.15;
+    }
+    lyra.pose(camera, {
+      at: lyPos, hip: [0, lyHipY + breath], lean: lyLean, tilt: lyTilt, gaze: -1,
+      blink: blinkCycle(0.7), expression: lyExpr, hands: lyHands
+    });
+
+    // Nikias: prying stones -> opening bear cage -> watching breach shaft
+    const nPull = actionPull(t, 26.6, 27.7, -1, { dist: 0.35 });
+    const nPos = t < 26.5 ? [4.95, 0.02, -0.25] : [4.35 + nPull.puller.dx * 0.25, 0.02, 0.35];
+    const nExpr = t < 26.5 ? 'squint' : (t < 29.2 ? 'angry' : 'smug');
+    nikias.pose(camera, {
+      at: nPos, hip: [0, 0.46 + breath], lean: t < 26.5 ? 0.14 : -0.12, gaze: 1,
+      blink: blinkCycle(2.3), expression: nExpr,
+      hands: t < 26.5 ? [[0.34, 0.48], [0.26, 0.40]] : [[-0.30, 0.68], [0.34, 0.72]]
+    });
+
+    // --- 3D SCULPTED CAVE BEAR (Continuous physical trajectory!) ---
+    if (t < 6.8) {
+      // Drops straight down breach shaft at t=4.55..5.22, lands with squat & rears up roaring!
+      const dropU = Math.min(1, Math.max(0, (t - 4.55) / 0.67));
+      const bearY = mix(0.85, -4.2, dropU * dropU);
+      bear.group.position.set(6.2, bearY, 0.0);
+      bear.group.rotation.set(0, 0, t > 5.25 ? Math.sin((t - 5.25) * 4.5) * 0.12 - 0.18 : 0.25);
+      bear.jaw.scale.y = t > 5.25 ? 1.5 + 0.4 * Math.sin(t * 24) : 0.7;
+    } else if (t < 29.3) {
+      // Inside Bear Cage (x=3.2, z=-1.55) -> charges out into breach shaft at t=27.2..29.0!
+      const chU = smootherstep((t - 27.2) / 1.15);
+      const diveU = smootherstep((t - 28.35) / 0.75);
+      const bx = mix(3.2, 6.2, chU);
+      const bz = mix(-1.55, 0.0, chU);
+      const by = mix(0.02, -4.2, diveU * diveU);
+      bear.group.position.set(bx, by, bz);
+      bear.group.rotation.set(0, Math.PI, diveU * 0.65);
+      bear.legs.forEach((lg, i) => { lg.rotation.z = chU > 0.02 ? Math.sin(t * 16 + i * 1.5) * 0.55 : 0; });
+    } else {
+      // Underground tunnel: lunges forward at Marcus at t=34.45 & chases Romans!
+      const lunge = actionPunch(t, 34.48, -1, { knockback: 0.4 });
+      const chaseU = smootherstep((t - 36.7) / 3.8);
+      const bx = mix(6.1, 4.1, chaseU) + lunge.attacker.dx * 0.85;
+      bear.group.position.set(bx, -4.2, 0.0);
+      bear.group.rotation.set(0, 0, -0.12 - Math.abs(Math.sin(t * 6.0)) * 0.12);
+      bear.jaw.scale.y = 1.4 + 0.5 * Math.sin(t * 26);
+      bear.legs.forEach((lg, i) => { lg.rotation.z = Math.sin(t * 12 + i * 1.5) * 0.35; });
     }
 
-    renderer.autoClear = true;
+    // --- 28 ANGRY 3D BEES SWARM + HERO MACRO BEE ---
+    beeSwarm.forEach((b, i) => {
+      // Rapid wing flap
+      const flap = Math.sin(t * 68 + b.phase) * 0.95;
+      b.wingL.rotation.x = flap; b.wingR.rotation.x = -flap;
+      let cx = 9.0, cy = 1.2, cz = -1.3, spread = 0.35;
+      if (t >= 29.1 && t < 31.3) {
+        // Erupting from tipped beehive into breach shaft!
+        const eu = smootherstep((t - 29.1) / 1.4);
+        cx = mix(6.48, 6.2, eu); cy = mix(0.75, -1.8, eu); cz = 0.0; spread = 0.85;
+      } else if (t >= 31.3 && t < 40.9) {
+        // Swarming around trapped Marcus & Titus in the tunnel!
+        cx = mPos[0] + 0.3; cy = -2.9; cz = 0.15; spread = 1.65;
+      } else if (t >= 40.9) {
+        // Finale bees buzzing around Marcus at sunset!
+        const fu = smootherstep((t - 51.8) / 1.4);
+        cx = mPos[0] + mix(4.5, 0.0, fu); cy = 1.55; cz = 0.55; spread = mix(0.5, 1.45, fu);
+      }
+      const ang = t * b.spd + b.phase;
+      b.group.position.set(
+        cx + Math.cos(ang) * b.r * spread,
+        cy + b.yOff * spread * 0.6 + Math.sin(ang * 1.7) * 0.28,
+        cz + Math.sin(ang) * b.r * spread * 0.7
+      );
+      b.group.rotation.y = -ang;
+    });
+    // Hero Macro Bee (hovers right in front of Marcus's nose at t=50.3..53.7!)
+    const hFlap = Math.sin(t * 76) * 1.05;
+    heroMacroBee.wingL.rotation.x = hFlap; heroMacroBee.wingR.rotation.x = -hFlap;
+    if (t >= 50.0) {
+      const zipU = smootherstep((t - 50.1) / 0.55);
+      heroMacroBee.group.position.set(
+        mix(-4.8, -5.82, zipU) + Math.sin(t * 9.0) * 0.03,
+        1.15 + Math.cos(t * 11.0) * 0.03,
+        mix(1.3, 0.95, zipU)
+      );
+      heroMacroBee.group.rotation.y = 0.4 + Math.sin(t * 5.0) * 0.2;
+    } else {
+      heroMacroBee.group.position.set(9.0, 1.35, -1.3);
+    }
+
+    // Dust puffs on pickaxe hits & bear landing
+    dustPuffs.forEach((dp, i) => {
+      const landU = (t >= 5.2 && t <= 6.2) ? (t - 5.2) : -1;
+      if (landU >= 0) {
+        const ang = (i / dustPuffs.length) * Math.PI * 2;
+        dp.sp.position.set(6.2 + Math.cos(ang) * (0.4 + landU * 1.4), -3.9 + landU * 0.9, Math.sin(ang) * 0.6);
+        dp.sp.material.opacity = (1 - landU) * 0.55;
+      } else {
+        dp.sp.material.opacity = 0.0;
+      }
+    });
+
+    // 5. 2D COMIC VFX BURSTS (Scale-animated via spring(), ZERO .visible toggle!)
+    function setVfx(vfx, tOn, tOff, pos) {
+      const sc = (t >= tOn && t <= tOff) ? spring(t, tOn, 0.16) * (1 - smootherstep((t - (tOff - 0.18)) / 0.18)) : 0.001;
+      vfx.sp.position.set(...pos);
+      vfx.sp.scale.set(vfx.baseScale * Math.max(0.001, sc), vfx.baseScale * 0.5 * Math.max(0.001, sc), 1);
+    }
+    setVfx(vfxRoar, 5.28, 6.45, [5.35, -1.95, 0.4]);
+    setVfx(vfxThud, 22.15, 23.45, [7.55, 1.58, 0.35]);
+    setVfx(vfxBuzz, t >= 50.4 ? 50.4 : 29.4, t >= 50.4 ? 53.5 : 31.1, t >= 50.4 ? [-5.98, 1.88, 0.45] : [6.75, 1.88, 0.22]);
+
+    // 6. KINETIC COMIC CAPTIONS HUD
+    updateCaptionHUD(t);
+
+    // 7. Render 3D World + Orthographic HUD cleanly
+    renderer.clear();
     renderer.render(scene, camera);
-    drawHud(time, camState.flightVel);
-    renderer.autoClear = false;
     renderer.clearDepth();
     renderer.render(hudScene, hudCam);
   }
 
-  function auditFrame(t) {
-    if (typeof t === 'number') drawAt(t);
-    return kit.auditFrame(scene, camera, currentActiveRegs);
+  // Expose raycast occlusion audit hook for animation-code-critic & PNG polish loop
+  function runAudit(t) {
+    drawAt(t);
+    const activeActors = t < 6.8 ? [{ group: marcus.mesh, name: 'marcus' }]
+      : (t < 13.8 ? [{ group: lucullus.mesh, name: 'lucullus' }]
+      : (t < 21.5 ? [{ group: marcus.mesh, name: 'marcus' }, { group: titus.mesh, name: 'titus' }]
+      : (t < 31.2 ? [{ group: lyra.mesh, name: 'lyra' }, { group: nikias.mesh, name: 'nikias' }]
+      : (t < 40.8 ? [{ group: marcus.mesh, name: 'marcus' }, { group: titus.mesh, name: 'titus' }]
+      : [{ group: marcus.mesh, name: 'marcus' }]))));
+    return auditFrame(scene, camera, activeActors);
   }
 
   return {
-    title: 'Pedro Disyembre 31 1844',
-    width, height, fps: FPS, duration: DURATION,
+    duration: DURATION,
+    title: 'The Siege of Themiscyra (71 BCE)',
     ready: Promise.resolve(),
     renderer,
-    drawAt, auditFrame
+    drawAt,
+    auditFrame: runAudit
   };
 }
 createStory.width = 1080;
