@@ -361,7 +361,7 @@ function stickmanKit(T) {
     const mesh=new T.Mesh(geo,mat);
     mesh.position.copy(A).addScaledVector(dir,0.5);
     mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.clone().normalize());
-    parent.add(mesh);return {mesh,mat};
+    parent.add(mesh);mesh.mesh=mesh;mesh.mat=mat;return mesh;
   }
   function softSmoke(parent,pos=[0,0,0],count=8){
     const cv=document.createElement('canvas');cv.width=cv.height=128;
