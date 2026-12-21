@@ -1197,6 +1197,7 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
   addContactAO(zoneA, 2.5, 1.5, -19.4, 0.05, 0.8);   // tractor AO
   addContactAO(zoneA, 2.8, 1.5, -14.8, 0.05, -0.5);  // hay bales AO
   addContactAO(zoneD, 5.2, 3.8, 24.0, 0.15, -3.2);   // tactical map table AO
+  zoneD.add(makeBox(5.2, 0.28, 1.8, woodMat, 24.0, 0.28, -5.2, false)); // grounded command dais behind map table
 
   // Zone A Farmhouse white window mullions, porch railing & roof fascia trim
   for (const wx of [-10.1, -6.9]) {
@@ -1258,33 +1259,183 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
   flBeam.rotation.z = Math.PI / 2;
   flBeam.position.set(1.35, 0, 0);
 
-  // ==================== 6 CHARACTERS (2D STICKMAN CUTOUTS, BAKED OUTFITS, SOLID BLACK ARMS) ====================
-  // 1. Goldsboro Farmer (Zone A)
+  // ==================== 6 CHARACTERS (DIVERSE FACE SHAPES, FACIAL MARKERS & UNIQUE BAKED OUTFITS — ZERO CROSSHATCH) ====================
+  // Helper to clip custom baked garment details cleanly inside the actor's rounded-pill torso
+  function clipPillTorso(ctx, x, y, sx, sy, wB, wT) {
+    const bx = x, by = y - 0.145, tx = sx, ty = sy + 0.055;
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.bezierCurveTo(bx + wB * 1.12, by, tx + wT * 1.16, by + 0.22, tx + wT, ty - 0.10);
+    ctx.bezierCurveTo(tx + wT * 0.88, ty + 0.02, tx + wT * 0.42, ty + 0.04, tx, ty + 0.04);
+    ctx.bezierCurveTo(tx - wT * 0.42, ty + 0.04, tx - wT * 0.88, ty + 0.02, tx - wT, ty - 0.10);
+    ctx.bezierCurveTo(tx - wT * 1.16, by + 0.22, bx - wB * 1.12, by, bx, by);
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  // 1. Goldsboro Farmer (Zone A) — Wide friendly cheeks, stocky build, freckles + plaid flannel & denim overalls
   const farmer = actor(scene, {
-    shirt: '#a82c26', accent: '#36557d', belt: '#4a2e19',
-    hair: 'spiky', hairColor: '#5c3c24', hat2d: 'cap', hatColor: '#4c5b3e', hatAccent: '#d4a648',
-    bodyType: 'thin', scale: (CHAR_RATIOS && CHAR_RATIOS.adult ? 1.0 : 1.0), emissiveFloor: 0.36
+    shirt: '#b83228', accent: '#2c4c78', belt: null, fabricPattern: 'none',
+    outfitPreset: 'overalls', neckColor: '#e0a236',
+    headShape: 'wide', bodyType: 'short', sideHair: true,
+    hair: 'spiky', hairColor: '#6b4226',
+    scale: (CHAR_RATIOS && CHAR_RATIOS.adult ? 1.0 : 1.0), emissiveFloor: 0.36,
+    outfit: ({ ctx, oval, ink, pose }) => {
+      const [x, y] = pose.hip || [0, 0.46];
+      const sx = x + (pose.lean || 0), sy = y + 0.44;
+      ctx.save();
+      clipPillTorso(ctx, x, y, sx, sy, 0.36, 0.30);
+      // Red/black plaid flannel lines across upper shirt
+      ctx.strokeStyle = 'rgba(28, 12, 12, 0.38)'; ctx.lineWidth = 0.016;
+      for (let gx = sx - 0.32; gx <= sx + 0.32; gx += 0.085) {
+        ctx.beginPath(); ctx.moveTo(gx, y + 0.18); ctx.lineTo(gx, sy + 0.08); ctx.stroke();
+      }
+      for (let gy = y + 0.20; gy <= sy + 0.06; gy += 0.075) {
+        ctx.beginPath(); ctx.moveTo(sx - 0.34, gy); ctx.lineTo(sx + 0.34, gy); ctx.stroke();
+      }
+      ctx.restore();
+      // Brass suspender buttons on denim overalls
+      oval(sx - 0.10, y + 0.19, 0.022, 0.022, '#e6b843', 0.010);
+      oval(sx + 0.10, y + 0.19, 0.022, 0.022, '#e6b843', 0.010);
+    },
+    head: ({ ctx, oval, path, pose }) => {
+      if (pose.back) return;
+      const gx = 0.058 * (pose.gaze || 0);
+      // Warm cheek blush & freckles + friendly nose curve
+      oval(gx - 0.18, -0.045, 0.052, 0.028, 'rgba(235, 130, 120, 0.38)');
+      oval(gx + 0.18, -0.045, 0.052, 0.028, 'rgba(235, 130, 120, 0.38)');
+      for (const [fx, fy] of [[-0.19, -0.035], [-0.15, -0.055], [-0.21, -0.062], [0.19, -0.035], [0.15, -0.055], [0.21, -0.062]]) {
+        oval(gx + fx, fy, 0.010, 0.010, '#8f5232');
+      }
+      path([[gx - 0.018, -0.018], [gx + 0.018, -0.024], [gx + 0.005, -0.044]], 0.014, '#7a5a48');
+    }
   });
 
-  // 2. B-52 Pilot (Zone B Cockpit)
+  // 2. B-52 Pilot (Zone B Cockpit) — Square-jawed commander, mustache, olive USAF flight suit + parachute harness & wings
   const pilot = actor(scene, {
-    shirt: '#4c5c43', accent: '#2c3528', belt: '#242724',
-    hair: 'short', hairColor: '#2e2219', hat2d: 'helmet', hatColor: '#3a4638', hatAccent: '#e2c55a',
-    bodyType: 'thin', scale: 0.96, emissiveFloor: 0.42
+    shirt: '#485941', accent: '#c9cfd4', belt: '#222622', fabricPattern: 'none',
+    headShape: 'squircle', bodyType: 'thin', mustache: 'short',
+    hair: 'short', hairColor: '#2e2219',
+    scale: 0.96, emissiveFloor: 0.42,
+    outfit: ({ ctx, oval, path, ink, pose }) => {
+      const [x, y] = pose.hip || [0, 0.56];
+      const sx = x + (pose.lean || 0), sy = y + 0.50;
+      ctx.save();
+      clipPillTorso(ctx, x, y, sx, sy, 0.29, 0.25);
+      // Center metallic zipper
+      path([[sx, sy + 0.03], [x, y - 0.05]], 0.016, '#232823');
+      path([[sx, sy + 0.03], [x, y - 0.05]], 0.006, '#b8c4be');
+      // Dark leather flight collar
+      path([[sx - 0.15, sy + 0.05], [sx - 0.09, sy - 0.06], [sx, sy - 0.02], [sx + 0.09, sy - 0.06], [sx + 0.15, sy + 0.05]], 0.016, '#3b281c', true);
+      // Diagonal silver-grey parachute harness straps
+      path([[sx - 0.16, sy + 0.02], [x - 0.11, y - 0.04]], 0.042, '#adb6b0');
+      path([[sx + 0.16, sy + 0.02], [x + 0.11, y - 0.04]], 0.042, '#adb6b0');
+      path([[sx - 0.16, sy + 0.02], [x - 0.11, y - 0.04]], 0.010, ink);
+      path([[sx + 0.16, sy + 0.02], [x + 0.11, y - 0.04]], 0.010, ink);
+      // Horizontal chest harness strap + silver quick-release buckle
+      path([[sx - 0.14, y + 0.17], [sx + 0.14, y + 0.17]], 0.032, '#9ca69f');
+      ctx.fillStyle = '#dce4e8'; ctx.fillRect(sx - 0.042, y + 0.135, 0.084, 0.068);
+      ctx.strokeStyle = ink; ctx.lineWidth = 0.012; ctx.strokeRect(sx - 0.042, y + 0.135, 0.084, 0.068);
+      // Gold USAF pilot wings patch on left chest
+      oval(sx + 0.095, sy - 0.12, 0.042, 0.016, '#e8c44c', 0.008);
+      ctx.restore();
+    },
+    head: ({ ctx, path, pose }) => {
+      if (pose.back) return;
+      const gx = 0.058 * (pose.gaze || 0);
+      // Strong jaw stubble tint + chin cleft + dark sideburns
+      ctx.fillStyle = 'rgba(42, 40, 48, 0.12)';
+      ctx.beginPath(); ctx.ellipse(gx, -0.17, 0.19, 0.09, 0, 0, Math.PI * 2); ctx.fill();
+      path([[gx, -0.215], [gx, -0.255]], 0.014, '#5a5258');
+      ctx.fillStyle = '#2e2219';
+      ctx.fillRect(-0.315, -0.02, 0.038, 0.13);
+      ctx.fillRect(0.277, -0.02, 0.038, 0.13);
+    }
   });
 
-  // 3. B-52 Weapons Officer (Zone B Cockpit)
+  // 3. B-52 Weapons Officer (Zone B Cockpit) — Rounded bean head, stocky build, horn-rimmed glasses + brown shearling bomber vest
   const weaponsOfficer = actor(scene, {
-    shirt: '#4c5c43', accent: '#2c3528', belt: '#242724',
-    hair: 'short', hairColor: '#47301e', hat2d: 'helmet', hatColor: '#3a4638', hatAccent: '#e2c55a',
-    bodyType: 'short', scale: 0.96, emissiveFloor: 0.42
+    shirt: '#614834', accent: '#e4d2ad', belt: '#2a2018', fabricPattern: 'linen',
+    headShape: 'bean', bodyType: 'short', goatee: true,
+    hair: 'short', hairColor: '#47301e',
+    scale: 0.96, emissiveFloor: 0.42,
+    outfit: ({ ctx, path, ink, pose }) => {
+      const [x, y] = pose.hip || [0, 0.46];
+      const sx = x + (pose.lean || 0), sy = y + 0.44;
+      ctx.save();
+      clipPillTorso(ctx, x, y, sx, sy, 0.36, 0.30);
+      // Cream shearling bomber collar
+      path([[sx - 0.21, sy + 0.05], [sx - 0.15, sy - 0.07], [sx, sy - 0.03], [sx + 0.15, sy - 0.07], [sx + 0.21, sy + 0.05]], 0.018, '#e8d7b5', true);
+      // Dark center jacket zip + vertical leather panels
+      path([[sx, sy - 0.03], [x, y - 0.05]], 0.018, '#261b12');
+      // Yellow/black survival vest shoulder straps
+      path([[sx - 0.14, sy - 0.05], [x - 0.14, y - 0.04]], 0.032, '#d4a634');
+      path([[sx + 0.14, sy - 0.05], [x + 0.14, y - 0.04]], 0.032, '#d4a634');
+      // Dual chest utility pockets
+      ctx.fillStyle = '#4a3525'; ctx.strokeStyle = ink; ctx.lineWidth = 0.013;
+      ctx.fillRect(x - 0.18, y + 0.05, 0.11, 0.10); ctx.strokeRect(x - 0.18, y + 0.05, 0.11, 0.10);
+      ctx.fillRect(x + 0.07, y + 0.05, 0.11, 0.10); ctx.strokeRect(x + 0.07, y + 0.05, 0.11, 0.10);
+      ctx.restore();
+    },
+    head: ({ ctx, path, ink, pose }) => {
+      if (pose.back) return;
+      const gx = 0.058 * (pose.gaze || 0);
+      // Bold 1961 dark horn-rimmed rectangular glasses
+      ctx.fillStyle = 'rgba(180, 218, 245, 0.22)';
+      ctx.strokeStyle = ink; ctx.lineWidth = 0.020;
+      ctx.fillRect(gx - 0.175, -0.025, 0.135, 0.102); ctx.strokeRect(gx - 0.175, -0.025, 0.135, 0.102);
+      ctx.fillRect(gx + 0.040, -0.025, 0.135, 0.102); ctx.strokeRect(gx + 0.040, -0.025, 0.135, 0.102);
+      path([[gx - 0.040, 0.035], [gx + 0.040, 0.035]], 0.020, ink);
+      path([[gx - 0.29, 0.045], [gx - 0.175, 0.045]], 0.016, ink);
+      path([[gx + 0.175, 0.045], [gx + 0.29, 0.045]], 0.016, ink);
+    }
   });
 
-  // 4. USAF EOD Engineer (Zone C Warhead Bay) + placeByHand() 3D Flashlight!
+  // 4. USAF EOD Engineer (Zone C Warhead Bay) — Tall narrow oval face, safety goggles + khaki collared utility shirt, ID badge & tool belt
   const eodEngineer = actor(scene, {
-    shirt: '#56644c', accent: '#2e382b', belt: '#33281d',
-    hair: 'short', hairColor: '#38271b', hat2d: 'helmet', hatColor: '#e0b328', hatAccent: '#1c1e22',
-    bodyType: 'thin', scale: (CHAR_RATIOS && CHAR_RATIOS.adult ? 1.0 : 1.0), emissiveFloor: 0.40
+    shirt: '#c7b286', accent: '#363b32', belt: '#2b221a', fabricPattern: 'none',
+    headShape: 'oval', bodyType: 'thin',
+    hair: 'short', hairColor: '#38271b',
+    scale: (CHAR_RATIOS && CHAR_RATIOS.adult ? 1.0 : 1.0), emissiveFloor: 0.40,
+    outfit: ({ ctx, path, ink, pose }) => {
+      const [x, y] = pose.hip || [0, 0.56];
+      const sx = x + (pose.lean || 0), sy = y + 0.50;
+      ctx.save();
+      clipPillTorso(ctx, x, y, sx, sy, 0.29, 0.25);
+      // Khaki shirt V-collar + dark olive undershirt
+      path([[sx - 0.075, sy + 0.05], [sx, sy - 0.07], [sx + 0.075, sy + 0.05]], 0.014, '#363f32', true);
+      path([[sx - 0.16, sy + 0.05], [sx - 0.10, sy - 0.05], [sx, sy - 0.05]], 0.014, '#b39c6f', true);
+      path([[sx + 0.16, sy + 0.05], [sx + 0.10, sy - 0.05], [sx, sy - 0.05]], 0.014, '#b39c6f', true);
+      // Button placket + 3 shirt buttons
+      path([[sx, sy - 0.06], [x, y - 0.05]], 0.012, '#7d6b4b');
+      for (const by of [sy - 0.13, sy - 0.23, sy - 0.33]) {
+        ctx.fillStyle = '#3a3226'; ctx.beginPath(); ctx.arc(sx, by, 0.013, 0, Math.PI * 2); ctx.fill();
+      }
+      // Dual buttoned chest pockets
+      ctx.fillStyle = '#b69f74'; ctx.strokeStyle = ink; ctx.lineWidth = 0.012;
+      ctx.fillRect(sx - 0.15, sy - 0.22, 0.095, 0.105); ctx.strokeRect(sx - 0.15, sy - 0.22, 0.095, 0.105);
+      ctx.fillRect(sx + 0.055, sy - 0.22, 0.095, 0.105); ctx.strokeRect(sx + 0.055, sy - 0.22, 0.095, 0.105);
+      // White/red EOD ID badge clipped on right chest
+      ctx.fillStyle = '#f5f6f8'; ctx.fillRect(sx + 0.068, sy - 0.20, 0.070, 0.085);
+      ctx.fillStyle = '#d12e2e'; ctx.fillRect(sx + 0.068, sy - 0.135, 0.070, 0.022);
+      ctx.strokeRect(sx + 0.068, sy - 0.20, 0.070, 0.085);
+      // Heavy tool pouches on utility belt
+      ctx.fillStyle = '#4a3520';
+      ctx.fillRect(x - 0.18, y - 0.085, 0.085, 0.095); ctx.strokeRect(x - 0.18, y - 0.085, 0.085, 0.095);
+      ctx.fillRect(x + 0.095, y - 0.085, 0.085, 0.095); ctx.strokeRect(x + 0.095, y - 0.085, 0.085, 0.095);
+      ctx.restore();
+    },
+    head: ({ ctx, path, ink, pose }) => {
+      if (pose.back) return;
+      const gx = 0.058 * (pose.gaze || 0);
+      // Clear industrial safety glasses with heavy top brow-bar + diagonal glint
+      ctx.fillStyle = 'rgba(220, 245, 255, 0.28)';
+      ctx.strokeStyle = '#334152'; ctx.lineWidth = 0.015;
+      ctx.fillRect(gx - 0.18, -0.022, 0.36, 0.098); ctx.strokeRect(gx - 0.18, -0.022, 0.36, 0.098);
+      path([[gx - 0.185, 0.076], [gx + 0.185, 0.076]], 0.024, ink);
+      path([[gx - 0.14, 0.00], [gx - 0.09, 0.055]], 0.010, 'rgba(255,255,255,0.65)');
+      path([[gx + 0.08, 0.00], [gx + 0.13, 0.055]], 0.010, 'rgba(255,255,255,0.65)');
+    }
   });
   const flashlight = new T.Group();
   const flBody = new T.Mesh(new T.CylinderGeometry(0.055, 0.048, 0.34, 12), darkMetalMat);
@@ -1296,11 +1447,51 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
   flashlight.add(flBody, flHead, flLens, flBeam);
   scene.add(flashlight);
 
-  // 5. Air Force General (Zone D War Room) + placeByHand() 3D Map Pointer!
+  // 5. Air Force General (Zone D War Room) — Tall angular older commander, handlebar mustache, age lines + USAF dress-blue uniform with tie, lapels, brass buttons & medals
   const general = actor(scene, {
-    shirt: '#32425c', accent: '#d9b54a', belt: '#1f232b',
-    hair: 'short', hairColor: '#8d9299', mustache: 'neat', hat2d: 'cap', hatColor: '#25334a', hatAccent: '#e8c454',
-    bodyType: 'tall', scale: 1.02, emissiveFloor: 0.38
+    shirt: '#253752', accent: '#e2be4a', belt: '#181e29', fabricPattern: 'none',
+    headShape: 'tapered', bodyType: 'tall', mustache: 'handlebar',
+    hair: 'short', hairColor: '#9aa0a8',
+    scale: 1.02, emissiveFloor: 0.38,
+    outfit: ({ ctx, oval, path, ink, pose }) => {
+      const [x, y] = pose.hip || [0, 0.64];
+      const sx = x + (pose.lean || 0), sy = y + 0.58;
+      ctx.save();
+      clipPillTorso(ctx, x, y, sx, sy, 0.32, 0.27);
+      // White dress shirt V-insert + dark navy necktie
+      path([[sx - 0.085, sy + 0.05], [sx, sy - 0.18], [sx + 0.085, sy + 0.05]], 0.014, '#f2f5fa', true);
+      path([[sx - 0.022, sy + 0.03], [sx + 0.022, sy + 0.03], [sx + 0.032, sy - 0.14], [sx, sy - 0.18], [sx - 0.032, sy - 0.14]], 0.010, '#162033', true);
+      // Tailored V-lapels
+      path([[sx - 0.085, sy + 0.05], [sx - 0.15, sy - 0.04], [sx - 0.11, sy - 0.09], [sx, sy - 0.18]], 0.014, '#1b2a42', true);
+      path([[sx + 0.085, sy + 0.05], [sx + 0.15, sy - 0.04], [sx + 0.11, sy - 0.09], [sx, sy - 0.18]], 0.014, '#1b2a42', true);
+      // Center coat seam + 3 gold brass buttons
+      path([[sx, sy - 0.18], [x, y - 0.05]], 0.014, ink);
+      for (const by of [sy - 0.24, sy - 0.34, sy - 0.44]) {
+        oval(sx + 0.032, by, 0.018, 0.018, '#e8c44c', 0.008);
+      }
+      // 3-stripe colorful military medal ribbon bar on left chest
+      ctx.fillStyle = '#d43535'; ctx.fillRect(sx + 0.068, sy - 0.16, 0.034, 0.040);
+      ctx.fillStyle = '#f0c43c'; ctx.fillRect(sx + 0.102, sy - 0.16, 0.034, 0.040);
+      ctx.fillStyle = '#3b7dd8'; ctx.fillRect(sx + 0.136, sy - 0.16, 0.034, 0.040);
+      ctx.strokeStyle = ink; ctx.lineWidth = 0.010; ctx.strokeRect(sx + 0.068, sy - 0.16, 0.102, 0.040);
+      // Gold shoulder epaulettes
+      ctx.fillStyle = '#e2be4a';
+      ctx.fillRect(sx - 0.24, sy - 0.01, 0.095, 0.042); ctx.strokeRect(sx - 0.24, sy - 0.01, 0.095, 0.042);
+      ctx.fillRect(sx + 0.145, sy - 0.01, 0.095, 0.042); ctx.strokeRect(sx + 0.145, sy - 0.01, 0.095, 0.042);
+      ctx.restore();
+    },
+    head: ({ ctx, path, pose }) => {
+      if (pose.back) return;
+      const gx = 0.058 * (pose.gaze || 0);
+      // Forehead worry lines + under-eye age creases + silver sideburns
+      path([[gx - 0.08, 0.175], [gx + 0.08, 0.175]], 0.010, 'rgba(65, 62, 72, 0.48)');
+      path([[gx - 0.06, 0.205], [gx + 0.06, 0.205]], 0.009, 'rgba(65, 62, 72, 0.36)');
+      path([[gx - 0.14, -0.025], [gx - 0.06, -0.032]], 0.010, 'rgba(70, 66, 78, 0.45)');
+      path([[gx + 0.06, -0.032], [gx + 0.14, -0.025]], 0.010, 'rgba(70, 66, 78, 0.45)');
+      ctx.fillStyle = '#9aa0a8';
+      ctx.fillRect(-0.295, -0.01, 0.034, 0.13);
+      ctx.fillRect(0.261, -0.01, 0.034, 0.13);
+    }
   });
   const mapPointer = new T.Group();
   const ptrRod = new T.Mesh(new T.CylinderGeometry(0.018, 0.022, 0.95, 8), woodMat);
@@ -1308,12 +1499,119 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
   mapPointer.add(ptrRod);
   scene.add(mapPointer);
 
-  // 6. Radar Officer (Zone D War Room)
+  // 6. Radar Officer (Zone D War Room) — Youthful wide face, round wire-rim glasses + striped sage knit sweater vest over white collared shirt & pocket pens
   const radarOfficer = actor(scene, {
-    shirt: '#455443', accent: '#2b332b', belt: '#222222',
+    shirt: '#586c5e', accent: '#eef2f6', belt: '#222624', fabricPattern: 'stripes',
+    headShape: 'wide', bodyType: 'thin',
     hair: 'spiky', hairColor: '#2b1e16',
-    bodyType: 'thin', scale: 0.98, emissiveFloor: 0.38
+    scale: 0.98, emissiveFloor: 0.38,
+    outfit: ({ ctx, path, ink, pose }) => {
+      const [x, y] = pose.hip || [0, 0.56];
+      const sx = x + (pose.lean || 0), sy = y + 0.50;
+      ctx.save();
+      clipPillTorso(ctx, x, y, sx, sy, 0.29, 0.25);
+      // White collared dress shirt V-neck + skinny dark tie under knit vest
+      path([[sx - 0.11, sy + 0.05], [sx, sy - 0.15], [sx + 0.11, sy + 0.05]], 0.018, '#f0f3f7', true);
+      path([[sx - 0.018, sy + 0.03], [sx + 0.018, sy + 0.03], [sx + 0.022, sy - 0.14], [sx - 0.022, sy - 0.14]], 0.008, '#232830', true);
+      // Knit V-neck ribbing border
+      path([[sx - 0.11, sy + 0.05], [sx, sy - 0.15], [sx + 0.11, sy + 0.05]], 0.022, '#344238');
+      // Shirt pocket protector with 2 pens on left chest
+      ctx.fillStyle = '#e8edf2'; ctx.strokeStyle = ink; ctx.lineWidth = 0.011;
+      ctx.fillRect(sx + 0.055, sy - 0.24, 0.082, 0.090); ctx.strokeRect(sx + 0.055, sy - 0.24, 0.082, 0.090);
+      path([[sx + 0.075, sy - 0.15], [sx + 0.075, sy - 0.11]], 0.014, '#d9382e');
+      path([[sx + 0.112, sy - 0.15], [sx + 0.112, sy - 0.11]], 0.014, '#2b6cb0');
+      ctx.restore();
+    },
+    head: ({ ctx, path, ink, pose }) => {
+      if (pose.back) return;
+      const gx = 0.058 * (pose.gaze || 0);
+      // Round wire-rim glasses + curved headset mic boom
+      ctx.strokeStyle = '#24222c'; ctx.lineWidth = 0.014;
+      ctx.fillStyle = 'rgba(205, 238, 255, 0.18)';
+      ctx.beginPath(); ctx.arc(gx - 0.095, 0.028, 0.068, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(gx + 0.095, 0.028, 0.068, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      path([[gx - 0.027, 0.032], [gx + 0.027, 0.032]], 0.014, '#24222c');
+      // Headset mic boom curving from left ear to cheek
+      path([[-0.30, -0.02], [-0.20, -0.10], [gx - 0.07, -0.095]], 0.016, ink);
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(gx - 0.065, -0.095, 0.022, 0, Math.PI * 2); ctx.fill();
+    }
   });
+
+  // ==================== ULTRA POLISH: 1-TO-1 HEAD-LOCKED 3D INKED HEADWEAR ====================
+  const BODY_HEAD_Y = { short: 0.46 + 0.44 + 0.318, thin: 0.56 + 0.50 + 0.318, tall: 0.64 + 0.58 + 0.318 };
+  function attachHeadgear(actorObj, type, bodyType = 'thin') {
+    const pivot = new T.Group();
+    pivot.userData.baseHeadY = BODY_HEAD_Y[bodyType] || BODY_HEAD_Y.thin;
+    pivot.position.set(0, pivot.userData.baseHeadY, 0.03);
+    const g = new T.Group();
+    // Local y=0 is EXACT 2D head center (hx, hy); top of head dome is at y = +0.26
+    if (type === 'farmer_cap') {
+      g.position.set(0, 0.16, 0);
+      const capMat = new T.MeshStandardMaterial({ color: '#4c5b3e', roughness: 0.72 });
+      const crown = new T.Mesh(new T.SphereGeometry(0.30, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), capMat);
+      crown.scale.set(1.06, 0.76, 0.72);
+      addOutline(crown, 1.055);
+      const brim = makeBox(0.38, 0.045, 0.22, capMat, 0.06, 0.01, 0.16, false, true);
+      const patch = makeBox(0.11, 0.075, 0.04, brassMat, 0, 0.11, 0.21, false);
+      g.add(crown, brim, patch);
+    } else if (type === 'flight_helmet') {
+      g.position.set(0, 0.14, 0);
+      const helmMat = new T.MeshStandardMaterial({ color: '#3b4a3a', roughness: 0.38, metalness: 0.35 });
+      const dome = new T.Mesh(new T.SphereGeometry(0.33, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), helmMat);
+      dome.scale.set(1.06, 0.84, 0.76);
+      addOutline(dome, 1.05);
+      const visor = makeBox(0.44, 0.10, 0.11, new T.MeshStandardMaterial({ color: '#141920', roughness: 0.12, metalness: 0.85 }), 0, 0.12, 0.21, false, true);
+      const stripe = makeBox(0.08, 0.22, 0.26, brassMat, 0, 0.17, 0.02, false);
+      g.add(dome, visor, stripe);
+    } else if (type === 'eod_hardhat') {
+      g.position.set(0, 0.16, 0);
+      const hhMat = new T.MeshStandardMaterial({ color: '#f0be24', roughness: 0.34, metalness: 0.18 });
+      const dome = new T.Mesh(new T.SphereGeometry(0.32, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.54), hhMat);
+      dome.scale.set(1.08, 0.80, 0.76);
+      addOutline(dome, 1.055);
+      const brim = new T.Mesh(new T.CylinderGeometry(0.36, 0.38, 0.045, 20), hhMat);
+      brim.scale.set(1.0, 1.0, 0.80);
+      brim.position.set(0, 0.01, 0.02);
+      addOutline(brim, 1.05);
+      const ridge = makeBox(0.08, 0.11, 0.34, darkMetalMat, 0, 0.20, 0, false);
+      g.add(dome, brim, ridge);
+    } else if (type === 'general_cap') {
+      g.position.set(0, 0.17, 0);
+      const navyMat = new T.MeshStandardMaterial({ color: '#24344d', roughness: 0.55 });
+      const crown = new T.Mesh(new T.CylinderGeometry(0.34, 0.28, 0.18, 20), navyMat);
+      crown.scale.set(1.06, 1.0, 0.76);
+      crown.position.y = 0.10;
+      addOutline(crown, 1.055);
+      const band = new T.Mesh(new T.CylinderGeometry(0.295, 0.295, 0.055, 20), brassMat);
+      band.scale.set(1.06, 1.0, 0.76);
+      band.position.y = 0.035;
+      const visor = makeBox(0.42, 0.04, 0.20, darkMetalMat, 0, 0.005, 0.16, false, true);
+      const badge = new T.Mesh(new T.SphereGeometry(0.052, 10, 10), brassMat);
+      badge.position.set(0, 0.12, 0.24);
+      g.add(crown, band, visor, badge);
+    } else if (type === 'radar_headset') {
+      g.position.set(0, 0.04, 0);
+      const band = new T.Mesh(new T.TorusGeometry(0.32, 0.032, 8, 20, Math.PI), darkMetalMat);
+      band.position.y = 0.04;
+      const earL = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 0.08, 12), darkMetalMat);
+      earL.rotation.z = Math.PI / 2; earL.position.set(-0.33, -0.02, 0.02);
+      const earR = earL.clone(); earR.position.x = 0.33;
+      g.add(band, earL, earR);
+    }
+    pivot.add(g);
+    actorObj.mesh.add(pivot);
+    return pivot;
+  }
+  function syncHeadgear(pivot, lean = 0, tilt = 0, hipOffsetY = 0) {
+    pivot.position.set(lean, pivot.userData.baseHeadY + hipOffsetY, 0.03);
+    pivot.rotation.z = tilt;
+  }
+  const farmerHat = attachHeadgear(farmer, 'farmer_cap', 'short');
+  const pilotHat = attachHeadgear(pilot, 'flight_helmet', 'thin');
+  const weaponsHat = attachHeadgear(weaponsOfficer, 'flight_helmet', 'short');
+  const eodHat = attachHeadgear(eodEngineer, 'eod_hardhat', 'thin');
+  const generalHat = attachHeadgear(general, 'general_cap', 'tall');
+  const radarHat = attachHeadgear(radarOfficer, 'radar_headset', 'thin');
 
   // ==================== ZERO-WOBBLE FLYING CAMERA RIG (18 BEATS) ====================
   // Strictly ZERO camBreath / sine-wave wobble!
@@ -1321,8 +1619,8 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
   // Deliberate Wide <-> Medium <-> Tight Close-Up / Macro shifts every 2.5-4.5s.
   const SHOTS = [
     // Beat 1 (0.00-3.55) MEDIUM: Two Mark 39 bombs diving cleanly through stormy night clouds
-    { t0: 0.00, t1: 1.85, fov: 52, p0: [-2.6, 20.6, 5.6], p1: [-0.6, 18.6, 4.4], l0: [0.0, 18.8, -0.5], l1: [0.0, 17.9, -0.5] },
-    { t0: 1.85, t1: 3.55, fov: 44, p0: [1.4, 18.4, 4.0], p1: [0.2, 17.2, 3.3], l0: [0.0, 18.0, -0.5], l1: [0.0, 17.0, -0.5] },
+    { t0: 0.00, t1: 1.65, fov: 54, p0: [-3.2, 21.0, 5.8], p1: [-1.0, 18.8, 4.6], l0: [0.0, 18.8, -0.5], l1: [0.0, 18.0, -0.5] },
+    { t0: 1.65, t1: 3.55, fov: 44, p0: [3.2, 17.6, 4.4], p1: [1.2, 16.8, 3.4], l0: [0.0, 18.2, -0.5], l1: [0.0, 17.2, -0.5] },
     // Beat 2 (3.55-7.35) MACRO: Cleanly framed close-up of trembling SW-4 low-voltage switch (zero edge crop)
     { t0: 3.55, t1: 7.35, fov: 42, p0: [11.95, 2.52, -4.65], p1: [11.60, 2.46, -4.95], l0: [11.65, 2.32, -7.65], l1: [11.65, 2.32, -7.65] },
     // Beat 3 (7.35-10.65) WIDE: 1961 Goldsboro farm, barn, pickup, FULL GOLDSBORO NC sign, Farmer walking out
@@ -1332,8 +1630,8 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
     // Beat 5 (13.60-16.50) MCU: Cutaway B-52 cockpit — BOTH Pilot & Weapons Officer framed cleanly in panic
     { t0: 13.60, t1: 16.50, fov: 48, p0: [-0.25, 19.35, 5.4], p1: [0.25, 19.28, 5.0], l0: [0.0, 19.05, 1.15], l1: [0.0, 19.05, 1.15] },
     // Beat 6 (16.50-19.95) MEDIUM: Bomb bay doors burst open, 2 Mark 39 hydrogen bombs release
-    { t0: 16.50, t1: 18.25, fov: 54, p0: [-4.0, 17.8, 2.6], p1: [-2.2, 16.2, 2.2], l0: [0.0, 17.2, -2.5], l1: [0.0, 16.0, -2.5] },
-    { t0: 18.25, t1: 19.95, fov: 46, p0: [2.4, 16.4, 2.4], p1: [1.4, 14.2, 2.0], l0: [0.0, 16.0, -2.5], l1: [0.0, 13.8, -2.5] },
+    { t0: 16.50, t1: 18.30, fov: 54, p0: [-4.4, 18.0, 2.8], p1: [-2.6, 16.2, 2.4], l0: [0.0, 17.2, -2.5], l1: [0.0, 16.0, -2.5] },
+    { t0: 18.30, t1: 19.95, fov: 46, p0: [4.0, 16.8, 3.4], p1: [1.8, 14.2, 2.2], l0: [0.0, 16.0, -2.5], l1: [0.0, 13.8, -2.5] },
     // Beat 7 (19.95-24.40) MEDIUM: 1x HIROSHIMA vs 200x MARK 39 scale comparison rig (100% framed in 9:16)
     { t0: 19.95, t1: 24.40, fov: 50, p0: [8.7, 19.8, 8.6], p1: [9.3, 19.7, 8.0], l0: [9.0, 19.5, 1.5], l1: [9.0, 19.5, 1.5] },
     // Beat 8 (24.40-28.20) MEDIUM: Farmyard — BOTH screaming Farmer AND plummeting Mark 39 bomb in frame!
@@ -1357,8 +1655,8 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
     // Beat 17 (50.00-53.70) MCU: 45-deg angled glide over East Coast map — FULL labels & plume to DC & NY
     { t0: 50.00, t1: 53.70, fov: 48, p0: [23.6, 4.15, 0.95], p1: [24.4, 4.05, 0.65], l0: [24.0, 1.15, -3.2], l1: [24.1, 1.15, -3.4] },
     // Beat 18 (53.70-58.00) WIDE: Dramatic pullback to full War Room — General & Officer in grim dread
-    { t0: 53.70, t1: 56.00, fov: 52, p0: [22.6, 2.65, 2.0], p1: [24.2, 2.85, 3.2], l0: [24.0, 1.70, -4.4], l1: [24.0, 1.75, -4.6] },
-    { t0: 56.00, t1: 58.00, fov: 58, p0: [24.8, 2.85, 3.2], p1: [23.8, 3.10, 4.8], l0: [24.0, 1.75, -4.6], l1: [24.0, 1.85, -5.0] }
+    { t0: 53.70, t1: 55.85, fov: 50, p0: [21.6, 2.55, 1.8], p1: [22.8, 2.70, 2.6], l0: [24.0, 1.75, -4.4], l1: [24.0, 1.80, -4.6] },
+    { t0: 55.85, t1: 58.00, fov: 58, p0: [26.2, 2.95, 3.8], p1: [24.0, 3.20, 4.8], l0: [24.0, 1.85, -4.8], l1: [24.0, 1.90, -5.0] }
   ];
 
   // Physical impact shakes ONLY (no idle wobble!)
@@ -1386,7 +1684,7 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
     let fov = s.fov;
 
     // Smooth 0.38s whip-flight transition from previous beat (ZERO teleporting!)
-    const whipDur = 0.38;
+    const whipDur = 0.34;
     if (idx > 0 && (t - s.t0) < whipDur) {
       const prev = SHOTS[idx - 1];
       const w = smootherstep(0, 1, (t - s.t0) / whipDur);
@@ -1410,6 +1708,12 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
       }
     }
 
+    // Track active whip-flight energy for crisp kinetic motion-blur streaks
+    let whipEnergy = 0;
+    if (idx > 0 && (t - s.t0) < whipDur) {
+      whipEnergy = Math.sin(((t - s.t0) / whipDur) * Math.PI);
+    }
+    camera.userData.whipEnergy = whipEnergy;
     camera.fov = fov;
     camera.updateProjectionMatrix();
     camera.position.set(px + sx, py + sy, pz);
@@ -1471,6 +1775,24 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
         hctx.beginPath();
         hctx.moveTo(Math.cos(a) * 430, Math.sin(a) * 620);
         hctx.lineTo(Math.cos(a) * 760, Math.sin(a) * 1080);
+        hctx.stroke();
+      }
+      hctx.restore();
+    }
+
+    // Crisp kinetic whip-pan streaks during active whip-flight camera transitions
+    const we = camera.userData.whipEnergy || 0;
+    if (we > 0.05) {
+      hctx.save();
+      hctx.fillStyle = `rgba(210, 228, 255, ${we * 0.22})`;
+      hctx.fillRect(0, 0, 1080, 1920);
+      hctx.strokeStyle = `rgba(255, 255, 255, ${we * 0.55})`;
+      hctx.lineWidth = 6;
+      for (let i = 0; i < 18; i++) {
+        const yy = ((i * 113 + Math.floor(t * 60) * 47) % 1920);
+        hctx.beginPath();
+        hctx.moveTo(0, yy);
+        hctx.lineTo(1080, yy + (i % 2 === 0 ? 40 : -40));
         hctx.stroke();
       }
       hctx.restore();
@@ -1722,7 +2044,8 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
         fExpr = 'surprised';
         fMouth = 0.85;
       }
-      farmer.pose(camera, { at: [fx, 0.04, fz], floor: 0.04, hip: [0, 0.56 + breathY], lean: fLean, tilt: fTilt, blink: actorBlink, expression: fExpr, hands: fHands, feet: fFeet, mouth: fMouth });
+      farmer.pose(camera, { at: [fx, 0.04, fz], floor: 0.04, hip: [0, 0.46 + breathY], lean: fLean, tilt: fTilt, blink: actorBlink, expression: fExpr, hands: fHands, feet: fFeet, mouth: fMouth });
+      syncHeadgear(farmerHat, fLean, fTilt, breathY);
     }
 
     // 6b. Pilot & Weapons Officer (Zone B Cockpit): full panic/scream wrestling controls
@@ -1731,15 +2054,17 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
       pilot.pose(camera, {
         at: [-0.68, 18.22, 1.15], floor: 18.22,
         lean: 0.12 + jolt * 0.05, tilt: jolt * 0.12,
-        hands: [[-0.46, 1.18 + jolt * 0.12], [0.44, 1.22 - jolt * 0.12]],
+        hands: [[-0.50, 1.28 + jolt * 0.12], [0.48, 1.32 - jolt * 0.12]],
         expression: 'surprised', mouth: 0.95
       });
+      syncHeadgear(pilotHat, 0.12 + jolt * 0.05, jolt * 0.12, 0);
       weaponsOfficer.pose(camera, {
         at: [0.68, 18.22, 1.15], floor: 18.22,
         lean: -0.12 - jolt * 0.05, tilt: -jolt * 0.10,
-        hands: [[-0.46, 1.26 + jolt * 0.12], [0.44, 1.24 - jolt * 0.12]],
+        hands: [[-0.50, 1.32 + jolt * 0.12], [0.48, 1.30 - jolt * 0.12]],
         expression: 'surprised', mouth: 0.92
       });
+      syncHeadgear(weaponsHat, -0.12 - jolt * 0.05, -jolt * 0.10, 0);
     }
 
     // 6c. EOD Engineer (Zone C Warhead Bay) + STRICT Hand-Anchored 3D Flashlight Lifecycle!
@@ -1752,7 +2077,7 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
         ex = lerp(9.6, 10.35, u);
         ez = lerp(-5.1, -5.4, u);
         eLean = 0.12;
-        eHands = [[-0.32, 0.72], [0.44, 1.06 + Math.sin(t * 4) * 0.04]];
+        eHands = [[-0.44, 0.92], [0.50, 1.18 + Math.sin(t * 4) * 0.04]];
         eExpr = t >= 33.4 ? 'surprised' : 'angry';
         eMouth = t >= 33.4 ? 0.75 : 0.15;
       } else if (t < 39.35) {
@@ -1780,6 +2105,7 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
         holdingActive = false;
       }
       const eRes = eodEngineer.pose(camera, { at: [ex, 0.14, ez], floor: 0.14, lean: eLean, expression: eExpr, hands: eHands, mouth: eMouth });
+      syncHeadgear(eodHat, eLean, 0, 0);
       if (eRes && eRes.hands && eRes.hands[1]) {
         flashlight.position.copy(eRes.hands[1]);
         flashlight.rotation.set(0, holdingActive ? -0.45 : -0.1, holdingActive ? 0.12 : -0.95);
@@ -1792,25 +2118,27 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
       const dread = clamp01((t - 53.7) / 2.2);
       const gx = lerp(22.75, 22.6, dread);
       const gz = lerp(-5.25, -5.05, dread);
-      const gHands = dread > 0.35
-        ? [[-0.26, 0.52], [0.28, 0.48]]
-        : [[-0.36, shock > 0.2 ? 1.15 : 0.62], [0.46, 0.96 + Math.sin(t * 6) * 0.04]];
+      const gHands = dread > 0.45
+        ? [[-0.42, 1.12], [0.42, 1.02]]
+        : [[-0.46, 1.32], [0.50, 1.24 + Math.sin(t * 6) * 0.05]];
       const gRes = general.pose(camera, {
-        at: [gx, 0.14, gz], floor: 0.14, lean: lerp(0.14, -0.05, dread),
-        hands: gHands, expression: dread > 0.45 ? 'sad' : 'surprised', mouth: dread > 0.45 ? 0.1 : 0.8
+        at: [gx, 0.42, gz], floor: 0.42, lean: lerp(0.10, -0.04, dread),
+        hands: gHands, expression: dread > 0.45 ? 'sad' : 'surprised', mouth: dread > 0.45 ? 0 : 0.85
       });
+      syncHeadgear(generalHat, lerp(0.10, -0.04, dread), 0, 0);
       if (gRes && gRes.hands && gRes.hands[1]) {
         mapPointer.position.copy(gRes.hands[1]);
-        mapPointer.rotation.set(0, -0.25, dread > 0.35 ? -1.1 : -0.28);
+        mapPointer.rotation.set(0, -0.25, dread > 0.45 ? -0.95 : -0.22);
       }
 
       const rx = lerp(25.35, 25.25, shock);
       const rz = lerp(-5.25, -5.15, shock);
       radarOfficer.pose(camera, {
-        at: [rx, 0.14, rz], floor: 0.14, lean: -0.14,
-        hands: [[-0.44, t >= 50.0 ? 1.08 : 1.24], [0.42, 1.22 + Math.sin(t * 14) * 0.05]],
-        expression: 'surprised', mouth: 0.85
+        at: [rx, 0.42, rz], floor: 0.42, lean: -0.12,
+        hands: [[-0.48, 1.34], [0.48, 1.32 + Math.sin(t * 14) * 0.06]],
+        expression: 'surprised', mouth: 0.88
       });
+      syncHeadgear(radarHat, -0.12, 0, 0);
     }
 
     // 7. Render + 2D Comic HUD
@@ -1830,8 +2158,6 @@ function createStory(THREE, targetCanvas, reqW, reqH) {
     drawAt,
     scene,
     camera,
-    // Composite canvas: drawHUD draws WebGL + 2D captions/VFX onto outCanvas;
-    // harness captures renderer.domElement, so point it at the composite.
     renderer: { domElement: outCanvas }
   };
 }
