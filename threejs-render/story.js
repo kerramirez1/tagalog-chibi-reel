@@ -1,7 +1,7 @@
 // Self-contained Three.js Stickman Animation: Pedro at ang Nawawalang Disyembre 31, 1844
 // Inlines stickman.js, props_wardrobe.js, and camera_bg_rig.js for zero-dependency cloud rendering.
 
-var stickmanKit = (typeof stickmanKit === 'function') ? stickmanKit : (function() {
+var stickmanKit = (function() { // always use inlined kit; harness prepends an older assets/stickman.js with divergent helper signatures
 // Optional drawing + motion + inked-3D environment + Blender-style lighting & PBR primitives.
 // All time comes from the caller, in seconds. Local coordinates are meters (+Y up).
 function stickmanKit(T) {
