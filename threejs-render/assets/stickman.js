@@ -581,7 +581,82 @@ function stickmanKit(T) {
     const extR=u<0.35?0:(u<0.65?smootherstep((u-0.35)/0.30):smootherstep((1-u)/0.35));
     return {pos,propPos:pos,extG,extR,transferred:u>=0.5};
   }
+  // Procedural PBR texture sets ({ map, bumpMap, roughnessMap }) for Blender-like surface relief.
+  function _wrapTex(cv,rx=2,ry=2,isColor=true){
+    const tex=new T.CanvasTexture(cv);
+    if(isColor)tex.colorSpace=T.SRGBColorSpace;
+    tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(rx,ry);
+    return tex;
+  }
+  function pbrBrickTex(opts={}){
+    const {rx=3,ry=2,seed=88}=opts;
+    let s=seed>>>0;const rnd=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+    const cC=document.createElement('canvas'),cB=document.createElement('canvas'),cR=document.createElement('canvas');
+    cC.width=cC.height=cB.width=cB.height=cR.width=cR.height=256;
+    const ctx=cC.getContext('2d'),btx=cB.getContext('2d'),rtx=cR.getContext('2d');
+    ctx.fillStyle='#191522';ctx.fillRect(0,0,256,256);
+    btx.fillStyle='#202020';btx.fillRect(0,0,256,256);
+    rtx.fillStyle='#f0f0f0';rtx.fillRect(0,0,256,256);
+    for(let r=0;r<12;r++){
+      const y=r*22,off=(r%2)*24;
+      for(let col=-1;col<7;col++){
+        const x=col*48+off,v=Math.floor(42+rnd()*26);
+        ctx.fillStyle=`rgb(${v+30},${v+2},${v+6})`;ctx.fillRect(x+2,y+2,44,18);
+        const bv=Math.floor(175+rnd()*55);
+        btx.fillStyle=`rgb(${bv},${bv},${bv})`;btx.fillRect(x+3,y+3,42,16);
+        const rv=Math.floor(170+rnd()*50);
+        rtx.fillStyle=`rgb(${rv},${rv},${rv})`;rtx.fillRect(x+2,y+2,44,18);
+      }
+    }
+    return {map:_wrapTex(cC,rx,ry,true),bumpMap:_wrapTex(cB,rx,ry,false),roughnessMap:_wrapTex(cR,rx,ry,false)};
+  }
+  function pbrWoodTex(opts={}){
+    const {base='#56331d',line='#241208',rx=3,ry=3,seed=104}=opts;
+    let s=seed>>>0;const rnd=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+    const cC=document.createElement('canvas'),cB=document.createElement('canvas'),cR=document.createElement('canvas');
+    cC.width=cC.height=cB.width=cB.height=cR.width=cR.height=256;
+    const ctx=cC.getContext('2d'),btx=cB.getContext('2d'),rtx=cR.getContext('2d');
+    ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
+    btx.fillStyle='#909090';btx.fillRect(0,0,256,256);
+    rtx.fillStyle='#686868';rtx.fillRect(0,0,256,256);
+    for(let i=0;i<8;i++){
+      const y=i*32;
+      ctx.fillStyle=i%2?'rgba(0,0,0,0.08)':'rgba(255,215,170,0.05)';ctx.fillRect(0,y,256,32);
+      ctx.strokeStyle=line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();
+      btx.strokeStyle='#222';btx.lineWidth=3;btx.beginPath();btx.moveTo(0,y);btx.lineTo(256,y);btx.stroke();
+      rtx.strokeStyle='#d8d8d8';rtx.lineWidth=3;rtx.beginPath();rtx.moveTo(0,y);rtx.lineTo(256,y);rtx.stroke();
+      for(let g=0;g<12;g++){
+        const gy=y+rnd()*30;
+        btx.fillStyle=rnd()<.5?'rgba(255,255,255,0.12)':'rgba(0,0,0,0.12)';
+        btx.fillRect(0,gy,256,1.5);
+      }
+    }
+    return {map:_wrapTex(cC,rx,ry,true),bumpMap:_wrapTex(cB,rx,ry,false),roughnessMap:_wrapTex(cR,rx,ry,false)};
+  }
+  function pbrCobbleTex(opts={}){
+    const {rx=5,ry=5,wet=true,seed=1952}=opts;
+    let s=seed>>>0;const rnd=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+    const cC=document.createElement('canvas'),cB=document.createElement('canvas'),cR=document.createElement('canvas');
+    cC.width=cC.height=cB.width=cB.height=cR.width=cR.height=512;
+    const ctx=cC.getContext('2d'),btx=cB.getContext('2d'),rtx=cR.getContext('2d');
+    ctx.fillStyle='#131724';ctx.fillRect(0,0,512,512);
+    btx.fillStyle='#181818';btx.fillRect(0,0,512,512);
+    rtx.fillStyle=wet?'#505050':'#e0e0e0';rtx.fillRect(0,0,512,512);
+    for(let r=0;r<16;r++){
+      const y=r*32,off=(r%2)*24;
+      for(let col=-1;col<12;col++){
+        const x=col*48+off,v=Math.floor(28+rnd()*24);
+        ctx.fillStyle=`rgb(${v},${v+5},${v+16})`;ctx.fillRect(x+2,y+2,44,28);
+        const bv=Math.floor(170+rnd()*65);
+        btx.fillStyle=`rgb(${bv},${bv},${bv})`;btx.fillRect(x+3,y+3,42,26);
+        const rv=wet?Math.floor(35+rnd()*55):Math.floor(165+rnd()*55);
+        rtx.fillStyle=`rgb(${rv},${rv},${rv})`;rtx.fillRect(x+2,y+2,44,28);
+      }
+    }
+    return {map:_wrapTex(cC,rx,ry,true),bumpMap:_wrapTex(cB,rx,ry,false),roughnessMap:_wrapTex(cR,rx,ry,false)};
+  }
   return {mix,ease,backOut,spring,whipMix,shake,keys,aim,limb,inked,truss,canyonTex,waterTex,actor,
     smootherstep,CHAR_RATIOS,patchStableShadows,snapShadowCenter,comicDaylight,glowLamp,lightShaft,
-    softSmoke,lipSyncEnvelope,pillActor,walkTo,actionPushProp,actionPunch,actionPull,actionHandOver};
+    softSmoke,lipSyncEnvelope,pillActor,walkTo,actionPushProp,actionPunch,actionPull,actionHandOver,
+    pbrBrickTex,pbrWoodTex,pbrCobbleTex};
 }
