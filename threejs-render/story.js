@@ -1,4 +1,4 @@
-// Self-contained Three.js Stickman Animation: Pedro Disyembre 31 1844 (v2)
+// Self-contained Three.js Stickman Animation: Pedro Disyembre 31 1844 (v2 - v3 Connected 3D World + Zero-Wobble Flying Camera + Round 6-10 Realism)
 // Optional drawing + motion + inked-3D environment + Blender-style lighting & PBR primitives.
 // All time comes from the caller, in seconds. Local coordinates are meters (+Y up).
 function stickmanKit(T) {
@@ -2367,14 +2367,14 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9ec8eb);
-  scene.fog = new THREE.FogExp2(0xdce8f4, 0.008);
+  scene.fog = new THREE.FogExp2(0xdce8f4, 0.0065);
 
-  const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 220);
+  const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 240);
 
   // Initialize upgraded skill kits
   const kit = stickmanKit(THREE);
@@ -2384,7 +2384,7 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   const hWall = (w, h, thick, holes, mat) => props.buildHoleWall(w, h, holes.map(o => [o.x, o.y - o.h/2, o.w, o.h]), { thickness: thick, material: mat });
   kit.patchStableShadows();
 
-  // Lighting rig (dynamically tinted per zone in drawAt)
+  // Lighting rig (smoothly interpolated across connected 3D world flights)
   const hemi = new THREE.HemisphereLight(0xfff4df, 0x6a5c4f, 0.95);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1d6, 1.55);
@@ -2392,8 +2392,8 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 90;
-  const S_EXT = 14;
+  sun.shadow.camera.far = 95;
+  const S_EXT = 16;
   sun.shadow.camera.left = -S_EXT;
   sun.shadow.camera.right = S_EXT;
   sun.shadow.camera.top = S_EXT;
@@ -2414,11 +2414,79 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   const creamPlasterTex = props.makePaintedTex({ color: 0xf2e6cf, seed: 44 });
   const brickTex = kit.pbrBrickTex({ base: '#9e4e3a', mortar: '#d8ccb8', seed: 55 });
   const cobbleTex = kit.pbrCobbleTex({ base: '#8e8a82', grout: '#55514a', seed: 66 });
+  cobbleTex.map.wrapS = cobbleTex.map.wrapT = THREE.RepeatWrapping;
+  cobbleTex.map.repeat.set(9, 2.5);
+  cobbleTex.bumpMap.wrapS = cobbleTex.bumpMap.wrapT = THREE.RepeatWrapping;
+  cobbleTex.bumpMap.repeat.set(9, 2.5);
 
-  const inkEdge = (mesh, col = 0x1e1824) => {
-    kit.inked(mesh, 22, col);
-    return mesh;
-  };
+  const darkWoodMat = new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.78 });
+  const medWoodMat = new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.82 });
+  const trimStoneMat = new THREE.MeshStandardMaterial({ color: 0xc8beae, roughness: 0.88 });
+  const aoMat = new THREE.MeshBasicMaterial({ color: 0x120e0b, transparent: true, opacity: 0.28, depthWrite: false });
+
+  // Helper: Grounded contact shadow (AO strip) under furniture/counters/beds
+  function addContactAO(parent, w, d, x, z, y = 0.012) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), aoMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+
+  // Helper: Architectural molding, baseboard, and corner timber columns (Round 6 Realism)
+  function addRoomArchitecture(parent, roomW, roomH, backZ, sideX, opts = {}) {
+    const trimCol = opts.mat || darkWoodMat;
+    // Crown molding along top of back wall
+    const crown = rBox(roomW + 0.1, 0.20, 0.22, 0.02, trimCol);
+    crown.position.set(0, roomH - 0.16, backZ + 0.16);
+    parent.add(crown);
+    // Baseboard along bottom of back wall
+    const baseB = rBox(roomW + 0.1, 0.18, 0.12, 0.015, trimCol);
+    baseB.position.set(0, 0.09, backZ + 0.15);
+    parent.add(baseB);
+    // Vertical timber pilasters / columns framing left, center-flanks, right
+    const xs = opts.pilasters || [-sideX + 0.15, sideX - 0.15];
+    xs.forEach((px) => {
+      const col = rBox(0.24, roomH, 0.26, 0.03, trimCol);
+      col.position.set(px, roomH * 0.5, backZ + 0.16);
+      col.castShadow = true; col.receiveShadow = true;
+      parent.add(col);
+      // Column plinth
+      const plinth = rBox(0.34, 0.28, 0.34, 0.02, trimCol);
+      plinth.position.set(px, 0.14, backZ + 0.16);
+      parent.add(plinth);
+    });
+    // Exposed ceiling rafters
+    if (opts.rafters) {
+      for (let rx = -sideX + 1.1; rx <= sideX - 1.1; rx += 2.2) {
+        const rafter = rBox(0.18, 0.22, 5.8, 0.02, trimCol);
+        rafter.position.set(rx, roomH - 0.24, backZ + 3.0);
+        parent.add(rafter);
+      }
+    }
+  }
+
+  // Helper: Sculpted colonial brass hanging lantern housing (replaces bare glowing orbs!)
+  function addSculptedLantern(parent, pos, opts = {}) {
+    const g = new THREE.Group();
+    const brass = new THREE.MeshStandardMaterial({ color: 0x3b2c1d, roughness: 0.45, metalness: 0.65 });
+    const glass = new THREE.MeshStandardMaterial({ color: opts.color || 0xffd27a, emissive: opts.color || 0xffb84d, emissiveIntensity: 1.4, roughness: 0.25 });
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.55, 8), brass);
+    chain.position.y = 0.48;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.16, 6), brass);
+    cap.position.y = 0.18;
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.26, 6), glass);
+    core.position.y = 0.0;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.10, 0.07, 6), brass);
+    base.position.y = -0.15;
+    g.add(chain, cap, core, base);
+    g.position.set(pos[0], pos[1], pos[2]);
+    parent.add(g);
+    const pt = new THREE.PointLight(opts.color || 0xffcf78, opts.intensity || 1.35, opts.distance || 8.5, 1.8);
+    pt.position.set(pos[0], pos[1] - 0.05, pos[2]);
+    parent.add(pt);
+    return g;
+  }
 
   // Helper: create crisp CanvasTexture sign/calendar/poster
   function makeSignMesh(w, h, drawFn, opts = {}) {
@@ -2447,20 +2515,18 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     return grp;
   }
 
-  // Helper: build detailed burlap rice sack (rounded & cinched at top, never a raw sphere/box)
+  // Helper: build detailed burlap rice sack
   function buildRiceSack(labelText = 'BIGAS', scale = 1.0) {
     const g = new THREE.Group();
     const cv = document.createElement('canvas');
     cv.width = 512; cv.height = 512;
     const cx = cv.getContext('2d');
     cx.fillStyle = '#d6bc8e'; cx.fillRect(0, 0, 512, 512);
-    // Woven burlap crosshatch
-    cx.strokeStyle = 'rgba(120,86,48,0.22)'; cx.lineWidth = 2;
+    cx.strokeStyle = 'rgba(120,86,48,0.25)'; cx.lineWidth = 2;
     for (let i = 0; i < 512; i += 10) {
       cx.beginPath(); cx.moveTo(i, 0); cx.lineTo(i, 512); cx.stroke();
       cx.beginPath(); cx.moveTo(0, i); cx.lineTo(512, i); cx.stroke();
     }
-    // Red stripe band + BIGAS text
     cx.fillStyle = '#a83328'; cx.fillRect(0, 195, 512, 118);
     cx.fillStyle = '#f8f0dc'; cx.font = 'bold 88px Georgia, serif';
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
@@ -2472,7 +2538,6 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     body.scale.set(1.0, 1.32, 0.86);
     body.position.y = 0.44;
     body.castShadow = true; body.receiveShadow = true;
-    // Cinched rope tie & ruffled top
     const rope = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.032, 8, 18), new THREE.MeshStandardMaterial({ color: 0x6e4724, roughness: 0.9 }));
     rope.rotation.x = Math.PI / 2; rope.position.y = 0.86;
     const topRuffle = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.20, 12), new THREE.MeshStandardMaterial({ color: 0xcab082, roughness: 0.92 }));
@@ -2483,10 +2548,10 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     return g;
   }
 
-  // Helper: build clay jar / bottle / basket clutter
+  // Helper: varied shelf props (clay jar, corked glass bottle, woven basket)
   function buildJar(r, h, col) {
     const g = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 });
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.06 });
     const body = rCyl(r, r * 0.82, h, 0.03, mat);
     body.position.y = h * 0.5;
     const lip = new THREE.Mesh(new THREE.TorusGeometry(r * 0.68, 0.025, 8, 14), mat);
@@ -2495,12 +2560,37 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     return g;
   }
 
+  function buildGlassBottle(h, col) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.22, metalness: 0.12 });
+    const body = rCyl(0.085, 0.085, h * 0.62, 0.02, mat);
+    body.position.y = h * 0.31;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.055, h * 0.32, 10), mat);
+    neck.position.y = h * 0.76;
+    const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0xb88b54, roughness: 0.9 }));
+    cork.position.y = h * 0.95;
+    g.add(body, neck, cork);
+    return g;
+  }
+
+  function buildSpiceBasket(r = 0.16, h = 0.15) {
+    const g = new THREE.Group();
+    const bMat = new THREE.MeshStandardMaterial({ color: 0xc29152, roughness: 0.92 });
+    const tub = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.78, h, 14), bMat);
+    tub.position.y = h * 0.5;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 6, 14), new THREE.MeshStandardMaterial({ color: 0x8f6232, roughness: 0.9 }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = h;
+    const fill = new THREE.Mesh(new THREE.SphereGeometry(r * 0.86, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd9a03b, roughness: 0.88 }));
+    fill.scale.set(1, 0.42, 1); fill.position.y = h * 0.95;
+    g.add(tub, rim, fill);
+    return g;
+  }
+
   function tintActor(act, hexCol, strength = 0.22) {
     if (!act || !act.mesh || !act.mesh.material || !act.mesh.material.color) return;
     act.mesh.material.color.setHex(0xffffff).lerp(new THREE.Color(hexCol), strength);
   }
 
-  // Helper: mark actor meshes so auditFrame() skips them as occluders
   function registerActor(act, name, height = 1.78) {
     act.mesh.userData.__isActor = true;
     act.shadow.userData.__isActor = true;
@@ -2509,61 +2599,110 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   }
 
   // =========================================================================
+  // ONE CONNECTED 1844 MANILA 3D WORLD (ZERO TELEPORTING — CONTINUOUS STREET!)
+  // Z1 Tindahan (X=0) -> Z2 Bedroom (X=12) -> Z3 Plaza (X=26) -> Z4 Palace (X=40) -> Z5 Kitchen (X=52)
+  // =========================================================================
+  const X_Z1 = 0;
+  const X_Z2 = 12;
+  const X_Z3 = 26;
+  const X_Z4 = 40;
+  const X_Z5 = 52;
+
+  // Continuous 1844 Manila Cobblestone Avenue & Curbstones connecting ALL 5 zones!
+  const mainStreet = new THREE.Mesh(
+    new THREE.PlaneGeometry(88, 22),
+    new THREE.MeshStandardMaterial({ map: cobbleTex.map, bumpMap: cobbleTex.bumpMap, bumpScale: 0.035, roughness: 0.92 })
+  );
+  mainStreet.rotation.x = -Math.PI / 2;
+  mainStreet.position.set(26, -0.02, 7.2);
+  mainStreet.receiveShadow = true;
+  scene.add(mainStreet);
+
+  // Stone curbstone dividing interior sidewalks & street
+  const curbMat = new THREE.MeshStandardMaterial({ color: 0x767068, roughness: 0.92 });
+  const curbstone = rBox(82, 0.14, 0.30, 0.03, curbMat);
+  curbstone.position.set(26, 0.05, 2.75);
+  curbstone.receiveShadow = true;
+  scene.add(curbstone);
+
+  // Connecting colonial street lamp posts along the street between zones (creates rich 3D parallax during whip-flights!)
+  [6.0, 17.5, 34.5, 46.2].forEach((lx) => {
+    const post = new THREE.Group();
+    const pole = rCyl(0.06, 0.10, 3.6, 0.02, new THREE.MeshStandardMaterial({ color: 0x26242a, roughness: 0.55, metalness: 0.6 }));
+    pole.position.y = 1.8;
+    const arm = rBox(0.65, 0.08, 0.08, 0.02, new THREE.MeshStandardMaterial({ color: 0x26242a, roughness: 0.55, metalness: 0.6 }));
+    arm.position.set(0.28, 3.55, 0);
+    const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 1), new THREE.MeshStandardMaterial({ color: 0xffe09c, emissive: 0xffbe55, emissiveIntensity: 1.1 }));
+    bulb.position.set(0.55, 3.35, 0);
+    post.add(pole, arm, bulb);
+    post.position.set(lx, 0, 2.25);
+    scene.add(post);
+  });
+
+  // Connecting exterior colonial stucco dividers between adjoining buildings (so flying between zones looks like a continuous street block!)
+  [6.0, 46.2].forEach((bx) => {
+    const alleyWall = rBox(2.2, 5.4, 0.45, 0.04, new THREE.MeshStandardMaterial({ map: brickTex.map, bumpMap: brickTex.bumpMap, bumpScale: 0.03, roughness: 0.9 }));
+    alleyWall.position.set(bx, 2.7, -2.9);
+    const eave = rBox(2.4, 0.25, 1.1, 0.03, new THREE.MeshStandardMaterial({ color: 0x7a3426, roughness: 0.85 }));
+    eave.position.set(bx, 5.35, -2.55);
+    scene.add(alleyWall, eave);
+  });
+
+  // =========================================================================
   // ZONE 1 (X = 0): TINDAHAN NI ALING ROSA (1844 MANILA STOREFRONT & COUNTER)
   // =========================================================================
   const Z1 = new THREE.Group();
-  Z1.position.set(0, 0, 0);
+  Z1.position.set(X_Z1, 0, 0);
   scene.add(Z1);
 
-  // Cobblestone street + wooden shop interior floor
-  const z1Street = new THREE.Mesh(new THREE.PlaneGeometry(24, 18), new THREE.MeshStandardMaterial({ map: cobbleTex.map, bumpMap: cobbleTex.bumpMap, bumpScale: 0.03, roughness: 0.92 }));
-  z1Street.rotation.x = -Math.PI / 2; z1Street.position.set(0, 0, 4.5); z1Street.receiveShadow = true;
-  Z1.add(z1Street);
-  const z1Floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 6.2), new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.82 }));
+  const z1Floor = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.14, 6.2), medWoodMat);
   z1Floor.position.set(0, -0.05, -0.8); z1Floor.receiveShadow = true;
   Z1.add(z1Floor);
 
-  // Back wall + left/right walls with wainscoting & real window opening (buildHoleWall)
-  const z1BackWall = new THREE.Mesh(new THREE.BoxGeometry(10.2, 5.4, 0.25), new THREE.MeshStandardMaterial({ map: warmWallTex, roughness: 0.88 }));
-  z1BackWall.position.set(0, 2.7, -3.2); z1BackWall.receiveShadow = true;
+  const z1BackWall = new THREE.Mesh(new THREE.BoxGeometry(10.2, 5.5, 0.26), new THREE.MeshStandardMaterial({ map: warmWallTex, roughness: 0.88 }));
+  z1BackWall.position.set(0, 2.75, -3.2); z1BackWall.receiveShadow = true;
   Z1.add(z1BackWall);
-  const z1Wainscot = new THREE.Mesh(new THREE.BoxGeometry(10.1, 1.25, 0.28), new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.82 }));
-  z1Wainscot.position.set(0, 0.625, -3.14);
-  Z1.add(z1Wainscot);
-  const z1LeftWall = hWall(6.4, 5.4, 0.25, [{ x: 0.2, y: 2.2, w: 1.5, h: 1.7 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
+  const z1Wainscot = new THREE.Mesh(new THREE.BoxGeometry(10.1, 1.28, 0.30), darkWoodMat);
+  z1Wainscot.position.set(0, 0.64, -3.14);
+  const z1ChairRail = rBox(10.15, 0.09, 0.34, 0.02, darkWoodMat);
+  z1ChairRail.position.set(0, 1.30, -3.12);
+  Z1.add(z1Wainscot, z1ChairRail);
+
+  const z1LeftWall = hWall(6.4, 5.5, 0.26, [{ x: 0.2, y: 2.2, w: 1.5, h: 1.7 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
   z1LeftWall.rotation.y = Math.PI / 2; z1LeftWall.position.set(-4.8, 0, -0.2);
   Z1.add(z1LeftWall);
-  const z1RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.4, 6.4), new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
-  z1RightWall.position.set(4.8, 2.7, -0.2);
+  // Right wall has real arched colonial doorway opening connecting toward Z2!
+  const z1RightWall = hWall(6.4, 5.5, 0.26, [{ x: 0.5, y: 1.35, w: 1.4, h: 2.55 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
+  z1RightWall.rotation.y = Math.PI / 2; z1RightWall.position.set(4.8, 0, -0.2);
   Z1.add(z1RightWall);
 
-  // High timber roofline (at y = 4.55 — completely clear of ALL signs & calendar!)
-  const z1RoofBeam = rBox(10.4, 0.28, 0.35, 0.04, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.8 }));
-  z1RoofBeam.position.set(0, 4.55, 0.35);
+  // Architectural moldings, pilasters & exposed rafters (Round 6 Realism)
+  addRoomArchitecture(Z1, 9.8, 5.4, -3.2, 4.7, { pilasters: [-4.55, -2.35, 2.35, 4.55], rafters: true });
+
+  const z1RoofBeam = rBox(10.6, 0.30, 0.42, 0.04, darkWoodMat);
+  z1RoofBeam.position.set(0, 4.82, 0.45);
   Z1.add(z1RoofBeam);
 
-  // Hero Shop Signboard mounted HIGH & CLEAR at y = 4.10 (ZERO awning crossing it!)
-  const z1ShopSign = makeSignMesh(4.2, 0.62, (ctx, w, h) => {
+  // Hero Shop Signboard mounted HIGH & CLEANLY framed (slightly narrower 3.85m so NEVER clipped!)
+  const z1ShopSign = makeSignMesh(3.85, 0.58, (ctx, w, h) => {
     ctx.fillStyle = '#5c2419'; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#e5be67'; ctx.lineWidth = 10; ctx.strokeRect(10, 10, w - 20, h - 20);
-    ctx.fillStyle = '#fdf3d6'; ctx.font = 'bold 54px Georgia, serif';
+    ctx.fillStyle = '#fdf3d6'; ctx.font = 'bold 52px Georgia, serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('TINDAHAN NI ALING ROSA', w / 2, h / 2 + 2);
   }, { frameColor: 0x3b1f12, border: 0.08 });
-  z1ShopSign.position.set(0, 3.88, -2.98);
+  z1ShopSign.position.set(0, 3.92, -2.96);
   Z1.add(z1ShopSign);
 
-  // Hero Wall Calendar "DISYEMBRE 1844" — mounted CLEANLY at x = 0.25, y = 2.48, z = -3.02
+  // Hero Wall Calendar "DISYEMBRE 1844"
   const z1Calendar = makeSignMesh(1.48, 1.56, (ctx, w, h) => {
     ctx.fillStyle = '#fbf4e2'; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#9e2620'; ctx.fillRect(0, 0, w, h * 0.24);
     ctx.fillStyle = '#fff9eb'; ctx.font = 'bold 46px Georgia, serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('DISYEMBRE 1844', w / 2, h * 0.125);
-    // Date grid header
     ctx.fillStyle = '#2a221d'; ctx.font = 'bold 34px sans-serif';
     ctx.fillText('LUNES 30   |   MARTES 31', w / 2, h * 0.36);
-    // Highlighted 31 circle
     ctx.beginPath(); ctx.arc(w * 0.50, h * 0.64, 128, 0, Math.PI * 2);
     ctx.strokeStyle = '#c4261f'; ctx.lineWidth = 16; ctx.stroke();
     ctx.fillStyle = '#1b1614'; ctx.font = 'bold 148px Georgia, serif';
@@ -2571,121 +2710,128 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     ctx.fillStyle = '#9e2620'; ctx.font = 'bold 34px sans-serif';
     ctx.fillText('ARAW NG BAYARAN', w * 0.50, h * 0.90);
   }, { frameColor: 0x4a2c18, border: 0.07 });
-  z1Calendar.position.set(0.25, 2.45, -3.00);
+  z1Calendar.position.set(0.15, 2.48, -2.98);
   Z1.add(z1Calendar);
 
-  // Wooden shop counter (low enough at y = 0.96 so Aling Rosa is clearly visible above it)
-  const z1CounterBase = rBox(5.2, 0.82, 0.86, 0.04, new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.82 }));
+  // Wooden shop counter with decorative front wood paneling + grounded AO strip
+  const z1CounterBase = rBox(5.2, 0.82, 0.86, 0.04, medWoodMat);
   z1CounterBase.position.set(-0.35, 0.41, -0.35); z1CounterBase.castShadow = true; z1CounterBase.receiveShadow = true;
-  const z1CounterTop = rBox(5.42, 0.10, 1.02, 0.03, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.68 }));
-  z1CounterTop.position.set(-0.35, 0.86, -0.35); z1CounterTop.castShadow = true; z1CounterTop.receiveShadow = true;
+  const z1CounterTop = rBox(5.44, 0.11, 1.04, 0.03, darkWoodMat);
+  z1CounterTop.position.set(-0.35, 0.865, -0.35); z1CounterTop.castShadow = true; z1CounterTop.receiveShadow = true;
   Z1.add(z1CounterBase, z1CounterTop);
+  [-1.9, -0.35, 1.2].forEach((px) => {
+    const panel = rBox(1.25, 0.52, 0.04, 0.015, darkWoodMat);
+    panel.position.set(px, 0.42, 0.08);
+    Z1.add(panel);
+  });
+  addContactAO(Z1, 5.5, 1.15, -0.35, -0.35);
 
-  // Counter & Back-Shelf Clutter (>= 16 distinct props in Zone 1!)
-  // 1. Open red Utang Ledger on counter left of Aling Rosa
+  // Counter Props: Open Utang Ledger + Brass Balance Scale
   const z1Ledger = rBox(0.56, 0.07, 0.42, 0.015, new THREE.MeshStandardMaterial({ color: 0xa42822, roughness: 0.72 }));
-  z1Ledger.position.set(-1.55, 0.945, -0.22); z1Ledger.rotation.y = 0.14;
+  z1Ledger.position.set(-1.55, 0.955, -0.22); z1Ledger.rotation.y = 0.14;
   const z1LedgerPage = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.02, 0.34), new THREE.MeshStandardMaterial({ color: 0xf7ecd2, roughness: 0.85 }));
-  z1LedgerPage.position.set(-1.55, 0.985, -0.22); z1LedgerPage.rotation.y = 0.14;
+  z1LedgerPage.position.set(-1.55, 0.995, -0.22); z1LedgerPage.rotation.y = 0.14;
   Z1.add(z1Ledger, z1LedgerPage);
 
-  // 2. Brass merchant balance scale on counter far left
   const scaleGrp = new THREE.Group();
-  const scaleMat = new THREE.MeshStandardMaterial({ color: 0xd4a644, roughness: 0.35, metalness: 0.65 });
-  const scaleBase = rCyl(0.14, 0.18, 0.08, 0.02, scaleMat);
-  scaleBase.position.y = 0.04;
-  const scalePost = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.48, 10), scaleMat);
-  scalePost.position.y = 0.28;
-  const scaleArm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, 0.025), scaleMat);
-  scaleArm.position.y = 0.48;
+  const scaleMat = new THREE.MeshStandardMaterial({ color: 0xd4a644, roughness: 0.32, metalness: 0.72 });
+  const scaleBase = rCyl(0.14, 0.18, 0.08, 0.02, scaleMat); scaleBase.position.y = 0.04;
+  const scalePost = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.48, 10), scaleMat); scalePost.position.y = 0.28;
+  const scaleArm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, 0.025), scaleMat); scaleArm.position.y = 0.48;
   [-0.21, 0.21].forEach((px) => {
     const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.04, 12), scaleMat);
     pan.position.set(px, 0.31, 0);
     scaleGrp.add(pan);
   });
   scaleGrp.add(scaleBase, scalePost, scaleArm);
-  scaleGrp.position.set(-2.45, 0.91, -0.35);
+  scaleGrp.position.set(-2.45, 0.92, -0.35);
   Z1.add(scaleGrp);
 
-  // 3. Left & Right Wall Shelves with varied jars, bottles, spice tins, woven baskets
-  const shelfMat = new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.78 });
-  [-2.65, 2.55].forEach((sx, si) => {
+  // Left & Right Wall Shelves with brackets + VARIED jars, corked glass bottles, and spice baskets!
+  [-2.85, 2.75].forEach((sx, si) => {
     [1.65, 2.45].forEach((sy, row) => {
-      const plank = rBox(2.35, 0.08, 0.45, 0.02, shelfMat);
+      const plank = rBox(2.25, 0.08, 0.46, 0.02, darkWoodMat);
       plank.position.set(sx, sy, -2.85);
       Z1.add(plank);
-      const cols = si === 0 ? [0xb55a34, 0x3f7056, 0xd8a84a, 0x8f342c] : [0x506a8a, 0xc77a38, 0x735238, 0xa83b32];
+      // Corbel shelf brackets
+      [-0.82, 0.82].forEach((bx) => {
+        const br = rBox(0.08, 0.22, 0.32, 0.015, darkWoodMat);
+        br.position.set(sx + bx, sy - 0.14, -2.90);
+        Z1.add(br);
+      });
+      const cols = si === 0 ? [0xb55a34, 0x2e6b4a, 0xd8a84a, 0x8f342c] : [0x3d5c82, 0xc77a38, 0x6b4b32, 0xa83b32];
       for (let k = 0; k < 4; k++) {
-        const j = buildJar(0.11 + (k % 2) * 0.03, 0.26 + ((k + row) % 3) * 0.08, cols[(k + row) % 4]);
-        j.position.set(sx - 0.85 + k * 0.56, sy + 0.04, -2.84);
-        Z1.add(j);
+        let item;
+        if ((k + row) % 3 === 0) item = buildGlassBottle(0.38, cols[(k + row) % 4]);
+        else if ((k + row) % 3 === 1) item = buildSpiceBasket(0.15, 0.16);
+        else item = buildJar(0.12, 0.28 + (k % 2) * 0.07, cols[(k + row) % 4]);
+        item.position.set(sx - 0.80 + k * 0.53, sy + 0.04, -2.84);
+        Z1.add(item);
       }
     });
   });
 
-  // 4. Woven bilao basket with golden mangoes near left floor
+  // Woven bilao basket with mangoes + stacked floor rice sacks
   const bilao = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 0.14, 18), new THREE.MeshStandardMaterial({ color: 0xc29354, roughness: 0.9 }));
   bilao.position.set(-2.85, 0.07, 0.85);
   Z1.add(bilao);
   for (let m = 0; m < 6; m++) {
     const ang = (m / 6) * Math.PI * 2;
-    const mango = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf0be32, roughness: 0.55 }));
+    const mango = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf0be32, roughness: 0.52 }));
     mango.scale.set(1.25, 0.85, 0.95);
     mango.position.set(-2.85 + Math.cos(ang) * 0.20, 0.18, 0.85 + Math.sin(ang) * 0.20);
     Z1.add(mango);
   }
-
-  // 5. Stacked floor rice sacks (far right, well away from counter & actors)
-  const bgSack1 = buildRiceSack('BIGAS', 0.95);
-  bgSack1.position.set(2.85, 0.0, -1.65); bgSack1.rotation.y = -0.35;
-  const bgSack2 = buildRiceSack('BIGAS', 0.90);
-  bgSack2.position.set(3.45, 0.0, -1.15); bgSack2.rotation.y = -0.6;
+  const bgSack1 = buildRiceSack('BIGAS', 0.95); bgSack1.position.set(2.85, 0.0, -1.65); bgSack1.rotation.y = -0.35;
+  const bgSack2 = buildRiceSack('BIGAS', 0.90); bgSack2.position.set(3.45, 0.0, -1.15); bgSack2.rotation.y = -0.6;
   Z1.add(bgSack1, bgSack2);
 
-  // 6. Hero Interactive Rice Sack (placed cleanly to the RIGHT of Aling Rosa on counter, NEVER blocking her face!)
   const heroSack = buildRiceSack('BIGAS', 0.88);
-  heroSack.position.set(0.75, 0.91, -0.32);
+  heroSack.position.set(0.82, 0.92, -0.32);
   Z1.add(heroSack);
 
-  // 7. Warm Hanging Oil Lanterns (high on left & right sides, clear of center signs)
-  kit.glowLamp(Z1, [-3.1, 3.65, -0.5], { color: 0xffd27a, radius: 0.17, intensity: 1.4, distance: 8.5 });
-  kit.glowLamp(Z1, [3.1, 3.65, -0.5], { color: 0xffd27a, radius: 0.17, intensity: 1.4, distance: 8.5 });
+  addSculptedLantern(Z1, [-3.1, 3.72, -0.5], { color: 0xffd27a, intensity: 1.4, distance: 8.5 });
+  addSculptedLantern(Z1, [3.1, 3.72, -0.5], { color: 0xffd27a, intensity: 1.4, distance: 8.5 });
 
-  // 8. Colonial potted palm outside shop entrance
   const pot = rCyl(0.28, 0.22, 0.45, 0.03, new THREE.MeshStandardMaterial({ color: 0xa65032, roughness: 0.85 }));
   pot.position.set(3.85, 0.225, 1.2);
   const shrub = props.buildLeafyTree(null, { pos: [3.85, 0.1, 1.2], scale: 0.42, leafColor: 0x3b7a3e });
   Z1.add(pot, shrub);
+  // Round 8 Foreground Parallax: colonial wooden hitching posts flanking street foreground
+  [-2.75, 2.85].forEach((px) => {
+    const hPost = rCyl(0.08, 0.10, 0.92, 0.02, darkWoodMat);
+    hPost.position.set(px, 0.46, 3.35);
+    const hCap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), darkWoodMat);
+    hCap.position.set(px, 0.95, 3.35);
+    Z1.add(hPost, hCap);
+  });
 
   // =========================================================================
-  // ZONE 2 (X = 40): PEDRO'S 1844 BEDROOM (NIGHT — DRAPED BLANKET & PILLOW)
+  // ZONE 2 (X = 12): PEDRO'S 1844 BEDROOM (CONNECTED NEXT DOOR!)
   // =========================================================================
   const Z2 = new THREE.Group();
-  Z2.position.set(40, 0, 0);
+  Z2.position.set(X_Z2, 0, 0);
   scene.add(Z2);
 
-  const z2Floor = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.12, 7.6), new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.84 }));
+  const z2Floor = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.14, 7.6), darkWoodMat);
   z2Floor.position.set(0, -0.06, 0); z2Floor.receiveShadow = true;
   Z2.add(z2Floor);
 
-  // Back wall with REAL window cutout (buildHoleWall) showing night sky + crescent moon!
-  const z2BackWall = hWall(9.6, 5.2, 0.25, [{ x: 1.35, y: 2.55, w: 1.85, h: 1.65 }], new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.86 }));
+  const z2BackWall = hWall(9.6, 5.4, 0.26, [{ x: 1.35, y: 2.55, w: 1.85, h: 1.65 }], medWoodMat);
   z2BackWall.position.set(0, 0, -2.55);
   Z2.add(z2BackWall);
 
-  // Starry night sky backing behind the window cutout
+  // Starry night sky backing behind capiz window cutout
   const nightSkyCv = document.createElement('canvas');
   nightSkyCv.width = 512; nightSkyCv.height = 512;
   const ncx = nightSkyCv.getContext('2d');
   const nGrad = ncx.createLinearGradient(0, 0, 0, 512);
   nGrad.addColorStop(0, '#0a1230'); nGrad.addColorStop(1, '#1d3261');
   ncx.fillStyle = nGrad; ncx.fillRect(0, 0, 512, 512);
-  // Crescent moon
   ncx.fillStyle = '#fff2be'; ncx.beginPath(); ncx.arc(340, 155, 52, 0, Math.PI * 2); ncx.fill();
   ncx.fillStyle = '#111d42'; ncx.beginPath(); ncx.arc(362, 142, 46, 0, Math.PI * 2); ncx.fill();
-  // Stars
   ncx.fillStyle = '#ffffff';
-  for (let s = 0; s < 32; s++) {
+  for (let s = 0; s < 36; s++) {
     ncx.beginPath(); ncx.arc(rng() * 512, rng() * 440, 2 + rng() * 3.2, 0, Math.PI * 2); ncx.fill();
   }
   const nightTex = new THREE.CanvasTexture(nightSkyCv);
@@ -2694,58 +2840,51 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   z2NightBackdrop.position.set(1.35, 2.55, -2.85);
   Z2.add(z2NightBackdrop);
 
-  // Capiz window mullions & frame
+  // Recessed Capiz window frame, mullions, sill & linen side curtains!
   const mullionMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.78 });
-  const winV = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.65, 0.14), mullionMat);
-  winV.position.set(1.35, 2.55, -2.55);
-  const winH = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.07, 0.14), mullionMat);
-  winH.position.set(1.35, 2.55, -2.55);
-  const winSill = rBox(2.05, 0.10, 0.34, 0.02, mullionMat);
-  winSill.position.set(1.35, 1.70, -2.48);
-  Z2.add(winV, winH, winSill);
+  const winV = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.65, 0.14), mullionMat); winV.position.set(1.35, 2.55, -2.55);
+  const winH = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.07, 0.14), mullionMat); winH.position.set(1.35, 2.55, -2.55);
+  const winTop = rBox(2.12, 0.12, 0.30, 0.02, mullionMat); winTop.position.set(1.35, 3.40, -2.48);
+  const winSill = rBox(2.12, 0.10, 0.34, 0.02, mullionMat); winSill.position.set(1.35, 1.70, -2.48);
+  const curtainMat = new THREE.MeshStandardMaterial({ color: 0xd9cbb2, roughness: 0.92 });
+  const curL = rBox(0.32, 1.82, 0.10, 0.04, curtainMat); curL.position.set(0.38, 2.55, -2.38);
+  const curR = rBox(0.32, 1.82, 0.10, 0.04, curtainMat); curR.position.set(2.32, 2.55, -2.38);
+  Z2.add(winV, winH, winTop, winSill, curL, curR);
 
-  // Side walls
-  const z2LeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.2, 7.6), new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.88 }));
-  z2LeftWall.position.set(-4.6, 2.6, 0);
-  const z2RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.2, 7.6), new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.88 }));
-  z2RightWall.position.set(4.6, 2.6, 0);
+  const z2LeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.4, 7.6), medWoodMat); z2LeftWall.position.set(-4.6, 2.7, 0);
+  const z2RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.4, 7.6), medWoodMat); z2RightWall.position.set(4.6, 2.7, 0);
   Z2.add(z2LeftWall, z2RightWall);
+  addRoomArchitecture(Z2, 9.2, 5.4, -2.55, 4.45, { pilasters: [-4.35, -2.2, 4.35], rafters: true });
 
-  // Soft Moonlight Shaft through window
-  kit.lightShaft(Z2, [1.5, 3.2, -2.5], [0.2, 0.5, 0.4], { color: 0x9ec0ff, opacity: 0.14, rTop: 0.45, rBottom: 1.5 });
+  kit.lightShaft(Z2, [1.5, 3.2, -2.5], [0.2, 0.5, 0.4], { color: 0x9ec0ff, opacity: 0.16, rTop: 0.45, rBottom: 1.55 });
 
-  // Wooden Bed Frame (rounded posts + carved headboard)
-  const bedMat = new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.76 });
-  const bedBase = rBox(2.75, 0.36, 1.48, 0.05, bedMat);
+  // Wooden Bed Frame + Grounded AO + Sculpted Pillow + Draped Blanket
+  const bedBase = rBox(2.75, 0.36, 1.48, 0.05, darkWoodMat);
   bedBase.position.set(-0.35, 0.34, -0.55); bedBase.castShadow = true; bedBase.receiveShadow = true;
-  const bedHead = rBox(0.16, 1.38, 1.56, 0.04, bedMat);
-  bedHead.position.set(-1.72, 0.76, -0.55);
-  const bedFoot = rBox(0.14, 0.92, 1.56, 0.04, bedMat);
-  bedFoot.position.set(1.02, 0.52, -0.55);
+  const bedHead = rBox(0.16, 1.38, 1.56, 0.04, darkWoodMat); bedHead.position.set(-1.72, 0.76, -0.55);
+  const bedFoot = rBox(0.14, 0.92, 1.56, 0.04, darkWoodMat); bedFoot.position.set(1.02, 0.52, -0.55);
   const mattress = rBox(2.58, 0.24, 1.38, 0.09, new THREE.MeshStandardMaterial({ color: 0xefe7d3, roughness: 0.92 }));
   mattress.position.set(-0.35, 0.60, -0.55); mattress.receiveShadow = true;
   Z2.add(bedBase, bedHead, bedFoot, mattress);
+  addContactAO(Z2, 2.95, 1.75, -0.35, -0.55);
 
-  // Soft Sculpted Pillow (NEVER a sharp box!)
   const pillow = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), new THREE.MeshStandardMaterial({ color: 0xfaf6eb, roughness: 0.88 }));
-  pillow.scale.set(0.88, 0.44, 1.35);
-  pillow.position.set(-1.18, 0.80, -0.55);
+  pillow.scale.set(0.88, 0.44, 1.35); pillow.position.set(-1.18, 0.80, -0.55);
   Z2.add(pillow);
 
-  // Soft Draped Quilt using props.buildDrapedBlanket() (ZERO boxy brown BoxGeometry blanket!)
   const z2Blanket = props.buildDrapedBlanket(Z2, { width: 1.65, depth: 1.42, height: 0.34, color: 0x3b6e8c, pos: [0.18, 0.74, -0.44] });
 
-  // Bedroom Clutter (>= 12 props): nightstand, oil lamp, pitcher, cup, baul chest, salakot on wall peg, woven rug, framed picture, shelf, slippers
-  const nightstand = rBox(0.68, 0.72, 0.58, 0.03, bedMat);
+  // Nightstand + Sculpted Oil Lamp + Pitcher
+  const nightstand = rBox(0.68, 0.72, 0.58, 0.03, darkWoodMat);
   nightstand.position.set(-2.25, 0.36, -1.25);
   Z2.add(nightstand);
+  addContactAO(Z2, 0.82, 0.72, -2.25, -1.25);
   kit.glowLamp(Z2, [-2.25, 0.92, -1.25], { color: 0xffb85c, radius: 0.11, intensity: 1.25, distance: 6.5 });
-  const pitcher = buildJar(0.09, 0.24, 0x9c5a38);
-  pitcher.position.set(-2.05, 0.72, -1.12);
+  const pitcher = buildJar(0.09, 0.24, 0x9c5a38); pitcher.position.set(-2.05, 0.72, -1.12);
   Z2.add(pitcher);
 
-  // Salakot hat hung neatly on a wooden wall peg!
-  const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 8), bedMat);
+  // Salakot hat hung neatly on wooden wall peg
+  const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 8), darkWoodMat);
   peg.rotation.x = Math.PI / 2; peg.position.set(-1.35, 2.25, -2.38);
   const wallSalakot = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.24, 18), new THREE.MeshStandardMaterial({ color: 0xd4a652, roughness: 0.82 }));
   wallSalakot.rotation.x = Math.PI * 0.42; wallSalakot.position.set(-1.35, 2.20, -2.26);
@@ -2753,13 +2892,28 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   salakotTip.position.set(-1.35, 2.16, -2.14);
   Z2.add(peg, wallSalakot, salakotTip);
 
-  // Wooden chest (baul) + woven banig rug + rice sack stored in corner + wall frame
-  const baul = rBox(1.15, 0.58, 0.62, 0.04, bedMat);
-  baul.position.set(1.85, 0.29, -1.65);
-  const banig = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.025, 1.5), new THREE.MeshStandardMaterial({ color: 0xc9a362, roughness: 0.95 }));
-  banig.position.set(-0.2, 0.015, 0.72);
-  const z2Sack = buildRiceSack('BIGAS', 0.82);
-  z2Sack.position.set(2.35, 0, -0.55); z2Sack.rotation.y = -0.45;
+  // Woven Geometric Pandan Banig Mat (Round 6 Realism — replaces flat tan slab!)
+  const banigCv = document.createElement('canvas');
+  banigCv.width = 512; banigCv.height = 256;
+  const bcx = banigCv.getContext('2d');
+  bcx.fillStyle = '#c9a362'; bcx.fillRect(0, 0, 512, 256);
+  bcx.strokeStyle = '#9c7338'; bcx.lineWidth = 4;
+  for (let i = 0; i < 512; i += 16) { bcx.beginPath(); bcx.moveTo(i, 0); bcx.lineTo(i, 256); bcx.stroke(); }
+  for (let j = 0; j < 256; j += 16) { bcx.beginPath(); bcx.moveTo(0, j); bcx.lineTo(512, j); bcx.stroke(); }
+  bcx.strokeStyle = '#8f2d24'; bcx.lineWidth = 14; bcx.strokeRect(14, 14, 484, 228);
+  bcx.strokeStyle = '#2d5c46'; bcx.lineWidth = 6; bcx.strokeRect(32, 32, 448, 192);
+  const banigTex = new THREE.CanvasTexture(banigCv); banigTex.colorSpace = THREE.SRGBColorSpace;
+  const banig = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.025, 1.35), new THREE.MeshStandardMaterial({ map: banigTex, roughness: 0.94 }));
+  banig.position.set(-0.2, 0.015, 0.78);
+  // Wooden slippers (bakya) beside the bed
+  [-0.55, -0.32].forEach((sx, si) => {
+    const bakya = rBox(0.14, 0.05, 0.28, 0.015, new THREE.MeshStandardMaterial({ color: 0x7c4824, roughness: 0.8 }));
+    bakya.position.set(sx, 0.04, 0.42); bakya.rotation.y = si === 0 ? 0.12 : -0.18;
+    Z2.add(bakya);
+  });
+
+  const baul = rBox(1.15, 0.58, 0.62, 0.04, darkWoodMat); baul.position.set(1.85, 0.29, -1.65);
+  const z2Sack = buildRiceSack('BIGAS', 0.82); z2Sack.position.set(2.35, 0, -0.55); z2Sack.rotation.y = -0.45;
   const z2Pic = makeSignMesh(0.75, 0.92, (ctx, w, h) => {
     ctx.fillStyle = '#d8c7a4'; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#4e735c'; ctx.fillRect(40, 220, w - 80, h - 260);
@@ -2769,43 +2923,57 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   Z2.add(baul, banig, z2Sack, z2Pic);
 
   // =========================================================================
-  // ZONE 3 (X = 80): DAYLIGHT 1844 MANILA TOWN PLAZA (DAYLIGHT REALISM!)
+  // ZONE 3 (X = 26): DAYLIGHT 1844 MANILA TOWN PLAZA (CONNECTED DOWN THE STREET!)
   // =========================================================================
   const Z3 = new THREE.Group();
-  Z3.position.set(80, 0, 0);
+  Z3.position.set(X_Z3, 0, 0);
   scene.add(Z3);
 
-  // Daylight Sky Dome + Drifting Clouds
-  const z3Sky = props.buildDaylightSky(Z3, { radius: 46, cloudCount: 9 });
+  const z3Sky = props.buildDaylightSky(Z3, { radius: 68, cloudCount: 11 });
 
-  // Cobblestone Town Square + Lush Instanced Grass Park Verges
-  const z3Plaza = new THREE.Mesh(new THREE.PlaneGeometry(32, 28), new THREE.MeshStandardMaterial({ map: cobbleTex.map, bumpMap: cobbleTex.bumpMap, bumpScale: 0.03, roughness: 0.92 }));
-  z3Plaza.rotation.x = -Math.PI / 2; z3Plaza.position.set(0, 0, 0); z3Plaza.receiveShadow = true;
+  const z3Plaza = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 24),
+    new THREE.MeshStandardMaterial({ map: cobbleTex.map, bumpMap: cobbleTex.bumpMap, bumpScale: 0.03, roughness: 0.92 })
+  );
+  z3Plaza.rotation.x = -Math.PI / 2; z3Plaza.position.set(0, 0.005, -2.0); z3Plaza.receiveShadow = true;
   Z3.add(z3Plaza);
 
-  const z3GrassL = props.buildInstancedGrass(Z3, { width: 8, depth: 16, count: 420, pos: [-8.5, 0, -2.5] });
-  const z3GrassR = props.buildInstancedGrass(Z3, { width: 8, depth: 16, count: 420, pos: [8.5, 0, -2.5] });
+  const z3GrassL = props.buildInstancedGrass(Z3, { width: 4.2, depth: 12, count: 320, pos: [-6.4, 0, -3.8] });
+  const z3GrassR = props.buildInstancedGrass(Z3, { width: 4.2, depth: 12, count: 320, pos: [6.4, 0, -3.8] });
 
-  // Colonial Storefront Townhouses framing the plaza
-  props.buildStorefront(Z3, { pos: [-7.2, 0, -8.8], rotY: 0.24, width: 5.4, height: 5.6, wallColor: 0xe6d3b3, awningColor: 0x8f2e24, lamp: true });
-  props.buildStorefront(Z3, { pos: [7.2, 0, -8.8], rotY: -0.24, width: 5.4, height: 5.8, wallColor: 0xdfd4c0, awningColor: 0x2c5678, lamp: true });
-  props.buildStorefront(Z3, { pos: [0, 0, -13.5], rotY: 0, width: 7.4, height: 6.4, wallColor: 0xebd9be, awningColor: 0x3b6948, lamp: false });
+  props.buildStorefront(Z3, { pos: [-6.4, 0, -8.8], rotY: 0.22, width: 5.4, height: 5.6, wallColor: 0xe6d3b3, awningColor: 0x8f2e24, lamp: true });
+  props.buildStorefront(Z3, { pos: [6.4, 0, -8.8], rotY: -0.22, width: 5.4, height: 5.8, wallColor: 0xdfd4c0, awningColor: 0x2c5678, lamp: true });
+  props.buildStorefront(Z3, { pos: [0, 0, -13.2], rotY: 0, width: 7.4, height: 6.4, wallColor: 0xebd9be, awningColor: 0x3b6948, lamp: false });
+  // Terracotta tiled roof eaves crowning the center plaza hall (Round 6 Realism)
+  const plazaRoof = rBox(8.0, 0.45, 2.2, 0.06, new THREE.MeshStandardMaterial({ color: 0x993d29, roughness: 0.85 }));
+  plazaRoof.position.set(0, 6.5, -12.6); plazaRoof.rotation.x = 0.25;
+  Z3.add(plazaRoof);
 
-  // Wind-swaying Leafy Trees
   const z3Trees = [
-    props.buildLeafyTree(Z3, { pos: [-5.8, 0, -4.2], scale: 1.05, leafColor: 0x3f7d3a }),
-    props.buildLeafyTree(Z3, { pos: [5.8, 0, -4.4], scale: 1.12, leafColor: 0x488a40 }),
-    props.buildLeafyTree(Z3, { pos: [-8.6, 0, 1.5], scale: 0.95, leafColor: 0x377035 }),
-    props.buildLeafyTree(Z3, { pos: [8.4, 0, 1.8], scale: 1.0, leafColor: 0x44823d })
+    props.buildLeafyTree(Z3, { pos: [-5.6, 0, -4.2], scale: 1.05, leafColor: 0x3f7d3a }),
+    props.buildLeafyTree(Z3, { pos: [5.6, 0, -4.4], scale: 1.12, leafColor: 0x488a40 }),
+    props.buildLeafyTree(Z3, { pos: [-8.0, 0, 1.2], scale: 0.95, leafColor: 0x377035 }),
+    props.buildLeafyTree(Z3, { pos: [7.8, 0, 1.4], scale: 1.0, leafColor: 0x44823d })
   ];
 
-  // Giant Clean Town-Square Calendar Monument "MIYERKULES — ENERO 1, 1845"
-  const calStandL = rBox(0.22, 3.85, 0.22, 0.03, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.8 }));
-  calStandL.position.set(-1.72, 1.92, -3.55);
+  // Giant Clean Town-Square Calendar Monument
+  const calStandL = rBox(0.24, 3.85, 0.24, 0.03, darkWoodMat); calStandL.position.set(-1.72, 1.92, -3.55);
   const calStandR = calStandL.clone(); calStandR.position.x = 1.72;
-  const calBase = rBox(3.95, 0.36, 0.72, 0.04, new THREE.MeshStandardMaterial({ color: 0x8d857b, roughness: 0.88 }));
-  calBase.position.set(0, 0.18, -3.55);
+  const calBase = rBox(4.05, 0.40, 0.78, 0.04, trimStoneMat); calBase.position.set(0, 0.20, -3.55);
   Z3.add(calStandL, calStandR, calBase);
+  [-2.35, 2.35].forEach((fx) => {
+    const planter = rBox(0.68, 0.36, 0.56, 0.03, new THREE.MeshStandardMaterial({ color: 0x9c5234, roughness: 0.88 }));
+    planter.position.set(fx, 0.18, -3.45);
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), new THREE.MeshStandardMaterial({ color: 0x3b7d38, roughness: 0.85 }));
+    bush.scale.set(1.15, 0.75, 0.9); bush.position.set(fx, 0.46, -3.45);
+    Z3.add(planter, bush);
+    for (let fl = 0; fl < 5; fl++) {
+      const petal = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: fl % 2 === 0 ? 0xf2b724 : 0xe35224, roughness: 0.6 }));
+      petal.position.set(fx - 0.18 + fl * 0.09, 0.62 + (fl % 2) * 0.06, -3.30);
+      Z3.add(petal);
+    }
+  });
+  addContactAO(Z3, 4.3, 1.1, 0, -3.55);
 
   const z3BigCalendar = makeSignMesh(3.25, 2.55, (ctx, w, h) => {
     ctx.fillStyle = '#fcf6e6'; ctx.fillRect(0, 0, w, h);
@@ -2821,7 +2989,7 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   z3BigCalendar.position.set(0, 2.65, -3.52);
   Z3.add(z3BigCalendar);
 
-  // Festive Fiesta Bunting Pennants strung cleanly HIGH at y = 4.65 (clear of calendar)
+  // Festive Fiesta Bunting Pennants
   const buntingCols = [0xd6392e, 0xf2bf38, 0x2d7ab8, 0x3b9152];
   for (let b = 0; b < 11; b++) {
     const bx = -4.5 + b * 0.90;
@@ -2830,16 +2998,20 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
       new THREE.ConeGeometry(0.20, 0.38, 3),
       new THREE.MeshStandardMaterial({ color: buntingCols[b % 4], roughness: 0.7 })
     );
-    flag.rotation.x = Math.PI;
-    flag.position.set(bx, 4.75 + sag, -2.9);
+    flag.rotation.x = Math.PI; flag.position.set(bx, 4.75 + sag, -2.9);
     Z3.add(flag);
   }
 
-  // Wooden Market Cart + Stone Plaza Bench + Deterministic Confetti Particles
-  const z3Cart = props.buildCart(Z3, { scale: 0.78 }); z3Cart.position.set(-4.8, 0, -1.6); z3Cart.rotation.y = 0.55;
-  const plazaBench = rBox(1.85, 0.45, 0.56, 0.04, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.8 }));
+  const z3Cart = props.buildCart(Z3, { scale: 0.78 }); z3Cart.position.set(-4.6, 0, -1.6); z3Cart.rotation.y = 0.55;
+  const plazaBench = rBox(1.85, 0.45, 0.56, 0.04, darkWoodMat);
   plazaBench.position.set(4.1, 0.225, -1.8); plazaBench.rotation.y = -0.38;
   Z3.add(plazaBench);
+  // Round 8 Foreground Parallax: wrought-iron plaza bollards
+  [-3.1, 3.1].forEach((bx) => {
+    const bol = rCyl(0.07, 0.10, 0.85, 0.02, new THREE.MeshStandardMaterial({ color: 0x26242a, roughness: 0.5, metalness: 0.65 }));
+    bol.position.set(bx, 0.425, 3.55);
+    Z3.add(bol);
+  });
 
   const confettiList = [];
   for (let c = 0; c < 36; c++) {
@@ -2857,53 +3029,57 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   }
 
   // =========================================================================
-  // ZONE 4 (X = 120): GOVERNOR-GENERAL'S PALACE OFFICE (INTRAMUROS, 1844)
+  // ZONE 4 (X = 40): GOVERNOR-GENERAL'S PALACE OFFICE (INTRAMUROS, 1844)
   // =========================================================================
   const Z4 = new THREE.Group();
-  Z4.position.set(120, 0, 0);
+  Z4.position.set(X_Z4, 0, 0);
   scene.add(Z4);
 
-  const z4Floor = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.12, 8.2), new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.65 }));
+  const z4Floor = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.14, 8.2), darkWoodMat);
   z4Floor.position.set(0, -0.06, 0); z4Floor.receiveShadow = true;
   Z4.add(z4Floor);
-  // Crimson royal carpet runner
-  const z4Carpet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 5.2), new THREE.MeshStandardMaterial({ color: 0x7a1e24, roughness: 0.9 }));
+
+  // Ornate Crimson & Gold Royal Carpet Texture (Round 6 Realism)
+  const rugCv = document.createElement('canvas'); rugCv.width = 512; rugCv.height = 512;
+  const rcx = rugCv.getContext('2d');
+  rcx.fillStyle = '#7a1e24'; rcx.fillRect(0, 0, 512, 512);
+  rcx.strokeStyle = '#d9ae4c'; rcx.lineWidth = 18; rcx.strokeRect(24, 24, 464, 464);
+  rcx.strokeStyle = '#a8342e'; rcx.lineWidth = 8; rcx.strokeRect(52, 52, 408, 408);
+  const rugTex = new THREE.CanvasTexture(rugCv); rugTex.colorSpace = THREE.SRGBColorSpace;
+  const z4Carpet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 5.2), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.9 }));
   z4Carpet.position.set(0, 0.015, 0.4); z4Carpet.receiveShadow = true;
   Z4.add(z4Carpet);
 
-  // Back wall + arched colonial window on left wall + warm afternoon light shaft
-  const z4BackWall = new THREE.Mesh(new THREE.BoxGeometry(10.5, 5.6, 0.25), new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.82 }));
+  const z4BackWall = new THREE.Mesh(new THREE.BoxGeometry(10.4, 5.6, 0.26), medWoodMat);
   z4BackWall.position.set(0, 2.8, -2.8); z4BackWall.receiveShadow = true;
   Z4.add(z4BackWall);
-  const z4LeftWall = hWall(8.2, 5.6, 0.25, [{ x: -0.4, y: 2.5, w: 1.8, h: 2.4 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.85 }));
+  const z4LeftWall = hWall(8.2, 5.6, 0.26, [{ x: -0.4, y: 2.5, w: 1.8, h: 2.4 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.85 }));
   z4LeftWall.rotation.y = Math.PI / 2; z4LeftWall.position.set(-4.6, 0, 0);
   Z4.add(z4LeftWall);
-  const z4RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.6, 8.2), new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.85 }));
+  const z4RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.6, 8.2), new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.85 }));
   z4RightWall.position.set(4.6, 2.8, 0);
   Z4.add(z4RightWall);
-  kit.lightShaft(Z4, [-4.3, 3.8, -0.4], [-0.4, 0.8, -0.2], { color: 0xffe4a8, opacity: 0.14, rTop: 0.6, rBottom: 2.1 });
+  addRoomArchitecture(Z4, 10.0, 5.5, -2.8, 4.45, { pilasters: [-4.3, -2.15, 2.15, 4.3], rafters: true });
+  kit.lightShaft(Z4, [-4.3, 3.8, -0.4], [-0.4, 0.8, -0.2], { color: 0xffe4a8, opacity: 0.16, rTop: 0.6, rBottom: 2.1 });
 
-  // Framed Ornate Royal Colonial Seal + Manila-Asia Date Line Map (ZERO floating yellow circles!)
-  const z4RoyalSeal = makeSignMesh(1.55, 1.35, (ctx, w, h) => {
+  // Framed Royal Seal positioned slightly inward so NEVER cropped!
+  const z4RoyalSeal = makeSignMesh(1.38, 1.25, (ctx, w, h) => {
     ctx.fillStyle = '#2d1c16'; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#d9ae4c'; ctx.lineWidth = 14; ctx.strokeRect(18, 18, w - 36, h - 36);
-    // Heraldic shield & crown
     ctx.fillStyle = '#9e2620';
-    ctx.beginPath(); ctx.moveTo(w * 0.34, h * 0.30); ctx.lineTo(w * 0.66, h * 0.30);
+    ctx.beginPath(); ctx.moveTo(w * 0.34, h * 0.28); ctx.lineTo(w * 0.66, h * 0.28);
     ctx.lineTo(w * 0.66, h * 0.58); ctx.quadraticCurveTo(w * 0.50, h * 0.78, w * 0.34, h * 0.58); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#f0c659'; ctx.lineWidth = 10; ctx.stroke();
-    ctx.fillStyle = '#f0c659'; ctx.font = 'bold 40px Georgia, serif';
+    ctx.fillStyle = '#f0c659'; ctx.font = 'bold 38px Georgia, serif';
     ctx.textAlign = 'center'; ctx.fillText('GOBERNADOR-HENERAL', w * 0.5, h * 0.88);
     ctx.font = 'bold 64px Georgia, serif'; ctx.fillText('1844', w * 0.5, h * 0.54);
   }, { frameColor: 0x8c6323, border: 0.08 });
-  z4RoyalSeal.position.set(-1.35, 3.05, -2.62);
+  z4RoyalSeal.position.set(-1.12, 3.05, -2.62);
   Z4.add(z4RoyalSeal);
 
-  // Two Tall Bookshelves packed with leather-bound law volumes
   const bookCols = [0x7a2420, 0x26486b, 0x2f5e3e, 0x8f6b29, 0x54314a];
   [-3.35, 3.35].forEach((bx) => {
-    const caseBody = rBox(1.75, 3.35, 0.48, 0.03, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.78 }));
-    caseBody.position.set(bx, 1.675, -2.42);
+    const caseBody = rBox(1.75, 3.35, 0.48, 0.03, darkWoodMat); caseBody.position.set(bx, 1.675, -2.42);
     Z4.add(caseBody);
     for (let row = 0; row < 4; row++) {
       const sy = 0.62 + row * 0.74;
@@ -2919,31 +3095,56 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     }
   });
 
-  // Heavy Carved Mahogany Desk + Brass Bell + Quill & Inkwell + Parchment Decree + Brass Globe
-  const z4Desk = rBox(3.45, 0.94, 1.18, 0.04, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.66 }));
-  z4Desk.position.set(0, 0.47, -0.25); z4Desk.castShadow = true; z4Desk.receiveShadow = true;
+  // Heavy Carved Mahogany Desk with brass trim panels + scrolls + wax seal + AO
+  const z4Desk = rBox(3.45, 0.80, 1.12, 0.04, darkWoodMat);
+  z4Desk.position.set(0, 0.40, -0.25); z4Desk.castShadow = true; z4Desk.receiveShadow = true;
   Z4.add(z4Desk);
-  const decreePaper = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.02, 0.62), new THREE.MeshStandardMaterial({ color: 0xf7ecd0, roughness: 0.85 }));
-  decreePaper.position.set(-0.25, 0.955, -0.10); decreePaper.rotation.y = 0.06;
-  const inkwell = buildJar(0.065, 0.12, 0x20222b);
-  inkwell.position.set(0.95, 0.94, -0.18);
-  const quill = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.48, 6), new THREE.MeshStandardMaterial({ color: 0xfaf6eb, roughness: 0.6 }));
-  quill.position.set(1.02, 1.24, -0.18); quill.rotation.z = -0.32;
-  const brassBell = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xdfb143, roughness: 0.3, metalness: 0.7 }));
-  brassBell.position.set(-1.12, 1.03, -0.12);
-  Z4.add(decreePaper, inkwell, quill, brassBell);
+  [-1.05, 0, 1.05].forEach((dx) => {
+    const dPanel = rBox(0.86, 0.52, 0.05, 0.015, new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.72 }));
+    dPanel.position.set(dx, 0.40, 0.32);
+    Z4.add(dPanel);
+  });
+  addContactAO(Z4, 3.7, 1.35, 0, -0.25);
 
-  // Standing Antique Brass Globe on left of desk
-  const globeStand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.24, 0.88, 12), new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.72 }));
+  const decreePaper = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.02, 0.62), new THREE.MeshStandardMaterial({ color: 0xf7ecd0, roughness: 0.85 }));
+  decreePaper.position.set(-0.25, 0.815, -0.10); decreePaper.rotation.y = 0.06;
+  const waxSeal = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.018, 12), new THREE.MeshStandardMaterial({ color: 0xb8221c, roughness: 0.4 }));
+  waxSeal.position.set(0.05, 0.83, 0.08);
+  const inkwell = buildJar(0.065, 0.12, 0x20222b); inkwell.position.set(0.95, 0.80, -0.18);
+  const quill = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.48, 6), new THREE.MeshStandardMaterial({ color: 0xfaf6eb, roughness: 0.6 }));
+  quill.position.set(1.02, 1.10, -0.18); quill.rotation.z = -0.32;
+  const brassBell = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xdfb143, roughness: 0.28, metalness: 0.75 }));
+  brassBell.position.set(-1.12, 0.89, -0.12);
+  Z4.add(decreePaper, waxSeal, inkwell, quill, brassBell);
+  // Round 7 Hero Props: Rolled parchment scrolls with crimson ribbon + brass candlestick
+  const scrollMat = new THREE.MeshStandardMaterial({ color: 0xf4e4c1, roughness: 0.85 });
+  const scroll1 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.44, 12), scrollMat);
+  scroll1.rotation.z = Math.PI / 2; scroll1.rotation.y = 0.25; scroll1.position.set(-0.85, 0.85, 0.14);
+  const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.012, 8, 14), new THREE.MeshStandardMaterial({ color: 0xb8221c, roughness: 0.6 }));
+  ribbon.rotation.y = Math.PI / 2 + 0.25; ribbon.position.set(-0.85, 0.85, 0.14);
+  const candleBase = rCyl(0.06, 0.09, 0.06, 0.015, new THREE.MeshStandardMaterial({ color: 0xd4a644, roughness: 0.3, metalness: 0.72 }));
+  candleBase.position.set(1.28, 0.83, 0.08);
+  const candleWax = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.22, 10), new THREE.MeshStandardMaterial({ color: 0xfaf0d7, roughness: 0.7 }));
+  candleWax.position.set(1.28, 0.96, 0.08);
+  const candleFlame = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.075, 8), new THREE.MeshBasicMaterial({ color: 0xffcf4d }));
+  candleFlame.position.set(1.28, 1.11, 0.08);
+  Z4.add(scroll1, ribbon, candleBase, candleWax, candleFlame);
+  // Round 8 Foreground Parallax: palace foreground archway columns (outside actor sightline)
+  [-2.85, 2.85].forEach((ax) => {
+    const fCol = rBox(0.28, 4.8, 0.28, 0.03, darkWoodMat);
+    fCol.position.set(ax, 2.4, 2.75);
+    Z4.add(fCol);
+  });
+
+  const globeStand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.24, 0.88, 12), darkWoodMat);
   globeStand.position.set(-2.35, 0.44, -0.75);
-  const globeBall = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), new THREE.MeshStandardMaterial({ color: 0x7ea4a8, roughness: 0.62 }));
+  const globeBall = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), new THREE.MeshStandardMaterial({ color: 0x7ea4a8, roughness: 0.58 }));
   globeBall.position.set(-2.35, 1.15, -0.75);
   Z4.add(globeStand, globeBall);
 
-  // Interactive 1844 Decree Calendar Board on Back-Right Wall (receives animated giant red X over DIS 31!)
   let lastStampState = -1;
-  const z4DecreeCal = makeSignMesh(1.92, 1.65, (ctx, w, h) => {}, { frameColor: 0x5c361c, border: 0.08 });
-  z4DecreeCal.position.set(1.38, 2.75, -2.60);
+  const z4DecreeCal = makeSignMesh(1.78, 1.56, (ctx, w, h) => {}, { frameColor: 0x5c361c, border: 0.08 });
+  z4DecreeCal.position.set(0.96, 2.75, -2.60);
   Z4.add(z4DecreeCal);
 
   function drawDecreeCalendar(stampProgress) {
@@ -2956,7 +3157,6 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
       ctx.fillStyle = '#fff8e6'; ctx.font = 'bold 42px Georgia, serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('KALENDARYO NG PILIPINAS', w / 2, h * 0.125);
-      // 3-day strip: DIS 30 | DIS 31 | ENE 1
       const boxes = [
         { lbl: 'DIS 30', sub: 'LUNES', x: w * 0.18, bg: '#f0e5c8' },
         { lbl: 'DIS 31', sub: 'BURADO!', x: w * 0.50, bg: '#f8dfd8' },
@@ -2984,9 +3184,8 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   }
   drawDecreeCalendar(0);
 
-  // Red wooden decree stamp prop (gripped by Governor via placeByHand)
   const govStamp = new THREE.Group();
-  const stHandle = rCyl(0.055, 0.04, 0.24, 0.02, new THREE.MeshStandardMaterial({ color: 0x8f221c, roughness: 0.6 }));
+  const stHandle = rCyl(0.055, 0.04, 0.24, 0.02, new THREE.MeshStandardMaterial({ color: 0x8f221c, roughness: 0.55 }));
   stHandle.position.y = 0.14;
   const stPad = rBox(0.22, 0.06, 0.16, 0.015, new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.75 }));
   stPad.position.y = 0.03;
@@ -2994,65 +3193,90 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   govStamp.position.set(0.35, 0.94, -0.10);
   Z4.add(govStamp);
 
-  // Warm palace wall sconces
-  kit.glowLamp(Z4, [-2.2, 3.6, -2.5], { color: 0xffd27a, radius: 0.15, intensity: 1.35, distance: 8.5 });
-  kit.glowLamp(Z4, [2.2, 3.6, -2.5], { color: 0xffd27a, radius: 0.15, intensity: 1.35, distance: 8.5 });
+  addSculptedLantern(Z4, [-2.2, 3.65, -2.35], { color: 0xffd27a, intensity: 1.35, distance: 8.5 });
+  addSculptedLantern(Z4, [2.2, 3.65, -2.35], { color: 0xffd27a, intensity: 1.35, distance: 8.5 });
 
   // =========================================================================
-  // ZONE 5 (X = 160): PEDRO'S 1844 KITCHEN & DINING ROOM (FINALE!)
+  // ZONE 5 (X = 52): PEDRO'S 1844 KITCHEN & DINING ROOM (FINALE!)
   // =========================================================================
   const Z5 = new THREE.Group();
-  Z5.position.set(160, 0, 0);
+  Z5.position.set(X_Z5, 0, 0);
   scene.add(Z5);
 
-  const z5Floor = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.12, 8.4), new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.84 }));
+  const z5Floor = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.14, 8.4), medWoodMat);
   z5Floor.position.set(0, -0.06, 0); z5Floor.receiveShadow = true;
   Z5.add(z5Floor);
 
-  // Back wall + Left wall + Right wall with REAL buildHoleWall() doorway for Aling Rosa's entrance!
-  const z5BackWall = new THREE.Mesh(new THREE.BoxGeometry(11.0, 5.4, 0.25), new THREE.MeshStandardMaterial({ map: warmWallTex, roughness: 0.88 }));
+  const z5BackWall = new THREE.Mesh(new THREE.BoxGeometry(10.8, 5.4, 0.26), new THREE.MeshStandardMaterial({ map: warmWallTex, roughness: 0.88 }));
   z5BackWall.position.set(0, 2.7, -2.75); z5BackWall.receiveShadow = true;
-  const z5Wainscot = new THREE.Mesh(new THREE.BoxGeometry(10.9, 1.15, 0.28), new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.84 }));
-  z5Wainscot.position.set(0, 0.575, -2.70);
-  Z5.add(z5BackWall, z5Wainscot);
+  const z5Wainscot = new THREE.Mesh(new THREE.BoxGeometry(10.7, 1.18, 0.30), darkWoodMat);
+  z5Wainscot.position.set(0, 0.59, -2.70);
+  // Brick hearth backsplash behind the kalan stove (Round 6 Realism!)
+  const kalanBacksplash = rBox(2.2, 3.1, 0.18, 0.02, new THREE.MeshStandardMaterial({ map: brickTex.map, bumpMap: brickTex.bumpMap, bumpScale: 0.035, roughness: 0.92 }));
+  kalanBacksplash.position.set(1.15, 1.55, -2.58);
+  Z5.add(z5BackWall, z5Wainscot, kalanBacksplash);
+  addRoomArchitecture(Z5, 10.4, 5.3, -2.75, 4.55, { pilasters: [-4.45, -1.65, 2.45, 3.35], rafters: true });
 
-  const z5LeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.4, 8.4), new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
+  const z5LeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.4, 8.4), new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
   z5LeftWall.position.set(-4.8, 2.7, 0);
   Z5.add(z5LeftWall);
 
-  // Real Doorway Opening on Right Wall (x = +3.45) with Hinged Swinging Wooden Door!
-  const z5RightWall = hWall(8.4, 5.4, 0.25, [{ x: -0.35, y: 1.25, w: 1.35, h: 2.50 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
+  // Real Doorway Opening on Right Wall with Hinged Swinging Wooden Door!
+  const z5RightWall = hWall(8.4, 5.4, 0.26, [{ x: -0.35, y: 1.25, w: 1.35, h: 2.50 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
   z5RightWall.rotation.y = Math.PI / 2; z5RightWall.position.set(3.45, 0, 0);
   Z5.add(z5RightWall);
 
   const z5DoorPivot = new THREE.Group();
   z5DoorPivot.position.set(3.38, 0, -0.32);
-  const z5DoorLeaf = rBox(0.10, 2.46, 1.32, 0.02, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.78 }));
+  const z5DoorLeaf = rBox(0.10, 2.46, 1.32, 0.02, darkWoodMat);
   z5DoorLeaf.position.set(0, 1.23, 0.66);
   const z5DoorKnob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: 0xdfb143, roughness: 0.35, metalness: 0.7 }));
   z5DoorKnob.position.set(-0.08, 1.15, 1.12);
   z5DoorPivot.add(z5DoorLeaf, z5DoorKnob);
   Z5.add(z5DoorPivot);
 
-  // Brick & Clay Kalan (1844 Wood-Fired Stove) + Clay Palayok Pot + Rising Painterly Steam
+  // Brick & Clay Kalan + Sculpted Firewood + Layered 3D Flames + Palayok + Rising Steam
   const kalanBase = rBox(1.55, 0.92, 0.96, 0.04, new THREE.MeshStandardMaterial({ map: brickTex.map, bumpMap: brickTex.bumpMap, bumpScale: 0.03, roughness: 0.9 }));
   kalanBase.position.set(1.15, 0.46, -1.95); kalanBase.castShadow = true; kalanBase.receiveShadow = true;
-  const emberHole = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.36, 0.12), new THREE.MeshBasicMaterial({ color: 0xff6b22 }));
-  emberHole.position.set(1.15, 0.38, -1.46);
+  addContactAO(Z5, 1.75, 1.15, 1.15, -1.95);
+  const hearthGroup = new THREE.Group();
+  hearthGroup.position.set(1.15, 0.38, -1.46);
+  const hearthCavity = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.14), new THREE.MeshStandardMaterial({ color: 0x1a100c, roughness: 0.95 }));
+  const logMat = new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.92 });
+  const log1 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.46, 8), logMat);
+  log1.rotation.z = Math.PI / 2 - 0.18; log1.position.set(0, -0.10, 0.05);
+  const log2 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.44, 8), logMat);
+  log2.rotation.z = Math.PI / 2 + 0.22; log2.position.set(0.02, -0.07, 0.07);
+  const flameOuter = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 8), new THREE.MeshBasicMaterial({ color: 0xe64515 }));
+  flameOuter.position.set(0, 0.03, 0.07);
+  const flameMid = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 8), new THREE.MeshBasicMaterial({ color: 0xff8c1a }));
+  flameMid.position.set(-0.04, 0.02, 0.09);
+  const flameCore = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.17, 7), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+  flameCore.position.set(0.03, 0.00, 0.10);
+  hearthGroup.add(hearthCavity, log1, log2, flameOuter, flameMid, flameCore);
+  Z5.add(hearthGroup);
+  const hearthLight = new THREE.PointLight(0xff7722, 1.35, 4.2, 1.8);
+  hearthLight.position.set(1.15, 0.48, -1.25);
+  Z5.add(hearthLight);
+  // Hanging garlic & chili braid beside brick hearth
+  for (let gIdx = 0; gIdx < 5; gIdx++) {
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: gIdx % 2 === 0 ? 0xf2ebd9 : 0xc42a22, roughness: 0.75 }));
+    bulb.position.set(2.15 + (gIdx % 2) * 0.04, 2.38 - gIdx * 0.11, -2.44);
+    Z5.add(bulb);
+  }
+
   const palayok = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), new THREE.MeshStandardMaterial({ color: 0x5c3728, roughness: 0.85 }));
   palayok.scale.set(1.05, 0.82, 1.05); palayok.position.set(1.15, 1.12, -1.95);
   const palayokRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 16), new THREE.MeshStandardMaterial({ color: 0x45281c, roughness: 0.85 }));
   palayokRim.rotation.x = Math.PI / 2; palayokRim.position.set(1.15, 1.34, -1.95);
-  Z5.add(kalanBase, emberHole, palayok, palayokRim);
+  Z5.add(kalanBase, palayok, palayokRim);
 
-  // Rising Painterly Steam above Palayok
   const z5Steam = Array.from({ length: 5 }, (_, i) => {
-    const sp = kit.softSmoke(Z5, { color: 0xfff8ee, size: 0.55 + i * 0.08, opacity: 0.34 });
+    const sp = kit.softSmoke(Z5, { color: 0xffffff, size: 0.78 + i * 0.10, opacity: 0.65 });
     sp.position.set(1.15, 1.45 + i * 0.25, -1.95);
     return sp;
   });
 
-  // Kitchen Wall Calendar "ENERO 1845 — 1 MIYERKULES"
   const z5Calendar = makeSignMesh(1.38, 1.52, (ctx, w, h) => {
     ctx.fillStyle = '#fbf4e2'; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#226b44'; ctx.fillRect(0, 0, w, h * 0.24);
@@ -3067,49 +3291,49 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   z5Calendar.position.set(-0.55, 2.65, -2.58);
   Z5.add(z5Calendar);
 
-  // Kitchen Clutter (>= 14 props): shelves, ceramic pots, hanging pans, rice sack, wooden ladle, dining table + steaming bowl + earthen cup
-  const kShelf = rBox(2.25, 0.08, 0.42, 0.02, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.8 }));
-  kShelf.position.set(-2.65, 2.35, -2.42);
+  // Kitchen Shelf with varied bottles & spice jars + Hanging Copper Pans
+  const kShelf = rBox(2.25, 0.08, 0.42, 0.02, darkWoodMat); kShelf.position.set(-2.65, 2.35, -2.42);
   Z5.add(kShelf);
-  [0xb85b35, 0x3f7056, 0xd8a84a, 0x7c4a32].forEach((c, idx) => {
-    const j = buildJar(0.11, 0.25 + (idx % 2) * 0.08, c);
-    j.position.set(-3.35 + idx * 0.46, 2.39, -2.40);
-    Z5.add(j);
+  [0xb85b35, 0x2f6b4b, 0xd8a84a, 0x7c4a32].forEach((c, idx) => {
+    const item = idx % 2 === 0 ? buildGlassBottle(0.36, c) : buildJar(0.11, 0.28, c);
+    item.position.set(-3.35 + idx * 0.46, 2.39, -2.40);
+    Z5.add(item);
   });
-  // Hanging frying pan & ladle rack on back wall
   const rackBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.35, 8), new THREE.MeshStandardMaterial({ color: 0x2a2523, roughness: 0.5, metalness: 0.6 }));
-  rackBar.rotation.z = Math.PI / 2; rackBar.position.set(1.25, 2.55, -2.58);
+  rackBar.rotation.z = Math.PI / 2; rackBar.position.set(1.25, 2.55, -2.46);
   Z5.add(rackBar);
-  [-0.35, 0.25].forEach((px) => {
-    const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.18, 0.05, 14), new THREE.MeshStandardMaterial({ color: 0x262428, roughness: 0.55, metalness: 0.45 }));
-    pan.rotation.x = Math.PI / 2; pan.position.set(1.25 + px, 2.15, -2.56);
+  [-0.35, 0.25].forEach((px, pi) => {
+    const pan = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.20, 0.18, 0.05, 14),
+      new THREE.MeshStandardMaterial({ color: pi === 0 ? 0xa85a32 : 0x2e2b30, roughness: 0.42, metalness: 0.65 })
+    );
+    pan.rotation.x = Math.PI / 2; pan.position.set(1.25 + px, 2.15, -2.44);
     Z5.add(pan);
   });
 
-  // Rice sack sitting cleanly beside left wall (clear of actors!)
   const z5Sack = buildRiceSack('BIGAS', 0.88);
   z5Sack.position.set(-2.95, 0, -1.65); z5Sack.rotation.y = 0.35;
   Z5.add(z5Sack);
 
-  // Dining Table (low & placed at x = -1.35, z = 0.55 — >= 0.55 clearance from Pedro & Aling Rosa!)
-  const z5TableTop = rBox(1.55, 0.09, 0.92, 0.03, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.72 }));
+  // Dining Table with checkered runner + steaming bowl + clay cup + AO
+  const z5TableTop = rBox(1.55, 0.09, 0.92, 0.03, darkWoodMat);
   z5TableTop.position.set(-1.68, 0.82, 0.65); z5TableTop.castShadow = true; z5TableTop.receiveShadow = true;
-  Z5.add(z5TableTop);
+  const runner = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.015, 0.94), new THREE.MeshStandardMaterial({ color: 0xa63229, roughness: 0.88 }));
+  runner.position.set(-1.68, 0.87, 0.65);
+  Z5.add(z5TableTop, runner);
+  addContactAO(Z5, 1.75, 1.12, -1.68, 0.65);
   [[-0.65, -0.35], [0.65, -0.35], [-0.65, 0.35], [0.65, 0.35]].forEach(([lx, lz]) => {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.80, 0.09), new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.78 }));
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.80, 0.09), darkWoodMat);
     leg.position.set(-1.68 + lx, 0.40, 0.65 + lz);
     Z5.add(leg);
   });
-  // Steaming Bowl of Rice + Earthen Cup on Dining Table
   const riceBowl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xeae4d3, roughness: 0.55 }));
   riceBowl.position.set(-1.45, 0.96, 0.65);
   const riceMound = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }));
   riceMound.scale.set(1, 0.55, 1); riceMound.position.set(-1.45, 0.98, 0.65);
-  const clayCup = buildJar(0.08, 0.18, 0xa85534);
-  clayCup.position.set(-1.92, 0.86, 0.58);
+  const clayCup = buildJar(0.08, 0.18, 0xa85534); clayCup.position.set(-1.92, 0.86, 0.58);
   Z5.add(riceBowl, riceMound, clayCup);
 
-  // Wooden Stirring Ladle (gripped by Pedro in Kitchen)
   const ladle = new THREE.Group();
   const ladleStick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 8), new THREE.MeshStandardMaterial({ color: 0x7a4c28, roughness: 0.8 }));
   ladleStick.position.y = 0.25;
@@ -3119,98 +3343,127 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   ladle.position.set(1.15, 1.35, -1.95);
   Z5.add(ladle);
 
-  // Aling Rosa's Handheld Red Ledger Prop (for Zone 5 finale)
-  const rosaHandLedger = rBox(0.46, 0.56, 0.06, 0.015, new THREE.MeshStandardMaterial({ color: 0xb02822, roughness: 0.7 }));
-  rosaHandLedger.position.set(162.5, 1.15, 0.55);
+  const rosaHandLedger = makeSignMesh(0.36, 0.44, (ctx, w, h) => {
+    ctx.fillStyle = '#9e231c'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#f0c659'; ctx.lineWidth = 14; ctx.strokeRect(18, 18, w - 36, h - 36);
+    ctx.fillStyle = '#fff5d6'; ctx.font = 'bold 58px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('LISTAHAN', w / 2, h * 0.36);
+    ctx.fillStyle = '#ffd54a'; ctx.font = 'bold 74px Georgia, serif';
+    ctx.fillText('UTANG', w / 2, h * 0.62);
+  }, { frameColor: 0x5c1410, border: 0.025, depth: 0.05 });
+  rosaHandLedger.position.set(X_Z5 + 2.5, -5.0, 0.55);
   scene.add(rosaHandLedger);
 
-  // Kitchen Warm Ceiling Lantern
-  kit.glowLamp(Z5, [0.0, 3.85, -0.4], { color: 0xffd37d, radius: 0.18, intensity: 1.55, distance: 10 });
+  // Sculpted brass kitchen ceiling lantern (no washed-out orb!)
+  addSculptedLantern(Z5, [0.1, 3.85, -0.4], { color: 0xffd37d, intensity: 1.5, distance: 10 });
 
   // =========================================================================
-  // CAST OF CHARACTERS (Reusing real stickman.js actor() — 4-layer pill rigs!)
+  // CAST OF CHARACTERS (4-layer pill rigs — faithful to saved character refs!)
   // =========================================================================
   const pedro = kit.actor(scene, {
-    bodyType: 'thin',
-    outfitPreset: 'tunic',
-    shirt: '#3f7d58',
-    accent: '#c99738',
-    neckColor: '#2c593e',
-    face: '#fff8ec',
-    hair: 'spiky',
-    hairColor: '#1e1a24',
-    headband: '#b83227',
-    hat2d: 'salakot',
-    hatColor: '#d9ab54',
-    hatAccent: '#6b451c',
-    scale: 1.0,
-    lit: true
+    bodyType: 'thin', outfitPreset: 'tunic', shirt: '#3f7d58', accent: '#c99738', neckColor: '#2c593e',
+    face: '#fff8ec', hair: 'spiky', hairColor: '#1e1a24', headband: '#b83227',
+    hat2d: 'salakot', hatColor: '#d9ab54', hatAccent: '#6b451c', scale: 1.0, lit: true
   });
   const pedroReg = registerActor(pedro, 'Pedro', 1.82);
 
   const rosa = kit.actor(scene, {
-    bodyType: 'short',
-    outfitPreset: 'overalls',
-    shirt: '#b83c34',
-    accent: '#e8b954',
-    neckColor: '#f2e0ba',
-    face: '#fff7eb',
-    hair: 'wavy',
-    hairColor: '#241d26',
-    sideHair: true,
-    headShape: 'wide',
-    scale: 0.94,
-    lit: true
+    bodyType: 'short', outfitPreset: 'overalls', shirt: '#b83c34', accent: '#e8b954', neckColor: '#f2e0ba',
+    face: '#fff7eb', hair: 'wavy', hairColor: '#241d26', sideHair: true, headShape: 'wide', scale: 0.94, lit: true
   });
   const rosaReg = registerActor(rosa, 'AlingRosa', 1.66);
 
   const gov = kit.actor(scene, {
-    bodyType: 'tall',
-    outfitPreset: 'official',
-    shirt: '#263459',
-    accent: '#e5bc52',
-    neckColor: '#1a233d',
-    face: '#fdf5e6',
-    hat2d: 'shako',
-    hatColor: '#9e2620',
-    hatAccent: '#f0c659',
-    monocle: true,
-    goatee: true,
-    scale: 1.08,
-    lit: true
+    bodyType: 'tall', outfitPreset: 'official', shirt: '#263459', accent: '#e5bc52', neckColor: '#1a233d',
+    face: '#fdf5e6', hat2d: 'shako', hatColor: '#9e2620', hatAccent: '#f0c659', monocle: true, goatee: true, scale: 1.08, lit: true
   });
   const govReg = registerActor(gov, 'Gobernador', 2.02);
 
   const town1 = kit.actor(scene, {
-    bodyType: 'short',
-    outfitPreset: 'overalls',
-    shirt: '#486c8c',
-    accent: '#d6a449',
-    neckColor: '#e8d8b9',
-    face: '#fff7eb',
-    hair: 'wavy',
-    hat2d: 'newsboy',
-    hatColor: '#6e5034',
-    scale: 0.92,
-    lit: true
+    bodyType: 'short', outfitPreset: 'overalls', shirt: '#486c8c', accent: '#d6a449', neckColor: '#e8d8b9',
+    face: '#fff7eb', hair: 'wavy', hat2d: 'newsboy', hatColor: '#6e5034', scale: 0.92, lit: true
   });
   const town1Reg = registerActor(town1, 'Townsperson1', 1.65);
 
   const town2 = kit.actor(scene, {
-    bodyType: 'thin',
-    outfitPreset: 'tunic',
-    shirt: '#8f5236',
-    accent: '#d9b159',
-    neckColor: '#5c3320',
-    face: '#fff7eb',
-    hair: 'spiky',
-    hat2d: 'feathered',
-    hatColor: '#405945',
-    hatAccent: '#d9483b',
-    scale: 0.96,
-    lit: true
+    bodyType: 'thin', outfitPreset: 'tunic', shirt: '#8f5236', accent: '#d9b159', neckColor: '#5c3320',
+    face: '#fff7eb', hair: 'spiky', hat2d: 'feathered', hatColor: '#405945', hatAccent: '#d9483b', scale: 0.96, lit: true
   });
   const town2Reg = registerActor(town2, 'Townsperson2', 1.76);
+
+  // =========================================================================
+  // ZERO-WOBBLE FLYING CAMERA ENGINE (Fast Flight -> Steady Monotone Glide)
+  // ZERO Math.sin(t) wobble! ZERO camera teleporting!
+  // =========================================================================
+  const SHOTS = [
+    // Act 1: Tindahan ni Aling Rosa (X = 0)
+    { t0: 0.0,  t1: 4.0,  fly: 0.00, p0: [-1.75, 2.55, 6.25], p1: [-0.85, 2.10, 5.55], l0: [-0.05, 1.55, -0.85], l1: [-0.05, 1.48, -0.75], f0: 58, f1: 56 },
+    { t0: 4.0,  t1: 8.0,  fly: 0.38, p0: [1.35, 1.88, 5.80],  p1: [0.65, 1.96, 5.45],  l0: [-0.05, 1.48, -0.75], l1: [-0.05, 1.48, -0.75], f0: 56, f1: 55 },
+    { t0: 8.0,  t1: 13.0, fly: 0.40, p0: [1.15, 1.95, 5.90],  p1: [-0.30, 1.88, 5.35], l0: [0.35, 1.45, -0.65],  l1: [-0.05, 1.45, -0.65], f0: 57, f1: 56 },
+    { t0: 13.0, t1: 16.0, fly: 0.36, p0: [-0.45, 1.92, 5.75], p1: [0.30, 1.85, 5.55],  l0: [-0.05, 1.45, -0.75], l1: [-0.05, 1.45, -0.75], f0: 56, f1: 55 },
+    { t0: 16.0, t1: 19.0, fly: 0.36, p0: [0.45, 1.82, 5.45],  p1: [0.85, 1.78, 5.15],  l0: [0.05, 1.50, -0.85],  l1: [0.08, 1.52, -0.85],  f0: 55, f1: 54 },
+    // Aling Rosa MCU eyebrow raise -> angry push-in
+    { t0: 19.0, t1: 21.8, fly: 0.40, p0: [-0.62, 1.58, 2.80], p1: [-0.35, 1.56, 2.62], l0: [-0.95, 1.18, -1.12], l1: [-0.95, 1.18, -1.12], f0: 52, f1: 51 },
+    { t0: 21.8, t1: 25.0, fly: 0.34, p0: [-0.30, 1.56, 2.52], p1: [-0.05, 1.54, 2.34], l0: [-0.95, 1.18, -1.12], l1: [-0.95, 1.18, -1.12], f0: 51, f1: 50 },
+    // Pedro pitch & rice sack handover
+    { t0: 25.0, t1: 29.0, fly: 0.40, p0: [-0.45, 1.88, 5.65], p1: [0.55, 1.84, 5.25],  l0: [0.0, 1.42, -0.65],   l1: [0.0, 1.42, -0.65],   f0: 56, f1: 55 },
+    { t0: 29.0, t1: 33.0, fly: 0.38, p0: [-0.15, 1.92, 5.72], p1: [0.95, 1.88, 5.28],  l0: [0.05, 1.42, -0.55],  l1: [0.10, 1.42, -0.55],  f0: 56, f1: 55 },
+    // Act 2: WHIP-FLIGHT East along street into Pedro's Bedroom (X = 12)
+    { t0: 33.0, t1: 36.5, fly: 0.48, p0: [X_Z2 - 0.80, 2.35, 4.30], p1: [X_Z2 + 0.70, 1.92, 3.70], l0: [X_Z2 - 0.25, 1.08, -0.65], l1: [X_Z2 - 0.20, 1.05, -0.65], f0: 54, f1: 53 },
+    // Act 3: WHIP-FLIGHT East into Daylight Town Plaza (X = 26) — 2 continuous gliding angles
+    { t0: 36.5, t1: 41.5, fly: 0.48, p0: [X_Z3 - 2.35, 2.85, 6.95], p1: [X_Z3 - 0.35, 2.25, 6.20], l0: [X_Z3, 1.65, -1.65], l1: [X_Z3, 1.65, -1.65], f0: 58, f1: 57 },
+    { t0: 41.5, t1: 46.5, fly: 0.40, p0: [X_Z3 + 0.25, 2.15, 6.05], p1: [X_Z3 + 2.15, 1.85, 5.55], l0: [X_Z3, 1.65, -1.65], l1: [X_Z3, 1.62, -1.65], f0: 57, f1: 56 },
+    // Act 4: WHIP-FLIGHT East into Governor's Palace Office (X = 40) — 3 crisp angles (zero 22s parked camera!)
+    { t0: 46.5, t1: 53.0, fly: 0.48, p0: [X_Z4 - 1.45, 2.12, 5.75], p1: [X_Z4 + 0.35, 2.02, 5.25], l0: [X_Z4 + 0.05, 1.65, -1.25], l1: [X_Z4 + 0.05, 1.65, -1.25], f0: 57, f1: 56 },
+    { t0: 53.0, t1: 62.6, fly: 0.40, p0: [X_Z4 + 0.85, 2.05, 5.35], p1: [X_Z4 - 0.15, 2.08, 4.95], l0: [X_Z4 + 0.10, 1.65, -1.25], l1: [X_Z4 + 0.15, 1.68, -1.25], f0: 56, f1: 54 },
+    { t0: 62.6, t1: 70.0, fly: 0.36, p0: [X_Z4 + 0.55, 2.12, 4.78], p1: [X_Z4 - 0.35, 2.04, 4.42], l0: [X_Z4 + 0.18, 1.68, -1.25], l1: [X_Z4 + 0.18, 1.68, -1.25], f0: 54, f1: 52 },
+    // Act 5: WHIP-FLIGHT East into Pedro's Kitchen (X = 52) — 2 dynamic gliding angles
+    { t0: 70.0, t1: 79.0, fly: 0.48, p0: [X_Z5 - 1.15, 2.08, 5.20], p1: [X_Z5 + 0.65, 1.82, 4.48], l0: [X_Z5 + 0.15, 1.45, -1.25], l1: [X_Z5 + 0.15, 1.45, -1.25], f0: 55, f1: 54 },
+    { t0: 79.0, t1: 91.09,fly: 0.42, p0: [X_Z5 + 0.72, 2.02, 5.25], p1: [X_Z5 - 0.52, 1.82, 5.75], l0: [X_Z5 + 0.05, 1.40, -0.45], l1: [X_Z5 + 0.05, 1.40, -0.45], f0: 58, f1: 57 }
+  ];
+
+  function evalCamera(t) {
+    let idx = 0;
+    for (let i = 0; i < SHOTS.length; i++) {
+      if (t >= SHOTS[i].t0 && t < SHOTS[i].t1) { idx = i; break; }
+      if (t >= SHOTS[SHOTS.length - 1].t0) idx = SHOTS.length - 1;
+    }
+    const sh = SHOTS[idx];
+    const localT = t - sh.t0;
+    const dur = Math.max(0.01, sh.t1 - sh.t0);
+    let pos, look, fov, flightVel = 0;
+
+    if (sh.fly > 0 && idx > 0 && localT < sh.fly) {
+      // Fast Whip-Flight (quintic smootherstep) from previous shot's exact end pose!
+      const prev = SHOTS[idx - 1];
+      const fu = localT / sh.fly;
+      const e = kit.smootherstep(fu);
+      // Slight elevated arc (+0.35m) when flying across street between zones so we glide cleanly over curbs
+      const distX = Math.abs(sh.p0[0] - prev.p1[0]);
+      const arcY = distX > 6 ? Math.sin(fu * Math.PI) * 0.45 : 0;
+      const arcZ = distX > 6 ? Math.sin(fu * Math.PI) * 1.65 : 0;
+      pos = [
+        kit.mix(prev.p1[0], sh.p0[0], e),
+        kit.mix(prev.p1[1], sh.p0[1], e) + arcY,
+        kit.mix(prev.p1[2], sh.p0[2], e) + arcZ
+      ];
+      look = [
+        kit.mix(prev.l1[0], sh.l0[0], e),
+        kit.mix(prev.l1[1], sh.l0[1], e),
+        kit.mix(prev.l1[2], sh.l0[2], e)
+      ];
+      fov = kit.mix(prev.f1, sh.f0, e) + (distX > 6 ? Math.sin(fu * Math.PI) * 5.0 : 0);
+      flightVel = distX > 6 ? Math.sin(fu * Math.PI) : Math.sin(fu * Math.PI) * 0.45;
+    } else {
+      // Steady Monotone Directional Glide (ZERO sine-wave wobble!)
+      const glideU = (localT - sh.fly) / Math.max(0.01, dur - sh.fly);
+      pos = [kit.mix(sh.p0[0], sh.p1[0], glideU), kit.mix(sh.p0[1], sh.p1[1], glideU), kit.mix(sh.p0[2], sh.p1[2], glideU)];
+      look = [kit.mix(sh.l0[0], sh.l1[0], glideU), kit.mix(sh.l0[1], sh.l1[1], glideU), kit.mix(sh.l0[2], sh.l1[2], glideU)];
+      fov = kit.mix(sh.f0, sh.f1, glideU);
+    }
+    return { pos, look, fov, flightVel };
+  }
 
   // =========================================================================
   // 2D COMIC CAPTIONS & VFX OVERLAY (synced at t - 2/60, clear of faces!)
@@ -3242,7 +3495,6 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     [86.5, 91.09, 'UTANG MO, AKO MAGBUBURA!']
   ];
 
-  // We composite 2D captions + comic VFX onto a secondary HUD overlay mesh locked to camera
   const hudCanvas = document.createElement('canvas');
   hudCanvas.width = 1080; hudCanvas.height = 1920;
   const hudCtx = hudCanvas.getContext('2d');
@@ -3256,26 +3508,39 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
   );
   hudScene.add(hudQuad);
 
-  function drawHud(t) {
+  function drawHud(t, flightVel) {
     const ct = Math.max(0, t - 2 / FPS);
     hudCtx.clearRect(0, 0, 1080, 1920);
 
-    // Subtle comic VFX glyphs tied to story beats
+    // Subtle directional speed-streak overlay ONLY at peak whip-flight velocity!
+    if (flightVel > 0.35) {
+      const alpha = Math.min(0.28, (flightVel - 0.35) * 0.42);
+      hudCtx.save();
+      hudCtx.strokeStyle = `rgba(255, 248, 232, ${alpha.toFixed(3)})`;
+      hudCtx.lineWidth = 5;
+      for (let i = 0; i < 14; i++) {
+        const y = 140 + i * 124;
+        const x0 = ((i * 217) % 520);
+        hudCtx.beginPath();
+        hudCtx.moveTo(x0, y);
+        hudCtx.lineTo(x0 + 460, y);
+        hudCtx.stroke();
+      }
+      hudCtx.restore();
+    }
+
     if (t >= 19.2 && t <= 22.0) {
-      // Comic "?" beside Aling Rosa's raised eyebrow
       const p = kit.backOut(Math.min(1, (t - 19.2) / 0.35));
       hudCtx.save();
-      hudCtx.translate(760, 560);
-      hudCtx.scale(p, p);
+      hudCtx.translate(760, 560); hudCtx.scale(p, p);
       hudCtx.font = '900 132px "Arial Black", Impact, sans-serif';
       hudCtx.textAlign = 'center';
       hudCtx.lineWidth = 16; hudCtx.strokeStyle = '#181527'; hudCtx.strokeText('?', 0, 0);
       hudCtx.fillStyle = '#ffd54a'; hudCtx.fillText('?', 0, 0);
       hudCtx.restore();
-    } else if (t >= 33.2 && t <= 36.4) {
-      // Gentle floating Z z z in bedroom
+    } else if (t >= 33.4 && t <= 36.4) {
       for (let i = 0; i < 3; i++) {
-        const u = ((t - 33.2) * 0.65 + i * 0.33) % 1;
+        const u = ((t - 33.4) * 0.65 + i * 0.33) % 1;
         hudCtx.save();
         hudCtx.globalAlpha = Math.sin(u * Math.PI) * 0.92;
         hudCtx.translate(520 + i * 52 + Math.sin(u * 5) * 14, 780 - u * 230);
@@ -3285,25 +3550,19 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
         hudCtx.restore();
       }
     } else if (t >= 63.1 && t <= 65.2) {
-      // Impact comic burst on Governor's red X stamp
       const u = (t - 63.1) / 2.1;
       const pop = kit.backOut(Math.min(1, u * 4.5));
       hudCtx.save();
-      hudCtx.translate(540, 390);
-      hudCtx.scale(pop, pop);
-      hudCtx.rotate(-0.12);
+      hudCtx.translate(540, 390); hudCtx.scale(pop, pop); hudCtx.rotate(-0.12);
       hudCtx.font = '900 94px "Arial Black", Impact, sans-serif';
       hudCtx.textAlign = 'center';
       hudCtx.lineWidth = 16; hudCtx.strokeStyle = '#181527'; hudCtx.strokeText('BURADO!', 0, 0);
       hudCtx.fillStyle = '#ff4136'; hudCtx.fillText('BURADO!', 0, 0);
       hudCtx.restore();
-    } else if (t >= 79.1 && t <= 81.4) {
-      // Door knock comic burst "TOK! TOK!"
-      const pulse = 1 + 0.12 * Math.sin((t - 79.1) * 18);
+    } else if (t >= 79.2 && t <= 81.4) {
+      const pulse = 1 + 0.12 * Math.sin((t - 79.2) * 18);
       hudCtx.save();
-      hudCtx.translate(820, 560);
-      hudCtx.scale(pulse, pulse);
-      hudCtx.rotate(0.14);
+      hudCtx.translate(820, 560); hudCtx.scale(pulse, pulse); hudCtx.rotate(0.14);
       hudCtx.font = '900 84px "Arial Black", Impact, sans-serif';
       hudCtx.textAlign = 'center';
       hudCtx.lineWidth = 14; hudCtx.strokeStyle = '#181527'; hudCtx.strokeText('TOK! TOK!', 0, 0);
@@ -3311,7 +3570,6 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
       hudCtx.restore();
     }
 
-    // Active Bold Outlined Comic Caption — strictly in lower safe zone (y = 1610, clear of all faces/mouths!)
     const active = CAPTIONS.find(([s, e]) => ct >= s && ct < e);
     if (active) {
       const [s, , text] = active;
@@ -3327,46 +3585,33 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
         fontSize = Math.floor(fontSize * (900 / mw));
         hudCtx.font = `900 ${fontSize}px "Arial Black", Impact, sans-serif`;
       }
-      hudCtx.textAlign = 'center';
-      hudCtx.textBaseline = 'middle';
-      hudCtx.lineJoin = 'round';
-      // Drop shadow
-      hudCtx.fillStyle = 'rgba(12, 10, 20, 0.62)';
-      hudCtx.fillText(text, 6, 8);
-      // Thick ink stroke
+      hudCtx.textAlign = 'center'; hudCtx.textBaseline = 'middle'; hudCtx.lineJoin = 'round';
+      hudCtx.fillStyle = 'rgba(12, 10, 20, 0.62)'; hudCtx.fillText(text, 6, 8);
       hudCtx.lineWidth = Math.max(12, Math.round(fontSize * 0.25));
-      hudCtx.strokeStyle = '#161322';
-      hudCtx.strokeText(text, 0, 0);
-      // Bright yellow-gold fill
-      hudCtx.fillStyle = '#ffe052';
-      hudCtx.fillText(text, 0, 0);
+      hudCtx.strokeStyle = '#161322'; hudCtx.strokeText(text, 0, 0);
+      hudCtx.fillStyle = '#ffe052'; hudCtx.fillText(text, 0, 0);
       hudCtx.restore();
     }
     hudTex.needsUpdate = true;
   }
 
-  // Active actors list for auditFrame()
   let currentActiveRegs = [pedroReg, rosaReg];
 
   // =========================================================================
-  // DETERMINISTIC PER-FRAME CHOREOGRAPHY (drawAt — High-Energy Motion Pass)
+  // DETERMINISTIC PER-FRAME CHOREOGRAPHY (ZERO WOBBLE + CONNECTED 3D WORLD)
   // =========================================================================
   function drawAt(t) {
     const time = Math.max(0, Math.min(DURATION - 1e-4, t));
     pedro.mesh.rotation.z = 0;
     const blink = (Math.sin(time * 2.1 + 0.7) > 0.965) ? 1 : 0;
     const talk = 0.28 + 0.58 * Math.abs(Math.sin(time * 12.0)) * (Math.sin(time * 3.4) > -0.45 ? 1 : 0.18);
-    // Continuous handheld micro-motion & parallax breathing (eliminates ALL dead holds!)
-    const camBreathX = Math.sin(time * 1.95) * 0.22 + Math.sin(time * 4.3) * 0.05;
-    const camBreathY = Math.cos(time * 1.55) * 0.11 + Math.cos(time * 3.7) * 0.03;
-    const camBreathZ = Math.sin(time * 1.35) * 0.18;
     const idleBob = Math.sin(time * 4.2) * 0.032;
     const idleTilt = Math.sin(time * 2.8) * 0.055;
 
-    // Animate background living world continuously
+    // Continuous living 3D background motion
     if (z3Sky && z3Sky.userData && z3Sky.userData.clouds) {
       z3Sky.userData.clouds.forEach((cl, idx) => {
-        cl.position.x = -26 + ((time * (0.95 + idx * 0.14) + idx * 7.5) % 52);
+        cl.position.x = -30 + ((time * (0.95 + idx * 0.14) + idx * 7.5) % 60);
       });
     }
     z3Trees.forEach((tr, idx) => {
@@ -3382,12 +3627,29 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     z5Steam.forEach((sp, i) => {
       const u = (time * 0.65 + i * 0.20) % 1;
       sp.position.set(1.15 + Math.sin(u * 6 + i) * 0.18, 1.42 + u * 1.25, -1.95);
-      sp.scale.setScalar(0.42 + u * 0.58);
-      sp.material.opacity = Math.sin(u * Math.PI) * 0.42;
+      sp.scale.setScalar(0.58 + u * 0.85);
+      sp.material.opacity = Math.sin(u * Math.PI) * 0.72;
     });
 
+    // Evaluate Zero-Wobble Flying Camera + impact shake ONLY on physical hits (63.1s stamp, 79.2s door knock)
+    const camState = evalCamera(time);
+    let impactX = 0, impactY = 0;
+    if (time >= 63.1 && time < 63.65) {
+      const shk = kit.shake(time, 63.1, 0.45, 0.14, 52);
+      impactX = shk[0]; impactY = shk[1];
+    } else if (time >= 79.2 && time < 79.75) {
+      const shk = kit.shake(time, 79.2, 0.45, 0.11, 44);
+      impactX = shk[0]; impactY = shk[1];
+    }
+    kit.aim(
+      camera,
+      [camState.pos[0] + impactX, camState.pos[1] + impactY, camState.pos[2]],
+      camState.look,
+      camState.fov
+    );
+
     // Park off-camera props cleanly
-    rosaHandLedger.position.set(164.5, -5.0, 0);
+    rosaHandLedger.position.set(X_Z5 + 4.5, -5.0, 0);
 
     // -----------------------------------------------------------------------
     // ACT 1: TINDAHAN NI ALING ROSA (0.0s – 33.0s)
@@ -3395,152 +3657,92 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     if (time < 33.0) {
       scene.background.setHex(0xb8d7ef);
       scene.fog.color.setHex(0xd8e6f2);
-      scene.fog.density = 0.008;
+      scene.fog.density = 0.0065;
       hemi.intensity = 1.02; hemi.color.setHex(0xfff4df);
       sun.intensity = 1.55; sun.color.setHex(0xfff0d1);
-      sun.position.set(10, 18, 14); sun.target.position.set(0, 1.2, -1);
+      sun.position.set(X_Z1 + 10, 18, 14); sun.target.position.set(X_Z1, 1.2, -1);
       kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
 
       currentActiveRegs = [pedroReg, rosaReg];
-      const rosaPos = [-0.95, 0.18, -1.12];
+      const rosaPos = [X_Z1 - 0.95, 0.32, -1.12];
 
       if (time < 8.0) {
-        // Dynamic 2-beat hook: energetic crane-in (0-4s) -> whip-orbit punch (4-8s)
-        const u1 = kit.smootherstep(Math.min(1, time / 4.0));
-        const u2 = kit.smootherstep(Math.max(0, (time - 4.0) / 4.0));
-        const cx = (time < 4.0 ? kit.mix(-1.15, 0.45, u1) : kit.mix(0.45, -0.45, u2)) + camBreathX;
-        const cy = (time < 4.0 ? kit.mix(2.65, 1.88, u1) : kit.mix(1.88, 2.08, u2)) + camBreathY;
-        const cz = (time < 4.0 ? kit.mix(6.35, 5.15, u1) : kit.mix(5.15, 5.55, u2)) + camBreathZ;
-        kit.aim(camera, [cx, cy, cz], [-0.05, 1.45, -0.75], time < 4.0 ? 57 : 55);
-
         pedro.pose(camera, {
-          at: [0.92, 0, 0.95],
-          expression: time < 4.0 ? 'smug' : 'happy',
-          hat2d: 'salakot',
-          gaze: -0.45 + Math.sin(time * 2.4) * 0.15,
-          mouth: time > 1.0 ? talk * 0.55 : 0,
-          blink,
-          hip: [0, 0.56 + idleBob],
-          tilt: idleTilt,
+          at: [X_Z1 + 0.92, 0, 0.95], expression: time < 4.0 ? 'smug' : 'happy', hat2d: 'salakot',
+          gaze: -0.45 + Math.sin(time * 2.4) * 0.15, mouth: time > 1.0 ? talk * 0.55 : 0, blink,
+          hip: [0, 0.56 + idleBob], tilt: idleTilt,
           hands: [[-0.24, 0.92 + Math.sin(time * 5) * 0.08], [0.36, 1.38 + Math.cos(time * 6) * 0.08]],
           lean: -0.05 + Math.sin(time * 2.6) * 0.04
         });
         rosa.pose(camera, {
-          at: rosaPos,
-          expression: 'skeptical',
-          gaze: 0.55,
-          blink,
-          hip: [0, 0.46 - idleBob * 0.7],
-          tilt: -idleTilt * 0.8,
+          at: rosaPos, expression: 'sly', gaze: 0.55, blink,
+          hip: [0, 0.46 - idleBob * 0.7], tilt: -idleTilt * 0.8,
           hands: [[-0.26, 0.98 + Math.sin(time * 3.5) * 0.05], [0.24, 0.96]]
         });
-        heroSack.position.set(0.88, 0.91, -0.32);
+        heroSack.position.set(0.82, 0.92, -0.32);
       } else if (time < 13.0) {
         const u = kit.smootherstep((time - 8.0) / 4.2);
         const px = kit.mix(2.05, 0.92, u);
         const g = kit.gaitPose('walk', (time - 8.0) * 2.6, 2.6, -1, 1.0);
-        const cx = kit.mix(1.35, -0.25, u) + camBreathX;
-        kit.aim(camera, [cx, 1.92 + camBreathY, kit.mix(5.85, 5.25, u) + camBreathZ], [kit.mix(0.45, -0.05, u), 1.42, -0.65], 57);
-
         pedro.pose(camera, {
-          at: [px, 0, 0.95],
-          expression: 'happy',
-          hat2d: 'salakot',
-          gaze: -0.65,
-          blink,
+          at: [X_Z1 + px, 0, 0.95], expression: 'happy', hat2d: 'salakot', gaze: -0.65, blink,
           feet: u < 0.98 && g.feet ? g.feet : [[-0.14, 0.02], [0.14, 0.02]],
           hip: [0, 0.56 + (u < 0.98 ? Math.abs(Math.sin((time - 8.0) * 8)) * 0.06 : idleBob)],
           tilt: Math.sin((time - 8.0) * 6) * 0.06,
           hands: [[-0.26, 0.88 + Math.sin(time * 8) * 0.12], [0.28, 0.88 - Math.sin(time * 8) * 0.12]]
         });
-        rosa.pose(camera, { at: rosaPos, expression: 'neutral', gaze: 0.65, blink, hip: [0, 0.46 + idleBob], hands: [[-0.24, 0.98], [0.24, 0.98]] });
-        heroSack.position.set(0.88, 0.91, -0.32);
+        rosa.pose(camera, { at: rosaPos, expression: 'deadpan', gaze: 0.65, blink, hip: [0, 0.46 + idleBob], hands: [[-0.24, 0.98], [0.24, 0.98]] });
+        heroSack.position.set(0.82, 0.92, -0.32);
       } else if (time < 19.0) {
-        // Snappy 2-beat pitch: wide 3/4 (13-16s) -> whip-in emphasis on Dec 31 (16-19s)
-        const u = kit.smootherstep((time - 13.0) / 6.0);
-        const punch = time >= 16.0 ? kit.smootherstep(Math.min(1, (time - 16.0) / 0.45)) : 0;
-        kit.aim(
-          camera,
-          [kit.mix(-0.35, 1.15, u) + camBreathX, kit.mix(1.92, 1.78, punch) + camBreathY, kit.mix(5.65, 5.10, punch) + camBreathZ],
-          [-0.05, 1.42, -0.75],
-          kit.mix(57, 54, punch)
-        );
         pedro.pose(camera, {
-          at: [0.92, 0, 0.95],
-          expression: 'smug',
-          hat2d: 'salakot',
-          gaze: -0.55,
-          mouth: talk,
-          blink,
-          hip: [0, 0.56 + idleBob * 1.3],
-          tilt: Math.sin(time * 4.5) * 0.07,
+          at: [X_Z1 + 0.92, 0, 0.95], expression: 'smug', hat2d: 'salakot', gaze: -0.55, mouth: talk, blink,
+          hip: [0, 0.56 + idleBob * 1.3], tilt: Math.sin(time * 4.5) * 0.07,
           hands: [[-0.32, 1.24 + Math.sin(time * 8) * 0.10], [0.34, 1.46 + Math.cos(time * 7) * 0.08]],
           lean: -0.06 + Math.sin(time * 4) * 0.04
         });
-        rosa.pose(camera, { at: rosaPos, expression: 'skeptical', gaze: 0.60, blink, hip: [0, 0.46 - idleBob], hands: [[-0.24, 1.02], [0.26, 1.00]] });
-        heroSack.position.set(0.88, 0.91, -0.32);
+        rosa.pose(camera, { at: rosaPos, expression: 'sly', gaze: 0.60, blink, hip: [0, 0.46 - idleBob], hands: [[-0.24, 1.02], [0.26, 1.00]] });
+        heroSack.position.set(0.82, 0.92, -0.32);
       } else if (time < 25.0) {
-        // Aling Rosa clean 3/4 MCU eyebrow raise (19-21.8s) -> angry push-in (21.8-25s)
         currentActiveRegs = [rosaReg];
-        const u = kit.smootherstep((time - 19.0) / 6.0);
-        const angryPush = time >= 21.8 ? kit.smootherstep(Math.min(1, (time - 21.8) / 0.4)) : 0;
-        kit.aim(
-          camera,
-          [kit.mix(-0.65, -0.15, u) + camBreathX * 0.7, 1.56 + camBreathY * 0.6, kit.mix(2.75, 2.38, angryPush) + camBreathZ * 0.5],
-          [-0.95, 1.18, -1.12],
-          52
-        );
-        pedro.pose(camera, { at: [1.55, 0, 1.05], expression: 'sheepish', hat2d: 'salakot', gaze: -0.6, blink });
+        pedro.pose(camera, { at: [X_Z1 + 1.55, 0, 1.05], expression: 'sad', hat2d: 'salakot', gaze: -0.6, blink });
         rosa.pose(camera, {
           at: rosaPos,
-          expression: time < 21.8 ? 'skeptical' : 'angry',
-          gaze: 0.50,
-          mouth: time > 19.8 ? talk : 0,
-          blink,
+          expression: time < 21.8 ? 'sly' : 'angry',
+          eyesL: 'open',
+          eyesR: time < 21.8 ? 'halflid' : 'open',
+          browL: time < 21.8 ? [0.168, -0.028] : [0.104, 0.052],
+          browR: time < 21.8 ? [0.086, 0.046] : [0.104, 0.052],
+          mouthStyle: time < 21.8 ? 'smirk' : 'frown',
+          gaze: 0.50, mouth: time > 20.5 ? talk : 0, blink,
           hip: [0, 0.46 + Math.sin(time * 6.5) * 0.035],
-          tilt: Math.sin(time * 5.2) * 0.07,
+          tilt: time < 21.8 ? 0.08 + Math.sin(time * 4.2) * 0.04 : Math.sin(time * 5.2) * 0.07,
           hands: time < 21.8
-            ? [[-0.28, 0.98 + Math.sin(time * 4) * 0.06], [0.28, 0.98]]
-            : [[-0.32, 1.18 + Math.sin(time * 11) * 0.08], [0.34, 1.28 + Math.cos(time * 11) * 0.10]],
+            ? [[-0.28, 1.05 + Math.sin(time * 4) * 0.06], [0.28, 1.02]]
+            : [[-0.32, 1.22 + Math.sin(time * 11) * 0.08], [0.34, 1.32 + Math.cos(time * 11) * 0.10]],
           lean: time >= 21.8 ? 0.08 + Math.sin(time * 7) * 0.04 : 0
         });
-        heroSack.position.set(1.05, 0.91, -0.32);
+        heroSack.position.set(1.05, 0.92, -0.32);
       } else if (time < 29.0) {
-        const u = kit.smootherstep((time - 25.0) / 4.0);
-        kit.aim(camera, [kit.mix(-0.45, 0.65, u) + camBreathX, 1.85 + camBreathY, kit.mix(5.65, 5.15, u) + camBreathZ], [0.0, 1.38, -0.65], 56);
         pedro.pose(camera, {
-          at: [0.92, 0, 0.95],
-          expression: 'happy',
-          teethGrin: true,
-          hat2d: 'salakot',
-          gaze: -0.45,
-          mouth: talk * 0.65,
-          blink,
-          hip: [0, 0.56 + Math.abs(Math.sin(time * 6)) * 0.05],
+          at: [X_Z1 + 0.92, 0, 0.95], expression: 'happy', teethGrin: true, hat2d: 'salakot', gaze: -0.45,
+          mouth: talk * 0.65, blink, hip: [0, 0.56 + Math.abs(Math.sin(time * 6)) * 0.05],
           tilt: Math.sin(time * 4.8) * 0.07,
-          hands: [[-0.32, 1.14 + Math.sin(time * 8) * 0.09], [0.34, 1.26 - Math.sin(time * 8) * 0.09]],
-          lean: -0.04
+          hands: [[-0.32, 1.14 + Math.sin(time * 8) * 0.09], [0.34, 1.26 - Math.sin(time * 8) * 0.09]], lean: -0.04
         });
-        rosa.pose(camera, { at: rosaPos, expression: 'suspicious', gaze: 0.55, blink, hip: [0, 0.46 + idleBob], hands: [[-0.22, 1.04], [0.22, 1.02]] });
-        heroSack.position.set(0.88, 0.91, -0.32);
+        rosa.pose(camera, { at: rosaPos, expression: 'squint', gaze: 0.55, blink, hip: [0, 0.46 + idleBob], hands: [[-0.22, 1.04], [0.22, 1.02]] });
+        heroSack.position.set(0.82, 0.92, -0.32);
       } else {
         const u = kit.smootherstep((time - 29.0) / 3.4);
-        kit.aim(camera, [kit.mix(-0.15, 0.95, u) + camBreathX, 1.92 + camBreathY, kit.mix(5.75, 5.20, u) + camBreathZ], [0.05, 1.38, -0.55], 56);
         const px = kit.mix(0.92, 1.38, Math.max(0, (u - 0.50) / 0.50));
         pedro.pose(camera, {
-          at: [px, 0, 0.95],
-          expression: 'smug',
-          hat2d: 'salakot',
-          gaze: -0.35,
-          blink,
+          at: [X_Z1 + px, 0, 0.95], expression: 'smug', hat2d: 'salakot', gaze: -0.35, blink,
           hip: [0, 0.56 + Math.sin(time * 6) * 0.04],
-          hands: [[-0.30, 1.08 + Math.sin(u * Math.PI) * 0.14], [0.26, 1.08 + Math.sin(u * Math.PI) * 0.14]],
-          lean: 0.06
+          hands: [[-0.30, 1.08 + Math.sin(u * Math.PI) * 0.14], [0.26, 1.08 + Math.sin(u * Math.PI) * 0.14]], lean: 0.06
         });
-        rosa.pose(camera, { at: rosaPos, expression: 'stern', gaze: 0.55, blink, hip: [0, 0.46 + idleBob], hands: [[-0.24, 1.00], [0.34, 1.12]] });
-        const sx = kit.mix(0.88, px - 0.10, u);
-        const sy = kit.mix(0.91, 0.62, u) + Math.sin(u * Math.PI) * 0.25;
-        const sz = kit.mix(-0.32, 0.65, u);
+        rosa.pose(camera, { at: rosaPos, expression: 'squint', gaze: 0.55, blink, hip: [0, 0.46 + idleBob], hands: [[-0.24, 1.00], [0.34, 1.12]] });
+        const sx = u < 0.65 ? kit.mix(-0.15, 0.12, u / 0.65) : kit.mix(0.12, px - 0.28, (u - 0.65) / 0.35);
+        const sy = u < 0.65 ? 0.92 : kit.mix(0.92, 0.56, (u - 0.65) / 0.35) + Math.sin(((u - 0.65) / 0.35) * Math.PI) * 0.18;
+        const sz = u < 0.65 ? kit.mix(-0.22, 0.02, u / 0.65) : kit.mix(0.02, 1.38, (u - 0.65) / 0.35);
         heroSack.position.set(sx, sy, sz);
       }
       tintActor(pedro, 0xfff5e4, 0.18);
@@ -3551,29 +3753,20 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     // ACT 2: PEDRO'S BEDROOM AT NIGHT (33.0s – 36.5s)
     // -----------------------------------------------------------------------
     else if (time < 36.5) {
-      scene.background.setHex(0x0d152b);
-      scene.fog.color.setHex(0x131d36);
-      scene.fog.density = 0.012;
-      hemi.intensity = 0.65; hemi.color.setHex(0x88a8e8);
-      sun.intensity = 0.55; sun.color.setHex(0x9ec0ff);
-      sun.position.set(44, 10, -8); sun.target.position.set(40, 0.9, -0.5);
+      const f2 = kit.smootherstep(Math.min(1, (time - 33.0) / 0.48));
+      scene.background.setHex(0xb8d7ef).lerp(new THREE.Color(0x0d152b), f2);
+      scene.fog.color.setHex(0xd8e6f2).lerp(new THREE.Color(0x131d36), f2);
+      scene.fog.density = kit.mix(0.0065, 0.011, f2);
+      hemi.intensity = kit.mix(1.02, 0.65, f2); hemi.color.setHex(0xfff4df).lerp(new THREE.Color(0x88a8e8), f2);
+      sun.intensity = kit.mix(1.55, 0.55, f2); sun.color.setHex(0xfff0d1).lerp(new THREE.Color(0x9ec0ff), f2);
+      sun.position.set(X_Z2 + 4, 10, -8); sun.target.position.set(X_Z2, 0.9, -0.5);
       kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
 
       currentActiveRegs = [pedroReg];
-      const u = kit.smootherstep((time - 33.0) / 3.5);
-      // Smooth dramatic night dolly-orbit across the moonlit bedroom
-      kit.aim(camera, [40 + kit.mix(-0.85, 0.75, u) + camBreathX * 0.5, kit.mix(2.45, 1.95, u), kit.mix(4.35, 3.65, u)], [39.75, 1.05, -0.65], 54);
-
       const breath = Math.sin(time * 3.2) * 0.03;
       pedro.pose(camera, {
-        at: [40.25, 0.92 + breath, -0.52],
-        yaw: 0,
-        shadow: false,
-        expression: 'happy',
-        eyesL: 'closed',
-        eyesR: 'closed',
-        hat2d: 'none',
-        mouth: 0,
+        at: [X_Z2 + 0.25, 0.92 + breath, -0.52], yaw: 0, shadow: false,
+        expression: 'happy', eyesL: 'closed', eyesR: 'closed', hat2d: 'none', mouth: 0,
         hands: [[-0.18, 0.95], [0.18, 0.95]]
       });
       pedro.mesh.rotation.z = Math.PI * 0.48;
@@ -3582,54 +3775,33 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
     }
 
     // -----------------------------------------------------------------------
-    // ACT 3: DAYLIGHT 1844 MANILA TOWN PLAZA — NEW YEAR'S DAY 1845! (36.5s – 46.5s)
+    // ACT 3: DAYLIGHT 1844 MANILA TOWN PLAZA (36.5s – 46.5s)
     // -----------------------------------------------------------------------
     else if (time < 46.5) {
       pedro.shadow.visible = true;
-      scene.background.setHex(0x8bc3f2);
-      scene.fog.color.setHex(0xcbe2f7);
-      scene.fog.density = 0.005;
-      hemi.intensity = 1.15; hemi.color.setHex(0xfff7e6);
-      sun.intensity = 1.75; sun.color.setHex(0xfff4d9);
-      sun.position.set(92, 24, 16); sun.target.position.set(80, 1.5, -2.0);
+      const f3 = kit.smootherstep(Math.min(1, (time - 36.5) / 0.48));
+      scene.background.setHex(0x0d152b).lerp(new THREE.Color(0x8bc3f2), f3);
+      scene.fog.color.setHex(0x131d36).lerp(new THREE.Color(0xcbe2f7), f3);
+      scene.fog.density = kit.mix(0.011, 0.0045, f3);
+      hemi.intensity = kit.mix(0.65, 1.15, f3); hemi.color.setHex(0x88a8e8).lerp(new THREE.Color(0xfff7e6), f3);
+      sun.intensity = kit.mix(0.55, 1.75, f3); sun.color.setHex(0x9ec0ff).lerp(new THREE.Color(0xfff4d9), f3);
+      sun.position.set(X_Z3 + 12, 24, 16); sun.target.position.set(X_Z3, 1.5, -2.0);
       kit.snapShadowCenter(sun.target.position, sun, 18, 2048);
 
       currentActiveRegs = [pedroReg, town1Reg];
-      const u = kit.smootherstep((time - 36.5) / 10.0);
-      // Sweeping energetic crane-orbit + dynamic mid-beat zoom punch
-      const angle = kit.mix(-0.34, 0.32, u) + Math.sin(time * 1.4) * 0.05;
-      const dist = kit.mix(7.1, 5.7, u) + Math.sin(time * 2.1) * 0.25;
-      const cx = 80 + Math.sin(angle) * dist;
-      const cz = 0.3 + Math.cos(angle) * dist;
-      const cy = kit.mix(2.95, 1.88, u) + camBreathY;
-      kit.aim(camera, [cx, cy, cz], [80.0, 1.65, -1.65], 58);
-
       pedro.pose(camera, {
-        at: [79.05, 0, 0.65],
-        expression: 'shock',
-        hat2d: 'salakot',
-        gaze: Math.sin(time * 4.5) * 0.35,
-        mouth: 0.7,
-        blink: 0,
-        hip: [0, 0.56 + Math.abs(Math.sin(time * 6.5)) * 0.05],
-        tilt: Math.sin(time * 7) * 0.06,
-        hands: [[-0.36, 1.38 + Math.sin(time * 11) * 0.08], [0.36, 1.38 - Math.sin(time * 11) * 0.08]],
-        lean: -0.06
+        at: [X_Z3 - 0.95, 0, 0.65], expression: 'surprised', hat2d: 'salakot',
+        gaze: Math.sin(time * 4.5) * 0.35, mouth: 0.7, blink: 0,
+        hip: [0, 0.56 + Math.abs(Math.sin(time * 6.5)) * 0.05], tilt: Math.sin(time * 7) * 0.06,
+        hands: [[-0.36, 1.38 + Math.sin(time * 11) * 0.08], [0.36, 1.38 - Math.sin(time * 11) * 0.08]], lean: -0.06
       });
       town1.pose(camera, {
-        at: [81.15, 0, 0.45],
-        expression: 'happy',
-        gaze: -0.35,
-        mouth: 0.55,
-        blink,
+        at: [X_Z3 + 1.15, 0, 0.45], expression: 'happy', gaze: -0.35, mouth: 0.55, blink,
         hip: [0, 0.46 + Math.abs(Math.sin(time * 6.2)) * 0.14],
         hands: [[-0.34, 1.50 + Math.sin(time * 9) * 0.12], [0.34, 1.52 + Math.cos(time * 9) * 0.12]]
       });
       town2.pose(camera, {
-        at: [78.45, 0, -1.65],
-        expression: 'happy',
-        gaze: 0.35,
-        blink,
+        at: [X_Z3 - 1.55, 0, -1.65], expression: 'happy', gaze: 0.35, blink,
         hip: [0, 0.56 + Math.abs(Math.sin(time * 5.8 + 1)) * 0.10],
         hands: [[-0.28, 1.46 + Math.sin(time * 8) * 0.10], [0.32, 1.46 - Math.sin(time * 8) * 0.10]]
       });
@@ -3645,36 +3817,15 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
       pedro.shadow.visible = true;
       scene.background.setHex(0x3a281d);
       scene.fog.color.setHex(0x473124);
-      scene.fog.density = 0.009;
+      scene.fog.density = 0.008;
       hemi.intensity = 0.92; hemi.color.setHex(0xffebd0);
       sun.intensity = 1.48; sun.color.setHex(0xffdfaa);
-      sun.position.set(112, 14, 10); sun.target.position.set(120, 1.5, -1.0);
+      sun.position.set(X_Z4 - 8, 14, 10); sun.target.position.set(X_Z4, 1.5, -1.0);
       kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
 
       currentActiveRegs = [govReg];
       const stampU = time < 63.1 ? 0 : Math.min(1, (time - 63.1) / 0.25);
       drawDecreeCalendar(stampU);
-
-      const shk = kit.shake(time, 63.1, 0.55, 0.18, 52);
-      const sx = Array.isArray(shk) ? shk[0] : 0;
-      const sy = Array.isArray(shk) ? shk[1] : 0;
-
-      // Multi-beat camera motion across 46.5 - 70.0s (dolly left-to-right -> punch in on decree -> stamp slam zoom!)
-      if (time < 57.0) {
-        const u = kit.smootherstep((time - 46.5) / 10.5);
-        const cx = 120 + kit.mix(-1.45, 1.15, u) + camBreathX;
-        const cz = kit.mix(5.65, 4.75, u) + camBreathZ;
-        kit.aim(camera, [cx, 2.08 + camBreathY, cz], [120.15, 1.62, -1.25], 56);
-      } else {
-        const u = kit.smootherstep((time - 57.0) / 13.0);
-        const punch = time >= 63.0 ? kit.smootherstep(Math.min(1, (time - 63.0) / 0.35)) : 0;
-        kit.aim(
-          camera,
-          [120 + kit.mix(1.05, -0.45, u) + sx + camBreathX, kit.mix(2.05, 1.88, punch) + sy + camBreathY, kit.mix(5.25, 4.45, punch) + camBreathZ],
-          [120.30, 1.62, -1.25],
-          kit.mix(56, 52, punch)
-        );
-      }
 
       const windUp = time >= 61.5 && time < 63.1 ? kit.smootherstep((time - 61.5) / 1.6) : 0;
       const slam = time >= 63.1 ? 1 : 0;
@@ -3684,17 +3835,16 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
           ? [0.34, 1.12 + windUp * 0.45]
           : [0.30, 1.10 + Math.sin(time * 4.5) * 0.09];
       gov.pose(camera, {
-        at: [120.0, 0.18, -1.18],
+        at: [X_Z4, 0.18, -1.18],
         expression: time < 57.0 ? 'stern' : (time < 63.1 ? 'determined' : 'angry'),
         gaze: time > 63.0 ? 0.35 : Math.sin(time * 2.2) * 0.25,
-        mouth: time > 57.5 && time < 68.5 ? talk * 0.7 : 0,
-        blink,
-        hip: [0, 0.64 + idleBob],
-        tilt: Math.sin(time * 3.1) * 0.05,
+        mouth: time > 57.5 && time < 68.5 ? talk * 0.7 : 0, blink,
+        hip: [0, 0.64 + idleBob], tilt: Math.sin(time * 3.1) * 0.05,
         hands: [[-0.28, 1.04 + Math.sin(time * 4.2) * 0.07], handR],
         lean: slam ? 0.09 : -0.02 + Math.sin(time * 2.4) * 0.03
       });
-      govStamp.position.set(0.32, windUp > 0 ? 1.02 + windUp * 0.55 : 0.94, -0.10);
+      govStamp.position.set(0.32, windUp > 0 ? 0.88 + windUp * 0.55 : 0.80, -0.10);
+      candleFlame.scale.set(1 + Math.sin(time * 19) * 0.10, 1 + Math.cos(time * 24) * 0.18, 1);
       tintActor(gov, 0xffe8c7, 0.22);
     }
 
@@ -3705,73 +3855,46 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
       pedro.shadow.visible = true;
       scene.background.setHex(0x452f21);
       scene.fog.color.setHex(0x523928);
-      scene.fog.density = 0.008;
+      scene.fog.density = 0.0075;
       hemi.intensity = 0.98; hemi.color.setHex(0xfff0d4);
       sun.intensity = 1.48; sun.color.setHex(0xffe4b3);
-      sun.position.set(166, 16, 12); sun.target.position.set(160, 1.4, -0.8);
+      sun.position.set(X_Z5 + 6, 16, 12); sun.target.position.set(X_Z5, 1.4, -0.8);
       kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
+
+      flameOuter.scale.set(1 + Math.sin(time * 17) * 0.12, 1 + Math.cos(time * 21) * 0.22, 1);
+      flameMid.scale.set(1 + Math.cos(time * 19) * 0.14, 1 + Math.sin(time * 23) * 0.24, 1);
+      flameCore.scale.set(1, 1 + Math.sin(time * 27) * 0.20, 1);
+      hearthLight.intensity = 1.25 + Math.sin(time * 16) * 0.28 + Math.cos(time * 23) * 0.12;
 
       if (time < 79.0) {
         currentActiveRegs = [pedroReg];
-        const u = kit.smootherstep((time - 70.0) / 9.0);
-        kit.aim(camera, [160 + kit.mix(-1.15, 0.65, u) + camBreathX, kit.mix(2.12, 1.82, u) + camBreathY, kit.mix(5.25, 4.45, u) + camBreathZ], [160.15, 1.45, -1.25], 55);
-
         const stir = Math.sin(time * 6.4);
         pedro.pose(camera, {
-          at: [160.15, 0, -0.95],
-          expression: 'happy',
-          teethGrin: true,
-          hat2d: 'none',
-          gaze: 0.35,
-          blink,
-          hip: [0, 0.56 + Math.abs(Math.sin(time * 5.2)) * 0.06],
-          tilt: Math.sin(time * 4.5) * 0.08,
-          hands: [[-0.24, 1.02 + Math.cos(time * 6.4) * 0.08], [0.34 + stir * 0.10, 1.16 + Math.cos(time * 6.4) * 0.08]]
+          at: [X_Z5 + 0.58, 0, -1.18], expression: 'happy', teethGrin: true, hat2d: 'none', gaze: 0.55, blink,
+          hip: [0, 0.56 + Math.abs(Math.sin(time * 5.2)) * 0.06], tilt: Math.sin(time * 4.5) * 0.08,
+          hands: [[-0.24, 1.02 + Math.cos(time * 6.4) * 0.08], [0.46 + stir * 0.09, 1.24 + Math.cos(time * 6.4) * 0.06]]
         });
-        ladle.position.set(1.12 + stir * 0.11, 1.34, -1.92);
+        ladle.position.set(1.08 + stir * 0.09, 1.30, -1.78);
         ladle.rotation.z = -0.25 + stir * 0.18;
         z5DoorPivot.rotation.y = 0;
-        rosa.pose(camera, { at: [165.2, 0, 0.35], expression: 'angry', gaze: -0.5, blink });
+        rosa.pose(camera, { at: [X_Z5 + 5.2, 0, 0.35], expression: 'angry', gaze: -0.5, blink });
       } else {
         currentActiveRegs = [pedroReg, rosaReg];
         const openU = kit.smootherstep(Math.max(0, Math.min(1, (time - 80.0) / 1.0)));
         z5DoorPivot.rotation.y = openU * 1.45;
-
         const walkU = kit.smootherstep(Math.max(0, Math.min(1, (time - 80.5) / 2.2)));
-        const rosaX = kit.mix(163.6, 161.05, walkU);
+        const rosaX = kit.mix(X_Z5 + 3.6, X_Z5 + 1.05, walkU);
         const g = kit.gaitPose('walk', (time - 80.5) * 2.8, 2.8, -1, 1.0);
 
-        const camU = kit.smootherstep(Math.max(0, Math.min(1, (time - 79.0) / 12.0)));
-        const shk = kit.shake(time, 79.2, 0.55, 0.12, 42);
-        const sx = Array.isArray(shk) ? shk[0] : 0;
-        const sy = Array.isArray(shk) ? shk[1] : 0;
-
-        kit.aim(
-          camera,
-          [160.10 + kit.mix(0.65, -0.55, camU) + sx + camBreathX, kit.mix(2.05, 1.82, camU) + sy + camBreathY, kit.mix(5.25, 5.85, camU) + camBreathZ],
-          [160.05, 1.40, -0.45],
-          58
-        );
-
         pedro.pose(camera, {
-          at: [159.05, 0, -0.45],
-          expression: time < 82.0 ? 'shock' : 'nervous',
-          hat2d: 'none',
-          gaze: 0.72,
-          mouth: time > 82.5 ? 0.25 : 0.65,
-          blink,
-          hip: [0, 0.56 + Math.sin(time * 7.5) * 0.035],
-          tilt: Math.sin(time * 8) * 0.05,
-          hands: [[-0.28, 1.16 + Math.sin(time * 9) * 0.07], [0.24, 1.18 - Math.sin(time * 9) * 0.07]],
-          lean: -0.08
+          at: [X_Z5 - 0.95, 0, -0.45], expression: time < 82.0 ? 'shock' : 'nervous', hat2d: 'none',
+          gaze: 0.72, mouth: time > 82.5 ? 0.25 : 0.65, blink,
+          hip: [0, 0.56 + Math.sin(time * 7.5) * 0.035], tilt: Math.sin(time * 8) * 0.05,
+          hands: [[-0.28, 1.16 + Math.sin(time * 9) * 0.07], [0.24, 1.18 - Math.sin(time * 9) * 0.07]], lean: -0.08
         });
 
         rosa.pose(camera, {
-          at: [rosaX, 0, -0.35],
-          expression: 'angry',
-          gaze: -0.75,
-          mouth: time > 82.0 ? talk : 0,
-          blink,
+          at: [rosaX, 0, -0.35], expression: 'angry', gaze: -0.75, mouth: time > 82.0 ? talk : 0, blink,
           feet: walkU < 0.98 && g.feet ? g.feet : [[-0.14, 0.02], [0.14, 0.02]],
           hip: [0, 0.46 + (walkU < 0.98 ? Math.abs(Math.sin((time - 80.5) * 9)) * 0.06 : Math.abs(Math.sin(time * 7)) * 0.045)],
           tilt: Math.sin(time * 6.5) * 0.07,
@@ -3779,23 +3902,21 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
           lean: -0.07 + Math.sin(time * 6) * 0.04
         });
 
-        rosaHandLedger.position.set(rosaX - 0.42, 0.96 + Math.sin(time * 11) * 0.06, -0.28);
-        rosaHandLedger.rotation.set(0, -0.25, 0.12 + Math.sin(time * 11) * 0.08);
+        rosaHandLedger.position.set(rosaX + 0.42, 1.02 + Math.sin(time * 10) * 0.05, -0.22);
+        rosaHandLedger.rotation.set(0, -0.18, -0.08 + Math.sin(time * 10) * 0.06);
       }
       tintActor(pedro, 0xfff0d8, 0.20);
       tintActor(rosa, 0xfff0d8, 0.20);
     }
 
-    // Render 3D scene + 2D HUD overlay
     renderer.autoClear = true;
     renderer.render(scene, camera);
-    drawHud(time);
+    drawHud(time, camState.flightVel);
     renderer.autoClear = false;
     renderer.clearDepth();
     renderer.render(hudScene, hudCam);
   }
 
-  // Expose automated 3D raycast occlusion & 9:16 framing audit hook
   function auditFrame(t) {
     if (typeof t === 'number') drawAt(t);
     return kit.auditFrame(scene, camera, currentActiveRegs);
@@ -3803,16 +3924,11 @@ function createStory(THREE, canvas, width = 1080, height = 1920) {
 
   return {
     title: 'Pedro Disyembre 31 1844',
-    width,
-    height,
-    fps: FPS,
-    duration: DURATION,
+    width, height, fps: FPS, duration: DURATION,
     ready: Promise.resolve(),
     renderer,
-    drawAt,
-    auditFrame
+    drawAt, auditFrame
   };
 }
 createStory.width = 1080;
 createStory.height = 1920;
-
