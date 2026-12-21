@@ -1,7 +1,4 @@
-// Self-contained Three.js Stickman Animation: Pedro at ang Nawawalang Disyembre 31, 1844
-// Inlines stickman.js, props_wardrobe.js, and camera_bg_rig.js for zero-dependency cloud rendering.
-
-var stickmanKit = (function() { // always use inlined kit; harness prepends an older assets/stickman.js with divergent helper signatures
+// Self-contained Three.js Stickman Animation: Pedro Disyembre 31 1844 (v2)
 // Optional drawing + motion + inked-3D environment + Blender-style lighting & PBR primitives.
 // All time comes from the caller, in seconds. Local coordinates are meters (+Y up).
 function stickmanKit(T) {
@@ -1001,17 +998,130 @@ function stickmanKit(T) {
     };
   }
 
+  
+  // ═══════════════════════════════════════════════════════════════════════════
+  // WORLD-SPACE HAND GRIPS, ANTI-FOOT-SLIDE GAITS, LIGHT TINT & RAYCAST AUDIT
+  // (Adapted from Stick3D-Pack-v5 heistVideo.js & rig/motion.js)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  // True world-space hand position for attaching props to a 2D billboard actor
+  function handWorldPos(actorObj, localOffset = [0.28, 1.05, 0.08]) {
+    if (!actorObj || !actorObj.group) return new THREE.Vector3();
+    actorObj.group.updateMatrixWorld(true);
+    return actorObj.group.localToWorld(new THREE.Vector3(localOffset[0], localOffset[1], localOffset[2] ?? 0.08));
+  }
+
+  // Position a 2D billboard actor so its hand physically grips a 3D world target
+  function placeByHand(actorObj, handLocal, worldTarget, camPos) {
+    if (!actorObj || !actorObj.group || !worldTarget) return;
+    const gx = worldTarget.x, gy = worldTarget.y, gz = worldTarget.z;
+    const yaw = camPos ? Math.atan2(camPos.x - gx, camPos.z - gz) : actorObj.group.rotation.y;
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    const lx = handLocal[0] ?? 0.28, ly = handLocal[1] ?? 1.05, lz = handLocal[2] ?? 0.06;
+    actorObj.group.position.set(
+      gx - (lx * cosY + lz * sinY),
+      gy - ly,
+      gz - (-lx * sinY + lz * cosY)
+    );
+    actorObj.group.rotation.y = yaw;
+  }
+
+  // Analytic anti-foot-slide gait generator (walk, run, waddle) with squash-and-stretch
+  const GAITS = {
+    walk:   { stride: 0.34, stance: 0.60, lift: 0.14, bob: 0.032, lean: 0.045, armAmp: 0.52, v0: 3.2 },
+    run:    { stride: 0.52, stance: 0.40, lift: 0.32, bob: 0.072, lean: 0.165, armAmp: 0.92, v0: 7.5 },
+    waddle: { stride: 0.44, stance: 0.50, lift: 0.22, bob: 0.048, lean: 0.11,  armAmp: 0.60, v0: 6.2 },
+  };
+
+  function gaitPose(gaitName = 'walk', cycleU = 0, speed = 2.4, facing = 1, jelly = 1.0) {
+    const g = GAITS[gaitName] || GAITS.walk;
+    const sp = Math.max(0, Math.min(1.15, speed / g.v0));
+    const u = ((cycleU % 1) + 1) % 1;
+    const bobPh = 0.5 - 0.5 * Math.cos(Math.PI * 4 * (u - g.stance * 0.5));
+    const bobY = -g.bob * bobPh * sp;
+    const sy = 1 + (0.08 * bobPh * sp - 0.04 * sp) * jelly;
+    const sx = 1 / Math.sqrt(Math.max(0.75, sy));
+    const swing = Math.sin(u * Math.PI * 2) * g.armAmp * sp;
+    return {
+      bobY,
+      leanZ: -facing * g.lean * Math.min(1, sp * 1.1),
+      scaleX: sx,
+      scaleY: sy,
+      armSwingL: swing,
+      armSwingR: -swing,
+      legStride: g.stride * Math.max(0.25, Math.min(1, sp)),
+      legLift: g.lift * sp,
+    };
+  }
+
+  // Tint 2D actor sprite by active room/scene light so cutouts never look pasted on
+  function tintActorByLight(actorObj, hexColor = 0xffffff, strength = 0.35) {
+    if (!actorObj || !actorObj.group) return;
+    const base = new THREE.Color(0xffffff);
+    const tintCol = new THREE.Color(hexColor);
+    const finalCol = base.lerp(tintCol, Math.max(0, Math.min(1, strength)));
+    actorObj.group.traverse((o) => {
+      if (o.isMesh && o.material && o.material.color && o.material.map) {
+        o.material.color.copy(finalCol);
+      }
+    });
+  }
+
+  // Automated 3D Raycast Occlusion & 9:16 Framing Audit Hook (for animation-code-critic)
+  function auditFrame(scene, camera, actors = [], occluders = null) {
+    const rc = new THREE.Raycaster();
+    camera.updateMatrixWorld(true);
+    const cp = camera.position.clone();
+    const blockers = occluders || [];
+    if (!occluders) {
+      scene.traverse((o) => {
+        if (o.isMesh && o.visible && !o.userData.__isActor && !o.userData.__isInkHull) blockers.push(o);
+      });
+    }
+    // 6-direction camera inside-geometry check
+    let inside = 0;
+    const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+    for (const d of dirs) {
+      rc.set(cp, new THREE.Vector3(...d));
+      rc.far = 0.35;
+      if (rc.intersectObjects(blockers, false).length > 0) inside++;
+    }
+    // Per-actor visibility, screen height fraction, edge-crop, and raycast occlusion check
+    const acts = actors.map((item) => {
+      const grp = item.group || item.obj || item;
+      const name = item.name || grp.name || 'actor';
+      const head = new THREE.Vector3();
+      const foot = new THREE.Vector3();
+      grp.updateMatrixWorld(true);
+      grp.getWorldPosition(foot);
+      head.copy(foot).add(new THREE.Vector3(0, item.height ?? 1.75, 0));
+      const mid = foot.clone().lerp(head, 0.55);
+      const pHead = head.clone().project(camera);
+      const pFoot = foot.clone().project(camera);
+      const inFrame = Math.abs(pHead.x) <= 0.92 && Math.abs(pFoot.x) <= 0.92 &&
+                      pHead.y <= 0.96 && pFoot.y >= -0.96 && pHead.z < 1 && pHead.z > -1;
+      const heightFrac = Math.abs(pHead.y - pFoot.y) * 0.5;
+      const dir = mid.clone().sub(cp);
+      const dist = dir.length();
+      rc.set(cp, dir.normalize());
+      rc.far = Math.max(0.05, dist - 0.25);
+      const hits = rc.intersectObjects(blockers, false);
+      const blocked = hits.length > 0;
+      const blockerName = blocked ? (hits[0].object.name || 'mesh') : null;
+      return { name, dist: +dist.toFixed(2), inFrame, heightFrac: +heightFrac.toFixed(3), blocked, blockerName };
+    });
+    return { cam: [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)], inside, acts };
+  }
+
   return {
+    handWorldPos, placeByHand, GAITS, gaitPose, tintActorByLight, auditFrame,
     mix,ease,actionPunch,actionPull,actionPushProp,actionHandOver,walkTo,comicDaylight,pillActor,smootherstep,backOut,spring,whipMix,shake,keys,aim,limb,inked,truss,lipSyncEnvelope,buildCardNormalMap,
     patchStableShadows,snapShadowCenter,CHAR_RATIOS,cinematicLights,glowLamp,lightShaft,softSmoke,
     pbrBrickTex,pbrWoodTex,pbrCobbleTex,canyonTex,waterTex,EXPR,actor
   };
 }
 
-return stickmanKit;
-})();
 
-var assetKit = (typeof assetKit === 'function') ? assetKit : (function() {
 /* Reusable inked-3D hero props, character wardrobe, 3-layer set dressing & skyline backdrop helpers for stickmanKit(THREE) */
 function assetKit(T, kit) {
   const ink = (m, th = 18) => (kit && kit.inked ? kit.inked(m, th) : m);
@@ -1493,7 +1603,7 @@ function assetKit(T, kit) {
 
   // ═══════════════════════════════════════════════════════════════════════════
   // SEMI-REALISTIC DAYLIGHT 3D WORLD BUILDERS (bg_realism_reference_1 & _2)
-  // Deterministic PRNG only (zero Math.random), high-key daylight + crisp shadows
+  // Deterministic PRNG only (zero unseeded RNG), high-key daylight + crisp shadows
   // ═══════════════════════════════════════════════════════════════════════════
 
   function makeSeededRnd(seed = 1337) {
@@ -1889,6 +1999,148 @@ function assetKit(T, kit) {
     return { group: g, sun, hemi };
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ROUNDED 3D GEOMETRY, CUTOUT WALLS, DRAPED CLOTH & TINTED OUTLINES
+  // (Adapted from Stick3D-Pack-v5 lib.js — zero sharp BoxGeometry primitives)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  // Dark-tinted adaptive outline color (blends base hex toward deep indigo #1a1745)
+  function tintOutlineColor(hex, amt = 0.62) {
+    const c = new T.Color(hex);
+    const o = new T.Color(0x1a1745);
+    return c.lerp(o, amt);
+  }
+
+  // Smooth beveled box (vanilla Three.js ExtrudeGeometry — no external addon required)
+  function buildRoundedBox(w, h, d, color = 0xc8b8a0, opts = {}) {
+    const r = Math.max(0.01, Math.min(opts.radius ?? 0.05, w * 0.25, h * 0.25, d * 0.25));
+    const sw = Math.max(0.01, w - r * 2);
+    const sh = Math.max(0.01, h - r * 2);
+    const s = new T.Shape();
+    s.moveTo(-sw / 2, -sh / 2 - r);
+    s.lineTo(sw / 2, -sh / 2 - r);
+    s.quadraticCurveTo(sw / 2 + r, -sh / 2 - r, sw / 2 + r, -sh / 2);
+    s.lineTo(sw / 2 + r, sh / 2);
+    s.quadraticCurveTo(sw / 2 + r, sh / 2 + r, sw / 2, sh / 2 + r);
+    s.lineTo(-sw / 2, sh / 2 + r);
+    s.quadraticCurveTo(-sw / 2 - r, sh / 2 + r, -sw / 2 - r, sh / 2);
+    s.lineTo(-sw / 2 - r, -sh / 2);
+    s.quadraticCurveTo(-sw / 2 - r, -sh / 2 - r, -sw / 2, -sh / 2 - r);
+    const geo = new T.ExtrudeGeometry(s, {
+      depth: Math.max(0.01, d - r * 2),
+      bevelEnabled: true,
+      bevelThickness: r,
+      bevelSize: r,
+      bevelSegments: opts.segments ?? 3,
+    });
+    geo.center();
+    const m = new T.Mesh(
+      geo,
+      opts.material ?? new T.MeshStandardMaterial({
+        color,
+        map: opts.map ?? null,
+        roughness: opts.roughness ?? 0.78,
+        metalness: opts.metalness ?? 0.04,
+      })
+    );
+    m.castShadow = true; m.receiveShadow = true;
+    if (opts.inked) addInvertedHullInk(m, opts.outlineThickness ?? 0.028, tintOutlineColor(color));
+    return m;
+  }
+
+  // Smooth lathe-rounded cylinder (clean beveled edges & smooth normals for outlines)
+  function buildRoundedCylinder(rt = 0.4, rb = 0.4, h = 1.0, color = 0x8b6a4e, opts = {}) {
+    const r = Math.min(opts.radius ?? 0.06, rt * 0.4, rb * 0.4, h * 0.25);
+    const pts = [
+      new T.Vector2(0.001, -h / 2),
+      new T.Vector2(Math.max(0.01, rb - r), -h / 2),
+      new T.Vector2(rb, -h / 2 + r),
+      new T.Vector2(rt, h / 2 - r),
+      new T.Vector2(Math.max(0.01, rt - r), h / 2),
+      new T.Vector2(0.001, h / 2),
+    ];
+    const geo = new T.LatheGeometry(pts, opts.segments ?? 20);
+    const m = new T.Mesh(
+      geo,
+      opts.material ?? new T.MeshStandardMaterial({
+        color,
+        map: opts.map ?? null,
+        roughness: opts.roughness ?? 0.75,
+        metalness: opts.metalness ?? 0.05,
+      })
+    );
+    m.castShadow = true; m.receiveShadow = true;
+    if (opts.inked) addInvertedHullInk(m, opts.outlineThickness ?? 0.026, tintOutlineColor(color));
+    return m;
+  }
+
+  // Real wall with true cutout doorways/windows/hatches (cameras can fly through cleanly)
+  function buildHoleWall(w, h, holes = [], opts = {}) {
+    const shape = new T.Shape();
+    shape.moveTo(-w / 2, 0);
+    shape.lineTo(w / 2, 0);
+    shape.lineTo(w / 2, h);
+    shape.lineTo(-w / 2, h);
+    shape.closePath();
+    holes.forEach(([hx, hy, hw, hh]) => {
+      const hole = new T.Path();
+      hole.moveTo(hx - hw / 2, hy);
+      hole.lineTo(hx + hw / 2, hy);
+      hole.lineTo(hx + hw / 2, hy + hh);
+      hole.lineTo(hx - hw / 2, hy + hh);
+      hole.closePath();
+      shape.holes.push(hole);
+    });
+    const depth = opts.thickness ?? 0.24;
+    const geo = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+    geo.translate(0, 0, -depth / 2);
+    const m = new T.Mesh(
+      geo,
+      opts.material ?? new T.MeshStandardMaterial({
+        color: opts.color ?? 0xc9b598,
+        map: opts.map ?? null,
+        roughness: opts.roughness ?? 0.85,
+      })
+    );
+    m.castShadow = true; m.receiveShadow = true;
+    if (opts.pos) m.position.set(...opts.pos);
+    if (opts.rotY !== undefined) m.rotation.y = opts.rotY;
+    return m;
+  }
+
+  // Soft curved/draped blanket mesh (replaces sharp rectangular BoxGeometry blankets)
+  function buildDrapedBlanket(parent, opts = {}) {
+    const w = opts.width ?? 1.45;
+    const d = opts.depth ?? 1.35;
+    const h = opts.height ?? 0.34;
+    const geo = new T.PlaneGeometry(w, d, 16, 12);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const nx = x / (w * 0.5), nz = z / (d * 0.5);
+      // Soft dome over sleeping body + gently draped edges + subtle fabric fold ripples
+      const dome = Math.cos(nx * Math.PI * 0.48) * Math.cos(nz * Math.PI * 0.42);
+      const fold = Math.sin(nx * 5.2 + nz * 2.1) * 0.022;
+      const y = Math.max(0, dome * h + fold);
+      pos.setY(i, y);
+    }
+    geo.computeVertexNormals();
+    const m = new T.Mesh(
+      geo,
+      new T.MeshStandardMaterial({
+        color: opts.color ?? 0x5c3a28,
+        map: opts.map ?? null,
+        roughness: 0.92,
+        side: T.DoubleSide,
+      })
+    );
+    m.castShadow = true; m.receiveShadow = true;
+    if (opts.pos) m.position.set(...opts.pos);
+    if (parent) parent.add(m);
+    return m;
+  }
+
   // 5A. SCULPTED MULTI-PART REALISTIC-CARTOON SUV / POLICE VEHICLE (bg_realism_reference_2.png)
   function buildSUV(parent, opts = {}) {
     const g = new T.Group();
@@ -2086,1701 +2338,1479 @@ function assetKit(T, kit) {
     addHat, buildCart, buildCar, buildHouse, buildTree,
     buildWallTrim, buildPosterBoard, buildClutterCluster, buildCitySkyline,
     addInvertedHullInk, makeScuffOverlay, WORLD_SCALE, makePaintedTex, makeThickLiquidMat, buildSpeechBubble, buildCalloutArrow, buildHeadlineProp,
-    buildInstancedGrass, buildLeafyTree, buildAsphaltRoad, buildDaylightSky, buildSUV, buildStorefront
+    buildInstancedGrass, buildLeafyTree, buildAsphaltRoad, buildDaylightSky, buildSUV, buildStorefront,
+    tintOutlineColor, buildRoundedBox, buildRoundedCylinder, buildHoleWall, buildDrapedBlanket
   };
 }
 
-return assetKit;
-})();
-
-var cinemaRig = (typeof cinemaRig === 'function') ? cinemaRig : (function() {
-/* Deterministic Ricks Clips-style 3D Camera & Living Background Rig for Three.js */
-function cinemaRig(T) {
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-
-  const ease = {
-    linear: (t) => t,
-    smoothstep: (t) => t * t * (3 - 2 * t),
-    inOutCubic: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
-    inOutQuart: (t) => (t < 0.5 ? 8 * Math.pow(t, 4) : 1 - Math.pow(-2 * t + 2, 4) / 2),
-    outExpo: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
-    outBack: (t) => {
-      const c1 = 1.70158;
-      const c3 = c1 + 1;
-      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-    },
-  };
-
-  function vec3(v) {
-    return Array.isArray(v) ? new T.Vector3(v[0], v[1], v[2]) : v.clone();
-  }
-
-  // Smooth continuous Catmull-Rom spline camera path across connected 3D zones.
-  function createContinuousPath(waypoints, opts = {}) {
-    if (!waypoints || waypoints.length < 2) {
-      throw new Error('createContinuousPath requires at least 2 waypoints');
-    }
-    const posCurve = new T.CatmullRomCurve3(waypoints.map((w) => vec3(w.pos)), false, 'catmullrom', opts.tension ?? 0.5);
-    const lookCurve = new T.CatmullRomCurve3(waypoints.map((w) => vec3(w.lookAt)), false, 'catmullrom', opts.tension ?? 0.5);
-    const times = waypoints.map((w) => w.time);
-    const fovs = waypoints.map((w) => w.fov ?? 42);
-    const n = waypoints.length;
-
-    function sample(t) {
-      const t0 = times[0], tEnd = times[n - 1];
-      if (t <= t0) return { pos: posCurve.getPoint(0), lookAt: lookCurve.getPoint(0), fov: fovs[0] };
-      if (t >= tEnd) return { pos: posCurve.getPoint(1), lookAt: lookCurve.getPoint(1), fov: fovs[n - 1] };
-      let seg = 0;
-      for (let i = 0; i < n - 1; i++) {
-        if (t >= times[i] && t <= times[i + 1]) { seg = i; break; }
-      }
-      const localU = clamp((t - times[seg]) / Math.max(0.001, times[seg + 1] - times[seg]), 0, 1);
-      const easedU = ease.smoothstep(localU);
-      const globalU = clamp((seg + easedU) / (n - 1), 0, 1);
-      return {
-        pos: posCurve.getPoint(globalU),
-        lookAt: lookCurve.getPoint(globalU),
-        fov: lerp(fovs[seg], fovs[seg + 1], easedU),
-      };
-    }
-
-    return { posCurve, lookCurve, sample };
-  }
-
-  function createCameraRig(camera) {
-    const tmpPos = new T.Vector3();
-    const tmpLook = new T.Vector3();
-
-    function evaluateRaw(t, shots) {
-      if (!shots || !shots.length) return null;
-      let active = shots[shots.length - 1];
-      for (let i = 0; i < shots.length; i++) {
-        if (t >= shots[i].start && t < shots[i].end) {
-          active = shots[i];
-          break;
-        }
-      }
-      const dur = Math.max(0.001, active.end - active.start);
-      const uRaw = clamp((t - active.start) / dur, 0, 1);
-      const easeFn = ease[active.ease || 'inOutCubic'] || ease.inOutCubic;
-      const u = easeFn(uRaw);
-      let fov = active.fov ?? 42;
-
-      if (active.type === 'path' && active.path) {
-        const s = active.path.sample(t);
-        tmpPos.copy(s.pos);
-        tmpLook.copy(s.lookAt);
-        fov = s.fov;
-      } else if (active.type === 'orbit') {
-        const center = vec3(active.lookAt || [0, 1.5, 0]);
-        const r = lerp(active.radiusStart ?? active.radius ?? 8, active.radiusEnd ?? active.radius ?? 8, u);
-        const ang = lerp(active.angleStart ?? 0, active.angleEnd ?? Math.PI * 0.35, u);
-        const y = lerp(active.heightStart ?? active.height ?? 3, active.heightEnd ?? active.height ?? 3, u);
-        tmpPos.set(center.x + Math.sin(ang) * r, y, center.z + Math.cos(ang) * r);
-        tmpLook.copy(center);
-        const fov0 = active.fovStart ?? active.fov ?? 42;
-        const fov1 = active.fovEnd ?? active.fov ?? fov0;
-        fov = lerp(fov0, fov1, u);
-      } else {
-        const p0 = vec3(active.posStart || active.pos || [0, 3, 10]);
-        const p1 = vec3(active.posEnd || active.posStart || active.pos || [0, 3, 10]);
-        const l0 = vec3(active.lookStart || active.lookAt || [0, 1.5, 0]);
-        const l1 = vec3(active.lookEnd || active.lookStart || active.lookAt || [0, 1.5, 0]);
-        tmpPos.lerpVectors(p0, p1, u);
-        tmpLook.lerpVectors(l0, l1, u);
-        const fov0 = active.fovStart ?? active.fov ?? 42;
-        const fov1 = active.fovEnd ?? active.fov ?? fov0;
-        fov = lerp(fov0, fov1, u);
-      }
-      return { active, pos: tmpPos.clone(), look: tmpLook.clone(), fov };
-    }
-
-    function apply(t, shots, shakes = []) {
-      const ev = evaluateRaw(t, shots);
-      if (!ev) return;
-      const { active, pos, look, fov } = ev;
-
-      // Subtle deterministic handheld micro-breathing so frame never feels frozen
-      const hh = active.handheld ?? 0.025;
-      if (hh > 0) {
-        pos.x += Math.sin(t * 1.7 + 0.3) * hh;
-        pos.y += Math.cos(t * 1.3 + 1.1) * hh * 0.7;
-        look.x += Math.sin(t * 1.1 + 2.0) * hh * 0.5;
-      }
-
-      // Decaying impact camera shake triggers: [{ time, intensity, duration }]
-      for (let i = 0; i < shakes.length; i++) {
-        const sh = shakes[i];
-        const dt = t - sh.time;
-        const sd = sh.duration ?? 0.25;
-        if (dt >= 0 && dt < sd) {
-          const decay = Math.pow(1 - dt / sd, 2);
-          const amp = (sh.intensity ?? 0.22) * decay;
-          pos.x += Math.sin(dt * 95) * amp;
-          pos.y += Math.cos(dt * 115) * amp;
-          look.x += Math.sin(dt * 85 + 1.2) * amp * 0.6;
-        }
-      }
-
-      // Guard minimum floor clearance so near plane never clips ground
-      if (active.minHeight !== false) {
-        const floorMin = active.minHeight ?? 0.65;
-        if (pos.y < floorMin) pos.y = floorMin;
-      }
-
-      camera.position.copy(pos);
-      camera.lookAt(look);
-
-      if (Math.abs(camera.fov - fov) > 0.01) {
-        camera.fov = fov;
-        camera.updateProjectionMatrix();
-      }
-    }
-
-    // Automated angular speed-limit audit so fast turns never smear frames.
-    function auditShots(shots, duration, opts = {}) {
-      const step = opts.step ?? 0.05;
-      const maxGlideDegPerSec = opts.maxDegPerSec ?? 110;
-      const maxWhipDegPerSec = opts.maxWhipDegPerSec ?? 220;
-      const warnings = [];
-      let prevDir = null;
-      let prevShot = null;
-
-      for (let t = 0; t <= duration; t += step) {
-        const ev = evaluateRaw(t, shots);
-        if (!ev) continue;
-        const dir = ev.look.clone().sub(ev.pos).normalize();
-        if (prevDir && prevShot === ev.active) {
-          const dot = clamp(prevDir.dot(dir), -1, 1);
-          const degPerSec = (Math.acos(dot) * (180 / Math.PI)) / step;
-          const limit = ev.active.whip ? maxWhipDegPerSec : maxGlideDegPerSec;
-          if (degPerSec > limit) {
-            warnings.push({ time: Number(t.toFixed(2)), degPerSec: Number(degPerSec.toFixed(1)), limit });
-          }
-        }
-        prevDir = dir;
-        prevShot = ev.active;
-      }
-      return { ok: warnings.length === 0, warnings };
-    }
-
-    function syncBillboards(cam, characters) {
-      if (!characters) return;
-      for (let i = 0; i < characters.length; i++) {
-        const c = characters[i];
-        const obj = c && (c.root || c);
-        if (!obj || !obj.position) continue;
-        const dx = cam.position.x - obj.position.x;
-        const dz = cam.position.z - obj.position.z;
-        obj.rotation.y = Math.atan2(dx, dz);
-      }
-    }
-
-    return { apply, auditShots, syncBillboards };
-  }
-
-  function createLivingBG(scene) {
-    const updaters = [];
-
-    function addWindSway(mesh, opts = {}) {
-      const baseZ = mesh.rotation.z;
-      const baseX = mesh.rotation.x;
-      const amp = opts.amp ?? 0.045;
-      const speed = opts.speed ?? 1.8;
-      const phase = opts.phase ?? (mesh.position.x * 0.7 + mesh.position.z * 0.5);
-      updaters.push((t) => {
-        mesh.rotation.z = baseZ + Math.sin(t * speed + phase) * amp;
-        mesh.rotation.x = baseX + Math.cos(t * speed * 0.75 + phase) * amp * 0.4;
-      });
-      return mesh;
-    }
-
-    function addFlowingWater(mesh, opts = {}) {
-      const speedX = opts.speedX ?? 0.14;
-      const speedY = opts.speedY ?? 0.04;
-      const baseY = mesh.position.y;
-      const bob = opts.bob ?? 0.025;
-      const tex = mesh.material && mesh.material.map;
-      if (tex) {
-        tex.wrapS = T.RepeatWrapping;
-        tex.wrapT = T.RepeatWrapping;
-      }
-      updaters.push((t) => {
-        if (tex) {
-          tex.offset.x = (t * speedX) % 1;
-          tex.offset.y = (t * speedY) % 1;
-        }
-        mesh.position.y = baseY + Math.sin(t * 2.1) * bob;
-      });
-      return mesh;
-    }
-
-    function addDriftingClouds(count = 8, opts = {}) {
-      const group = new T.Group();
-      const cloudMat = new T.MeshStandardMaterial({
-        color: opts.color ?? 0xffffff,
-        roughness: 0.95,
-        metalness: 0.0,
-      });
-      const yMin = opts.yMin ?? 14;
-      const yMax = opts.yMax ?? 22;
-      const span = opts.span ?? 70;
-      const zCenter = opts.zCenter ?? -28;
-      const speed = opts.speed ?? 0.85;
-      const items = [];
-
-      for (let i = 0; i < count; i++) {
-        const s = (i * 1.6180339887) % 1;
-        const cg = new T.Group();
-        const puffs = 3 + (i % 3);
-        for (let p = 0; p < puffs; p++) {
-          const r = 1.1 + ((i + p) % 3) * 0.45;
-          const m = new T.Mesh(new T.IcosahedronGeometry(r, 1), cloudMat);
-          m.position.set((p - (puffs - 1) / 2) * 1.35, (p % 2) * 0.35, (p % 2 ? 0.2 : -0.2));
-          m.scale.set(1.3, 0.72, 0.9);
-          cg.add(m);
-        }
-        const startX = -span / 2 + s * span;
-        const y = lerp(yMin, yMax, ((i * 0.37) % 1));
-        const z = zCenter + ((i * 7.3) % 18) - 9;
-        cg.position.set(startX, y, z);
-        group.add(cg);
-        items.push({ cg, startX, sp: speed * (0.7 + (i % 4) * 0.18) });
-      }
-      if (scene) scene.add(group);
-
-      updaters.push((t) => {
-        for (let i = 0; i < items.length; i++) {
-          const it = items[i];
-          const x = ((it.startX + t * it.sp + span / 2) % span + span) % span - span / 2;
-          it.cg.position.x = x;
-        }
-      });
-      return group;
-    }
-
-    function addMovingProp(mesh, pathFn, opts = {}) {
-      const eps = 0.04;
-      const orient = opts.orient !== false;
-      updaters.push((t) => {
-        const p = pathFn(t);
-        mesh.position.set(p[0], p[1], p[2]);
-        if (orient) {
-          const pNext = pathFn(t + eps);
-          const dx = pNext[0] - p[0];
-          const dz = pNext[2] - p[2];
-          if (dx * dx + dz * dz > 1e-6) {
-            mesh.rotation.y = Math.atan2(dx, dz);
-          }
-        }
-        if (opts.onStep) opts.onStep(mesh, t);
-      });
-      return mesh;
-    }
-
-    function addAmbientParticles(count = 40, opts = {}) {
-      const geo = new T.BufferGeometry();
-      const base = new Float32Array(count * 3);
-      const pos = new Float32Array(count * 3);
-      const bounds = opts.bounds ?? [22, 10, 22];
-      const center = opts.center ?? [0, 4, 0];
-      const driftY = opts.driftY ?? 0.35;
-      const driftX = opts.driftX ?? 0.25;
-
-      for (let i = 0; i < count; i++) {
-        const rx = ((i * 0.7548776) % 1) - 0.5;
-        const ry = ((i * 0.5698402) % 1) - 0.5;
-        const rz = ((i * 0.3819660) % 1) - 0.5;
-        base[i * 3] = rx * bounds[0];
-        base[i * 3 + 1] = ry * bounds[1];
-        base[i * 3 + 2] = rz * bounds[2];
-      }
-      geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-      const mat = new T.PointsMaterial({
-        color: opts.color ?? 0xfff5d6,
-        size: opts.size ?? 0.12,
-        transparent: true,
-        opacity: opts.opacity ?? 0.65,
-      });
-      const pts = new T.Points(geo, mat);
-      if (scene) scene.add(pts);
-
-      updaters.push((t) => {
-        const attr = geo.attributes.position;
-        for (let i = 0; i < count; i++) {
-          const bx = base[i * 3] + t * driftX + Math.sin(t + i) * 0.25;
-          const by = base[i * 3 + 1] + t * driftY;
-          const bz = base[i * 3 + 2] + Math.cos(t * 0.8 + i) * 0.25;
-          const wx = (((bx + bounds[0] / 2) % bounds[0]) + bounds[0]) % bounds[0] - bounds[0] / 2;
-          const wy = (((by + bounds[1] / 2) % bounds[1]) + bounds[1]) % bounds[1] - bounds[1] / 2;
-          const wz = (((bz + bounds[2] / 2) % bounds[2]) + bounds[2]) % bounds[2] - bounds[2] / 2;
-          attr.setXYZ(i, center[0] + wx, center[1] + wy, center[2] + wz);
-        }
-        attr.needsUpdate = true;
-      });
-      return pts;
-    }
-
-    function update(t) {
-      for (let i = 0; i < updaters.length; i++) updaters[i](t);
-    }
-
-    return {
-      addWindSway,
-      addFlowingWater,
-      addDriftingClouds,
-      addMovingProp,
-      addAmbientParticles,
-      update,
-    };
-  }
-
-
-  // C1+C2 smootherstep easing (zero velocity AND zero acceleration at both endpoints — eliminates hard-start/hard-stop jerks)
-  function smootherstep(t) {
-    const x = Math.max(0, Math.min(1, t));
-    return x * x * x * (x * (6 * x - 15) + 10);
-  }
-
-  // 813-Framing Move -> Land -> Hold helper: glides cleanly then holds 0.5-3.5s while characters act
-  function moveLandHold(from, to, moveStart, moveEnd, holdEnd) {
-    return [
-      { type: 'dolly', start: moveStart, end: moveEnd, fromPos: from.pos, toPos: to.pos,
-        fromLook: from.lookAt, toLook: to.lookAt, fromFov: from.fov ?? 44, toFov: to.fov ?? 44, ease: smootherstep },
-      { type: 'static', start: moveEnd, end: holdEnd, pos: to.pos, lookAt: to.lookAt, fov: to.fov ?? 44, breathAmp: 0.018 }
-    ];
-  }
-
-  // Out-and-Back Reveal: pull/crane out on the VO's big noun, hold, then return smoothly to subject
-  function outAndBackReveal(subjectView, wideView, tOutStart, tOutEnd, tHoldEnd, tBackEnd) {
-    return [
-      { type: 'dolly', start: tOutStart, end: tOutEnd, fromPos: subjectView.pos, toPos: wideView.pos,
-        fromLook: subjectView.lookAt, toLook: wideView.lookAt, fromFov: subjectView.fov ?? 40, toFov: wideView.fov ?? 50, ease: smootherstep },
-      { type: 'static', start: tOutEnd, end: tHoldEnd, pos: wideView.pos, lookAt: wideView.lookAt, fov: wideView.fov ?? 50, breathAmp: 0.015 },
-      { type: 'dolly', start: tHoldEnd, end: tBackEnd, fromPos: wideView.pos, toPos: subjectView.pos,
-        fromLook: wideView.lookAt, toLook: subjectView.lookAt, fromFov: wideView.fov ?? 50, toFov: subjectView.fov ?? 40, ease: smootherstep }
-    ];
-  }
-
-  // Locked-Frame Time Change progress [0..1] (camera stays locked while lighting/sky/props grade day -> sunset -> night)
-  function lockedTimeChange(t, start, end) {
-    return smootherstep((t - start) / Math.max(1e-6, end - start));
-  }
-
-
-  // Measured Beat Camera Grammar timings (in seconds) & subtle drift constants
-  const BEAT_TIMINGS = {
-    PUSH: 0.63,       // 12-15% push-in
-    PULL: 0.66,       // -16 to -22% pull-out
-    ORBIT: 0.70,      // 15-25 deg + 3 deg subtle roll
-    WHIP: 0.28,       // +-38 deg yaw + blur (0.27-0.30s)
-    PUNCH: 0.20,      // 8-15% punch in ~6 frames (30fps)
-    BIG_MOVE: 0.92,   // 0.85-1.0s wide crane/dolly moves
-    LEAD_SEC: 0.20,   // ~6 frames at 30fps before trigger word
-    DRIFT_PUSH_RATE: 0.03,   // ~3%/s subtle drift-push between beats
-    SLOW_ARC_RAD: 0.038,     // ~2.2 deg/s slow arc between beats
-  };
-
-  // Build a timed beat shot with measured duration and optional 6-frame word lead
-  function beatMove(kind, wordTime, from, to, opts = {}) {
-    const dur = opts.duration ?? BEAT_TIMINGS[kind] ?? 0.63;
-    const lead = opts.lead ?? BEAT_TIMINGS.LEAD_SEC;
-    const start = Math.max(0, wordTime - lead);
-    const end = start + dur;
-    return {
-      type: kind === 'ORBIT' ? 'orbit' : 'dolly',
-      start, end,
-      posStart: from.pos, posEnd: to.pos,
-      lookStart: from.lookAt, lookEnd: to.lookAt,
-      fovStart: from.fov ?? 42, fovEnd: to.fov ?? from.fov ?? 42,
-      rollPeak: kind === 'ORBIT' ? (opts.roll ?? 0.052) : (opts.roll ?? 0), // ~3 deg roll on orbit
-      whip: kind === 'WHIP',
-      ease: 'inOutCubic',
-      ...opts,
-    };
-  }
-
-  // 3-Frame Push-Through Transition evaluator (at 30fps: 3f out punch+blur -> 3f cross-blend -> 8f in FOV pull)
-  function pushThroughTransition(t, cutTime, fps = 30) {
-    const f = (t - cutTime) * fps;
-    if (f >= -6 && f < -3) {
-      const u = (f + 6) / 3;
-      return { active: true, phase: 'out_punch', outZoom: 1 + 0.14 * u, blur: u, blend: 0, inFovPull: 0 };
-    }
-    if (f >= -3 && f < 0) {
-      const u = (f + 3) / 3;
-      return { active: true, phase: 'cross_blend', outZoom: 1.14, blur: 1, blend: u, inFovPull: 0 };
-    }
-    if (f >= 0 && f < 8) {
-      const u = smootherstep(f / 8);
-      return { active: true, phase: 'in_pull', outZoom: 1, blur: Math.max(0, 1 - u * 2.5), blend: 1, inFovPull: (1 - u) * 6.0 };
-    }
-    return { active: false, phase: 'none', outZoom: 1, blur: 0, blend: t >= cutTime ? 1 : 0, inFovPull: 0 };
-  }
-
-
-  // You Change History Visual-Explainer Camera Pattern presets:
-  // 'deadpanPunch' (MS -> tight MCU reaction), 'aerialIso45' (45-deg geography wide),
-  // 'macroInsert' (top-down mechanism close-up), 'twoShotBubble' (symmetrical 2-shot),
-  // 'sideTrack' (locked side-profile vehicle/character tracking shot).
-  function explainerShot(pattern, start, end, anchor = [0, 1.2, 0], opts = {}) {
-    const [ax, ay, az] = anchor;
-    if (pattern === 'deadpanPunch') {
-      return {
-        type: 'dolly', start, end,
-        posStart: [ax, ay + 0.15, az + (opts.startDist ?? 4.2)],
-        posEnd: [ax, ay + 0.25, az + (opts.endDist ?? 2.35)],
-        lookStart: [ax, ay + 0.1, az], lookEnd: [ax, ay + 0.22, az],
-        fovStart: 42, fovEnd: 32, ease: 'outExpo', handheld: 0.012, ...opts,
-      };
-    }
-    if (pattern === 'aerialIso45') {
-      const d = opts.dist ?? 18;
-      return {
-        type: 'dolly', start, end,
-        posStart: [ax + d * 0.72, ay + d * 0.65, az + d * 0.72],
-        posEnd: [ax + d * 0.66, ay + d * 0.60, az + d * 0.68],
-        lookStart: [ax, ay, az], lookEnd: [ax, ay, az],
-        fovStart: 40, fovEnd: 40, ease: 'smoothstep', handheld: 0.01, ...opts,
-      };
-    }
-    if (pattern === 'macroInsert') {
-      return {
-        type: 'dolly', start, end,
-        posStart: [ax, ay + (opts.height ?? 1.9), az + (opts.offsetZ ?? 0.85)],
-        posEnd: [ax, ay + (opts.height ?? 1.9) * 0.88, az + (opts.offsetZ ?? 0.85) * 0.85],
-        lookStart: [ax, ay, az], lookEnd: [ax, ay, az],
-        fovStart: 36, fovEnd: 34, ease: 'smoothstep', handheld: 0.008, ...opts,
-      };
-    }
-    if (pattern === 'sideTrack') {
-      const span = opts.span ?? 8.0, dist = opts.dist ?? 4.8;
-      return {
-        type: 'dolly', start, end,
-        posStart: [ax - span * 0.5, ay + 0.4, az + dist],
-        posEnd: [ax + span * 0.5, ay + 0.4, az + dist],
-        lookStart: [ax - span * 0.5, ay + 0.2, az],
-        lookEnd: [ax + span * 0.5, ay + 0.2, az],
-        fovStart: 40, fovEnd: 40, ease: 'linear', handheld: 0.015, ...opts,
-      };
-    }
-    // Default: 'twoShotBubble' (clean symmetrical 2-shot with room for speech bubble above heads)
-    return {
-      type: 'dolly', start, end,
-      posStart: [ax, ay + 0.35, az + (opts.dist ?? 4.4)],
-      posEnd: [ax, ay + 0.35, az + (opts.dist ?? 4.4) - 0.18],
-      lookStart: [ax, ay + 0.45, az], lookEnd: [ax, ay + 0.45, az],
-      fovStart: 42, fovEnd: 41, ease: 'smoothstep', handheld: 0.012, ...opts,
-    };
-  }
-
-  return { ease, smootherstep, explainerShot, BEAT_TIMINGS, beatMove, pushThroughTransition, moveLandHold, outAndBackReveal, lockedTimeChange, createContinuousPath, createCameraRig, createLivingBG };
-}
-
-return cinemaRig;
-})();
 
 function createStory(THREE, canvas, width = 1080, height = 1920) {
-  const DURATION = 91.1;
-  const kit = stickmanKit(THREE);
-  const assets = assetKit(THREE, kit);
-  const rig = cinemaRig(THREE);
-  const { CHAR_RATIOS, smootherstep, shake, walkTo, actionPunch, actionPull, actionPushProp, actionHandOver, lipSyncEnvelope } = kit;
+  const DURATION = 91.09;
+  const FPS = 60;
 
-  // Normalized smootherstep helper (stickman.js smootherstep takes a single 0..1 argument)
-  const sstep = (a, b, t) => smootherstep((t - a) / Math.max(0.001, b - a));
+  // Deterministic PRNG (ZERO unseeded RNG anywhere in story.js)
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rng = mulberry32(18441231);
 
-  kit.patchStableShadows();
-
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  renderer.setSize(width, height, false);
+  // Renderer & Scene
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
+  renderer.setSize(width, height, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.06;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.autoClear = false;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 220);
+  scene.background = new THREE.Color(0x9ec8eb);
+  scene.fog = new THREE.FogExp2(0xdce8f4, 0.008);
 
-  // =========================================================================
-  // 1. LIGHTING & SKY (High-Key Daylight + Dynamic Interior/Night Mood)
-  // =========================================================================
-  const sky = assets.buildDaylightSky(scene, { horizonColor: '#dbeeff', zenithColor: '#3f8de0', sunDir: [0.45, 0.72, 0.52] });
-  const hemiLight = new THREE.HemisphereLight(0xd6eeff, 0x829660, 1.02);
-  scene.add(hemiLight);
+  const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 220);
 
-  const sunLight = new THREE.DirectionalLight(0xfff6e5, 1.6);
-  sunLight.position.set(14, 24, 16);
-  sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 75;
-  const SHADOW_EXT = 14;
-  sunLight.shadow.camera.left = -SHADOW_EXT;
-  sunLight.shadow.camera.right = SHADOW_EXT;
-  sunLight.shadow.camera.top = SHADOW_EXT;
-  sunLight.shadow.camera.bottom = -SHADOW_EXT;
-  sunLight.shadow.bias = -0.0005;
-  sunLight.shadow.normalBias = 0.035;
-  scene.add(sunLight);
-  scene.add(sunLight.target);
+  // Initialize upgraded skill kits
+  const kit = stickmanKit(THREE);
+  const props = assetKit(THREE, kit);
+  const rBox = (w, h, d, rad, mat) => props.buildRoundedBox(w, h, d, 0xc8b8a0, { radius: rad, material: mat });
+  const rCyl = (rt, rb, h, rad, mat) => props.buildRoundedCylinder(rt, rb, h, 0x8b6a4e, { radius: rad, material: mat });
+  const hWall = (w, h, thick, holes, mat) => props.buildHoleWall(w, h, holes.map(o => [o.x, o.y - o.h/2, o.w, o.h]), { thickness: thick, material: mat });
+  kit.patchStableShadows();
 
-  const rimLight = new THREE.DirectionalLight(0xaad2ff, 0.50);
-  rimLight.position.set(-12, 10, -14);
-  scene.add(rimLight);
+  // Lighting rig (dynamically tinted per zone in drawAt)
+  const hemi = new THREE.HemisphereLight(0xfff4df, 0x6a5c4f, 0.95);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff1d6, 1.55);
+  sun.position.set(14, 22, 16);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 90;
+  const S_EXT = 14;
+  sun.shadow.camera.left = -S_EXT;
+  sun.shadow.camera.right = S_EXT;
+  sun.shadow.camera.top = S_EXT;
+  sun.shadow.camera.bottom = -S_EXT;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.025;
+  scene.add(sun);
+  scene.add(sun.target);
 
-  // =========================================================================
-  // HELPER: Canvas Texture Sign / Calendar / Map Builder (auto-fit maxWidth!)
-  // =========================================================================
-  function makeSignMesh(w, h, drawFn) {
+  const fillLight = new THREE.DirectionalLight(0xc2dcff, 0.45);
+  fillLight.position.set(-10, 8, 12);
+  scene.add(fillLight);
+
+  // Shared PBR Textures
+  const woodTex = kit.pbrWoodTex({ base: '#8c5e3c', grain: '#5e3b21', seed: 11 });
+  const darkWoodTex = kit.pbrWoodTex({ base: '#4f3220', grain: '#2e1b10', seed: 22 });
+  const warmWallTex = props.makePaintedTex({ color: 0xebd8b7, seed: 33 });
+  const creamPlasterTex = props.makePaintedTex({ color: 0xf2e6cf, seed: 44 });
+  const brickTex = kit.pbrBrickTex({ base: '#9e4e3a', mortar: '#d8ccb8', seed: 55 });
+  const cobbleTex = kit.pbrCobbleTex({ base: '#8e8a82', grout: '#55514a', seed: 66 });
+
+  const inkEdge = (mesh, col = 0x1e1824) => {
+    kit.inked(mesh, 22, col);
+    return mesh;
+  };
+
+  // Helper: create crisp CanvasTexture sign/calendar/poster
+  function makeSignMesh(w, h, drawFn, opts = {}) {
+    const cw = opts.cw || 768;
+    const ch = opts.ch || Math.round(cw * (h / w));
     const cv = document.createElement('canvas');
-    cv.width = 512; cv.height = Math.round(512 * (h / w));
+    cv.width = cw; cv.height = ch;
     const ctx = cv.getContext('2d');
+    drawFn(ctx, cw, ch);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.05 });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), mat);
-    mesh.castShadow = true; mesh.receiveShadow = true;
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.02 });
     const grp = new THREE.Group();
-    grp.add(mesh);
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x4b2f1d, roughness: 0.8 });
-    const t = 0.07;
-    const topF = new THREE.Mesh(new THREE.BoxGeometry(w + t * 2, t, 0.12), frameMat); topF.position.y = h / 2 + t / 2;
-    const botF = new THREE.Mesh(new THREE.BoxGeometry(w + t * 2, t, 0.12), frameMat); botF.position.y = -h / 2 - t / 2;
-    const lF = new THREE.Mesh(new THREE.BoxGeometry(t, h, 0.12), frameMat); lF.position.x = -w / 2 - t / 2;
-    const rF = new THREE.Mesh(new THREE.BoxGeometry(t, h, 0.12), frameMat); rF.position.x = w / 2 + t / 2;
-    grp.add(topF, botF, lF, rF);
-    drawFn(ctx, cv.width, cv.height, 0);
-    tex.needsUpdate = true;
-    return {
-      group: grp,
-      redraw(state) { drawFn(ctx, cv.width, cv.height, state); tex.needsUpdate = true; }
-    };
+    const frameDepth = opts.depth || 0.08;
+    const border = opts.border || 0.09;
+    const frameMat = new THREE.MeshStandardMaterial({ color: opts.frameColor || 0x4b2f1d, roughness: 0.78 });
+    const frame = rBox(w + border * 2, h + border * 2, frameDepth, 0.025, frameMat);
+    frame.castShadow = true; frame.receiveShadow = true;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    face.position.z = frameDepth * 0.5 + 0.008;
+    grp.add(frame, face);
+    grp.userData.canvas = cv;
+    grp.userData.ctx = ctx;
+    grp.userData.tex = tex;
+    grp.userData.redraw = (fn) => { fn(ctx, cw, ch); tex.needsUpdate = true; };
+    return grp;
   }
 
-  function buildRiceSack(scale = 1.0, seed = 11) {
+  // Helper: build detailed burlap rice sack (rounded & cinched at top, never a raw sphere/box)
+  function buildRiceSack(labelText = 'BIGAS', scale = 1.0) {
     const g = new THREE.Group();
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#e4c790'; ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = 'rgba(130,92,45,0.25)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 256; i += 10) {
-      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 512;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#d6bc8e'; cx.fillRect(0, 0, 512, 512);
+    // Woven burlap crosshatch
+    cx.strokeStyle = 'rgba(120,86,48,0.22)'; cx.lineWidth = 2;
+    for (let i = 0; i < 512; i += 10) {
+      cx.beginPath(); cx.moveTo(i, 0); cx.lineTo(i, 512); cx.stroke();
+      cx.beginPath(); cx.moveTo(0, i); cx.lineTo(512, i); cx.stroke();
     }
-    ctx.fillStyle = '#b83227'; ctx.fillRect(0, 108, 256, 52);
-    ctx.fillStyle = '#fff9e6'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('BIGAS', 128, 146);
-    const burlapTex = new THREE.CanvasTexture(cv); burlapTex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshStandardMaterial({ map: burlapTex, roughness: 0.92, metalness: 0 });
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), mat);
-    body.scale.set(1.06, 1.15, 0.82);
-    body.position.y = 0.36;
+    // Red stripe band + BIGAS text
+    cx.fillStyle = '#a83328'; cx.fillRect(0, 195, 512, 118);
+    cx.fillStyle = '#f8f0dc'; cx.font = 'bold 88px Georgia, serif';
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(labelText, 256, 256);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const bodyMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 16), bodyMat);
+    body.scale.set(1.0, 1.32, 0.86);
+    body.position.y = 0.44;
     body.castShadow = true; body.receiveShadow = true;
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 0.14, 12), mat);
-    neck.position.y = 0.72; neck.castShadow = true;
-    const rope = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.028, 8, 16), new THREE.MeshStandardMaterial({ color: 0x734422, roughness: 0.9 }));
-    rope.rotation.x = Math.PI / 2; rope.position.y = 0.70;
-    g.add(body, neck, rope);
-    assets.addInvertedHullInk(body, 0.018, 0x1b1622);
+    // Cinched rope tie & ruffled top
+    const rope = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.032, 8, 18), new THREE.MeshStandardMaterial({ color: 0x6e4724, roughness: 0.9 }));
+    rope.rotation.x = Math.PI / 2; rope.position.y = 0.86;
+    const topRuffle = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.20, 12), new THREE.MeshStandardMaterial({ color: 0xcab082, roughness: 0.92 }));
+    topRuffle.rotation.x = Math.PI; topRuffle.position.y = 0.96;
+    g.add(body, rope, topRuffle);
     g.scale.setScalar(scale);
+    g.name = 'rice_sack';
     return g;
   }
 
-  function buildLedgerProp() {
+  // Helper: build clay jar / bottle / basket clutter
+  function buildJar(r, h, col) {
     const g = new THREE.Group();
-    const cover = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.06), new THREE.MeshStandardMaterial({ color: 0x7a2424, roughness: 0.72 }));
-    const pages = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.52, 0.075), new THREE.MeshStandardMaterial({ color: 0xf7edd5, roughness: 0.9 }));
-    pages.position.x = 0.015;
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.14), new THREE.MeshBasicMaterial({ color: 0xf5d682 }));
-    label.position.set(0, 0.10, 0.038);
-    g.add(cover, pages, label);
-    assets.addInvertedHullInk(cover, 0.016, 0x1b1622);
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 });
+    const body = rCyl(r, r * 0.82, h, 0.03, mat);
+    body.position.y = h * 0.5;
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(r * 0.68, 0.025, 8, 14), mat);
+    lip.rotation.x = Math.PI / 2; lip.position.y = h;
+    g.add(body, lip);
     return g;
   }
 
+  function tintActor(act, hexCol, strength = 0.22) {
+    if (!act || !act.mesh || !act.mesh.material || !act.mesh.material.color) return;
+    act.mesh.material.color.setHex(0xffffff).lerp(new THREE.Color(hexCol), strength);
+  }
+
+  // Helper: mark actor meshes so auditFrame() skips them as occluders
+  function registerActor(act, name, height = 1.78) {
+    act.mesh.userData.__isActor = true;
+    act.shadow.userData.__isActor = true;
+    act.mesh.name = name;
+    return { act, name, height, obj: act.mesh };
+  }
+
   // =========================================================================
-  // 2. ZONE 1 (x = 0): TINDAHAN NI ALING ROSA — 1844 MANILA STREET
+  // ZONE 1 (X = 0): TINDAHAN NI ALING ROSA (1844 MANILA STOREFRONT & COUNTER)
   // =========================================================================
-  const z1 = new THREE.Group();
-  scene.add(z1);
+  const Z1 = new THREE.Group();
+  Z1.position.set(0, 0, 0);
+  scene.add(Z1);
 
-  const z1GroundMat = new THREE.MeshStandardMaterial({ ...kit.pbrCobbleTex({ seed: 101, wet: false, rx: 10, ry: 8 }), bumpScale: 0.04, roughness: 0.9 });
-  const z1Ground = new THREE.Mesh(new THREE.PlaneGeometry(36, 30), z1GroundMat);
-  z1Ground.rotation.x = -Math.PI / 2; z1Ground.position.set(0, 0, 2); z1Ground.receiveShadow = true;
-  z1.add(z1Ground);
+  // Cobblestone street + wooden shop interior floor
+  const z1Street = new THREE.Mesh(new THREE.PlaneGeometry(24, 18), new THREE.MeshStandardMaterial({ map: cobbleTex.map, bumpMap: cobbleTex.bumpMap, bumpScale: 0.03, roughness: 0.92 }));
+  z1Street.rotation.x = -Math.PI / 2; z1Street.position.set(0, 0, 4.5); z1Street.receiveShadow = true;
+  Z1.add(z1Street);
+  const z1Floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 6.2), new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.82 }));
+  z1Floor.position.set(0, -0.05, -0.8); z1Floor.receiveShadow = true;
+  Z1.add(z1Floor);
 
-  const z1RoadMat = new THREE.MeshStandardMaterial({ ...kit.pbrCobbleTex({ seed: 109, wet: false, rx: 14, ry: 3 }), bumpScale: 0.05, roughness: 0.88, color: 0xb8b0a4 });
-  const z1Road = new THREE.Mesh(new THREE.PlaneGeometry(34, 4.8), z1RoadMat);
-  z1Road.rotation.x = -Math.PI / 2; z1Road.position.set(0, 0.015, 5.2); z1Road.receiveShadow = true; z1.add(z1Road);
+  // Back wall + left/right walls with wainscoting & real window opening (buildHoleWall)
+  const z1BackWall = new THREE.Mesh(new THREE.BoxGeometry(10.2, 5.4, 0.25), new THREE.MeshStandardMaterial({ map: warmWallTex, roughness: 0.88 }));
+  z1BackWall.position.set(0, 2.7, -3.2); z1BackWall.receiveShadow = true;
+  Z1.add(z1BackWall);
+  const z1Wainscot = new THREE.Mesh(new THREE.BoxGeometry(10.1, 1.25, 0.28), new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.82 }));
+  z1Wainscot.position.set(0, 0.625, -3.14);
+  Z1.add(z1Wainscot);
+  const z1LeftWall = hWall(6.4, 5.4, 0.25, [{ x: 0.2, y: 2.2, w: 1.5, h: 1.7 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
+  z1LeftWall.rotation.y = Math.PI / 2; z1LeftWall.position.set(-4.8, 0, -0.2);
+  Z1.add(z1LeftWall);
+  const z1RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.4, 6.4), new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
+  z1RightWall.position.set(4.8, 2.7, -0.2);
+  Z1.add(z1RightWall);
 
-  const z1Scuff = assets.makeScuffOverlay(16, 12, { seed: 204 });
-  z1Scuff.position.set(0, 0.025, 1.5);
-  z1.add(z1Scuff);
+  // High timber roofline (at y = 4.55 — completely clear of ALL signs & calendar!)
+  const z1RoofBeam = rBox(10.4, 0.28, 0.35, 0.04, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.8 }));
+  z1RoofBeam.position.set(0, 4.55, 0.35);
+  Z1.add(z1RoofBeam);
 
-  // Properly positioned Instanced 3D Grass Patches on roadside verges (NEVER on street/foreground!)
-  const gL = assets.buildInstancedGrass(z1, { width: 7.5, depth: 4.2, count: 550, seed: 301 });
-  gL.position.set(-9.2, 0, 0.4);
-  const gR = assets.buildInstancedGrass(z1, { width: 7.5, depth: 4.2, count: 550, seed: 302 });
-  gR.position.set(9.2, 0, 0.4);
-  const gFar = assets.buildInstancedGrass(z1, { width: 26, depth: 3.6, count: 750, seed: 303 });
-  gFar.position.set(0, 0, 9.6);
+  // Hero Shop Signboard mounted HIGH & CLEAR at y = 4.10 (ZERO awning crossing it!)
+  const z1ShopSign = makeSignMesh(4.2, 0.62, (ctx, w, h) => {
+    ctx.fillStyle = '#5c2419'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#e5be67'; ctx.lineWidth = 10; ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.fillStyle = '#fdf3d6'; ctx.font = 'bold 54px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('TINDAHAN NI ALING ROSA', w / 2, h / 2 + 2);
+  }, { frameColor: 0x3b1f12, border: 0.08 });
+  z1ShopSign.position.set(0, 3.88, -2.98);
+  Z1.add(z1ShopSign);
 
-  // Hero Colonial Storefront placed cleanly at z = -4.8 (front face at z = -2.5 -> wide open porch!)
-  const tindahan = assets.buildStorefront(z1, {
-    width: 8.8, height: 6.8, depth: 4.6,
-    wallColor: '#ebd8b8', trimColor: '#6d3e24', awningColor: '#a63429',
-    signText: 'TINDAHAN NI ALING ROSA', seed: 401
-  });
-  tindahan.position.set(0, 0, -4.8);
+  // Hero Wall Calendar "DISYEMBRE 1844" — mounted CLEANLY at x = 0.25, y = 2.48, z = -3.02
+  const z1Calendar = makeSignMesh(1.48, 1.56, (ctx, w, h) => {
+    ctx.fillStyle = '#fbf4e2'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#9e2620'; ctx.fillRect(0, 0, w, h * 0.24);
+    ctx.fillStyle = '#fff9eb'; ctx.font = 'bold 46px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('DISYEMBRE 1844', w / 2, h * 0.125);
+    // Date grid header
+    ctx.fillStyle = '#2a221d'; ctx.font = 'bold 34px sans-serif';
+    ctx.fillText('LUNES 30   |   MARTES 31', w / 2, h * 0.36);
+    // Highlighted 31 circle
+    ctx.beginPath(); ctx.arc(w * 0.50, h * 0.64, 128, 0, Math.PI * 2);
+    ctx.strokeStyle = '#c4261f'; ctx.lineWidth = 16; ctx.stroke();
+    ctx.fillStyle = '#1b1614'; ctx.font = 'bold 148px Georgia, serif';
+    ctx.fillText('31', w * 0.50, h * 0.65);
+    ctx.fillStyle = '#9e2620'; ctx.font = 'bold 34px sans-serif';
+    ctx.fillText('ARAW NG BAYARAN', w * 0.50, h * 0.90);
+  }, { frameColor: 0x4a2c18, border: 0.07 });
+  z1Calendar.position.set(0.25, 2.45, -3.00);
+  Z1.add(z1Calendar);
 
-  const leftShop = assets.buildStorefront(z1, {
-    width: 6.4, height: 6.2, depth: 4.2,
-    wallColor: '#dcc7a5', trimColor: '#4e3b2e', awningColor: '#2d5c52',
-    signText: 'PANADERIA 1844', seed: 402
-  });
-  leftShop.position.set(-8.6, 0, -5.0);
+  // Wooden shop counter (low enough at y = 0.96 so Aling Rosa is clearly visible above it)
+  const z1CounterBase = rBox(5.2, 0.82, 0.86, 0.04, new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.82 }));
+  z1CounterBase.position.set(-0.35, 0.41, -0.35); z1CounterBase.castShadow = true; z1CounterBase.receiveShadow = true;
+  const z1CounterTop = rBox(5.42, 0.10, 1.02, 0.03, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.68 }));
+  z1CounterTop.position.set(-0.35, 0.86, -0.35); z1CounterTop.castShadow = true; z1CounterTop.receiveShadow = true;
+  Z1.add(z1CounterBase, z1CounterTop);
 
-  const rightShop = assets.buildStorefront(z1, {
-    width: 6.6, height: 6.5, depth: 4.2,
-    wallColor: '#e4cba8', trimColor: '#5c3422', awningColor: '#37517a',
-    signText: 'BOTICA MANILA', seed: 403
-  });
-  rightShop.position.set(8.8, 0, -5.0);
+  // Counter & Back-Shelf Clutter (>= 16 distinct props in Zone 1!)
+  // 1. Open red Utang Ledger on counter left of Aling Rosa
+  const z1Ledger = rBox(0.56, 0.07, 0.42, 0.015, new THREE.MeshStandardMaterial({ color: 0xa42822, roughness: 0.72 }));
+  z1Ledger.position.set(-1.55, 0.945, -0.22); z1Ledger.rotation.y = 0.14;
+  const z1LedgerPage = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.02, 0.34), new THREE.MeshStandardMaterial({ color: 0xf7ecd2, roughness: 0.85 }));
+  z1LedgerPage.position.set(-1.55, 0.985, -0.22); z1LedgerPage.rotation.y = 0.14;
+  Z1.add(z1Ledger, z1LedgerPage);
 
-  const skyline1 = assets.buildCitySkyline(z1, { count: 14, spread: 48, z: -20, seed: 409 });
-  skyline1.position.set(0, 0, 0);
-
-  // Swaying Branching Alpha-Cutout Leafy Trees
-  const swayTrees = [];
-  for (const [tx, tz, sc, sd] of [[-6.5, 0.8, 1.08, 501], [6.8, 0.8, 1.12, 502], [-11.5, 7.6, 1.2, 503], [11.2, 7.6, 1.15, 504]]) {
-    const tr = assets.buildLeafyTree(z1, { scale: sc, seed: sd });
-    tr.position.set(tx, 0, tz);
-    swayTrees.push({ obj: tr, phase: sd * 0.13 });
-  }
-
-  // Wooden Tindahan Counter (z ∈ [-0.15, 0.65], x ∈ [-1.75, 1.75]) — Aling Rosa at z = -0.75, Pedro at z = 1.45 (>= 0.60 clearance!)
-  const woodMat = new THREE.MeshStandardMaterial({ ...kit.pbrWoodTex({ seed: 601, base: '#8c5a32', line: '#4b2a12' }), bumpScale: 0.03, roughness: 0.78 });
-  const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x4c2d1b, roughness: 0.82 });
-  const counterGrp = new THREE.Group();
-  const cBase = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.92, 0.76), woodMat);
-  cBase.position.y = 0.46; cBase.castShadow = true; cBase.receiveShadow = true;
-  const cTop = new THREE.Mesh(new THREE.BoxGeometry(3.72, 0.10, 0.90), darkWoodMat);
-  cTop.position.y = 0.95; cTop.castShadow = true; cTop.receiveShadow = true;
-  for (let i = -3; i <= 3; i++) {
-    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.05), darkWoodMat);
-    slat.position.set(i * 0.48, 0.46, 0.39);
-    counterGrp.add(slat);
-  }
-  counterGrp.add(cBase, cTop);
-  counterGrp.position.set(0, 0, 0.25);
-  z1.add(counterGrp);
-
-  // Porch timber posts behind Aling Rosa (z = -2.35, zero camera sightline occlusion!)
-  for (const px of [-3.7, -1.95, 1.95, 3.7]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 3.3, 10), darkWoodMat);
-    post.position.set(px, 1.65, -2.35); post.castShadow = true; z1.add(post);
-  }
-  const curb = new THREE.Mesh(new THREE.BoxGeometry(34, 0.14, 0.35), new THREE.MeshStandardMaterial({ color: 0x8f887d, roughness: 0.9 }));
-  curb.position.set(0, 0.07, 2.75); curb.receiveShadow = true; z1.add(curb);
-
-  // Stacked Burlap Rice Sacks flanking the counter
-  const staticSacks = [
-    [-2.55, 0, 0.15, 1.05, 12], [-3.25, 0, -0.05, 0.96, 13], [-2.88, 0.72, 0.05, 0.90, 14],
-    [2.65, 0, 0.20, 1.02, 15], [3.35, 0, 0.0, 0.94, 16]
-  ];
-  for (const [sx, sy, sz, sc, sd] of staticSacks) {
-    const sk = buildRiceSack(sc, sd);
-    sk.position.set(sx, sy, sz);
-    z1.add(sk);
-  }
-
-  // Hero Transferable Rice Sack (prominently visible on counter -> transfers to Pedro!)
-  const heroSack = buildRiceSack(1.08, 77);
-  heroSack.position.set(0.75, 1.00, 0.22);
-  z1.add(heroSack);
-
-  // Countertop details: Brass weighing scale & open ledger
+  // 2. Brass merchant balance scale on counter far left
   const scaleGrp = new THREE.Group();
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a438, roughness: 0.35, metalness: 0.75 });
-  const scPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.42, 10), brassMat); scPole.position.y = 0.21;
-  const scBar = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.025, 0.025), brassMat); scBar.position.y = 0.38;
-  const scPanL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.03, 12), brassMat); scPanL.position.set(-0.16, 0.24, 0);
-  const scPanR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.03, 12), brassMat); scPanR.position.set(0.16, 0.24, 0);
-  scaleGrp.add(scPole, scBar, scPanL, scPanR);
-  scaleGrp.position.set(-1.25, 1.00, 0.22);
-  z1.add(scaleGrp);
-
-  const counterLedger = buildLedgerProp();
-  counterLedger.rotation.x = -Math.PI / 2;
-  counterLedger.position.set(-0.35, 1.04, 0.28);
-  z1.add(counterLedger);
-
-  // Ceramic tapayan jars placed cleanly along the porch wall (never blocking camera!)
-  const clayMat = new THREE.MeshStandardMaterial({ color: 0x9c4b2d, roughness: 0.78 });
-  for (const [jx, jz, jr] of [[-3.15, -1.65, 0.26], [3.15, -1.65, 0.28], [4.3, -0.45, 0.26]]) {
-    const jar = new THREE.Mesh(new THREE.SphereGeometry(jr, 14, 12), clayMat);
-    jar.scale.set(1, 1.28, 1); jar.position.set(jx, jr * 1.1, jz); jar.castShadow = true;
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(jr * 0.52, 0.04, 8, 14), clayMat);
-    lip.rotation.x = Math.PI / 2; lip.position.set(jx, jr * 2.25, jz);
-    z1.add(jar, lip);
-  }
-  const basketMat = new THREE.MeshStandardMaterial({ color: 0xb5864c, roughness: 0.9 });
-  for (const [bx, bz, fruitCol] of [[-2.15, 0.85, 0xf2b705], [2.25, 0.85, 0xd94e2a]]) {
-    const bsk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.30, 12), basketMat);
-    bsk.position.set(bx, 0.15, bz); bsk.castShadow = true; z1.add(bsk);
-    const fMat = new THREE.MeshStandardMaterial({ color: fruitCol, roughness: 0.65 });
-    for (let k = 0; k < 5; k++) {
-      const fr = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), fMat);
-      fr.position.set(bx + Math.cos(k * 1.25) * 0.13, 0.32 + (k % 2) * 0.04, bz + Math.sin(k * 1.25) * 0.13);
-      z1.add(fr);
-    }
-  }
-  assets.buildClutterCluster(z1, { x: -4.6, z: -0.6, seed: 610 });
-  assets.buildClutterCluster(z1, { x: 4.8, z: -0.9, seed: 611 });
-  const cart1 = assets.buildCart(z1, { color: 0x7a4c28 });
-  cart1.position.set(-5.8, 0, 3.6); cart1.rotation.y = 0.22;
-
-  kit.glowLamp(z1, [-2.2, 3.15, -1.6], { color: 0xffd27d, intensity: 1.2, radius: 0.16 });
-  kit.glowLamp(z1, [2.2, 3.15, -1.6], { color: 0xffd27d, intensity: 1.2, radius: 0.16 });
-
-  const priceBoard = makeSignMesh(1.05, 0.85, (ctx, W, H) => {
-    ctx.fillStyle = '#252b26'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#f8f2d8'; ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('BIGAS', W / 2, H * 0.34, W - 36);
-    ctx.fillStyle = '#ffe066'; ctx.font = 'bold 40px sans-serif';
-    ctx.fillText('2 REALES', W / 2, H * 0.64, W - 36);
-    ctx.fillStyle = '#ff9980'; ctx.font = 'bold 34px sans-serif';
-    ctx.fillText('BAWAL UTANG!', W / 2, H * 0.88, W - 36);
+  const scaleMat = new THREE.MeshStandardMaterial({ color: 0xd4a644, roughness: 0.35, metalness: 0.65 });
+  const scaleBase = rCyl(0.14, 0.18, 0.08, 0.02, scaleMat);
+  scaleBase.position.y = 0.04;
+  const scalePost = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.48, 10), scaleMat);
+  scalePost.position.y = 0.28;
+  const scaleArm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, 0.025), scaleMat);
+  scaleArm.position.y = 0.48;
+  [-0.21, 0.21].forEach((px) => {
+    const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.04, 12), scaleMat);
+    pan.position.set(px, 0.31, 0);
+    scaleGrp.add(pan);
   });
-  priceBoard.group.position.set(-2.35, 2.35, -2.32);
-  z1.add(priceBoard.group);
+  scaleGrp.add(scaleBase, scalePost, scaleArm);
+  scaleGrp.position.set(-2.45, 0.91, -0.35);
+  Z1.add(scaleGrp);
 
-  // Storefront Wall Calendar mounted cleanly on porch wall (z = -2.32, always visible behind counter!)
-  const shopCal = makeSignMesh(1.25, 1.42, (ctx, W, H, state) => {
-    ctx.fillStyle = '#faf3e0'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#b72d25'; ctx.fillRect(0, 0, W, H * 0.26);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 48px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('DISYEMBRE 1844', W / 2, H * 0.18, W - 32);
-    ctx.fillStyle = '#1b1622'; ctx.font = 'bold 165px sans-serif';
-    ctx.fillText(state === 1 ? '31' : '30', W / 2, H * 0.68, W - 32);
-    ctx.fillStyle = '#8b231d'; ctx.font = 'bold 42px sans-serif';
-    ctx.fillText(state === 1 ? 'ARAW NG BAYAD!' : 'LUNES', W / 2, H * 0.88, W - 32);
-    if (state === 1) {
-      ctx.strokeStyle = '#d92626'; ctx.lineWidth = 18;
-      ctx.beginPath(); ctx.arc(W / 2, H * 0.56, 128, 0, Math.PI * 2); ctx.stroke();
-    }
+  // 3. Left & Right Wall Shelves with varied jars, bottles, spice tins, woven baskets
+  const shelfMat = new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.78 });
+  [-2.65, 2.55].forEach((sx, si) => {
+    [1.65, 2.45].forEach((sy, row) => {
+      const plank = rBox(2.35, 0.08, 0.45, 0.02, shelfMat);
+      plank.position.set(sx, sy, -2.85);
+      Z1.add(plank);
+      const cols = si === 0 ? [0xb55a34, 0x3f7056, 0xd8a84a, 0x8f342c] : [0x506a8a, 0xc77a38, 0x735238, 0xa83b32];
+      for (let k = 0; k < 4; k++) {
+        const j = buildJar(0.11 + (k % 2) * 0.03, 0.26 + ((k + row) % 3) * 0.08, cols[(k + row) % 4]);
+        j.position.set(sx - 0.85 + k * 0.56, sy + 0.04, -2.84);
+        Z1.add(j);
+      }
+    });
   });
-  shopCal.group.position.set(1.55, 2.40, -2.32);
-  z1.add(shopCal.group);
+
+  // 4. Woven bilao basket with golden mangoes near left floor
+  const bilao = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 0.14, 18), new THREE.MeshStandardMaterial({ color: 0xc29354, roughness: 0.9 }));
+  bilao.position.set(-2.85, 0.07, 0.85);
+  Z1.add(bilao);
+  for (let m = 0; m < 6; m++) {
+    const ang = (m / 6) * Math.PI * 2;
+    const mango = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf0be32, roughness: 0.55 }));
+    mango.scale.set(1.25, 0.85, 0.95);
+    mango.position.set(-2.85 + Math.cos(ang) * 0.20, 0.18, 0.85 + Math.sin(ang) * 0.20);
+    Z1.add(mango);
+  }
+
+  // 5. Stacked floor rice sacks (far right, well away from counter & actors)
+  const bgSack1 = buildRiceSack('BIGAS', 0.95);
+  bgSack1.position.set(2.85, 0.0, -1.65); bgSack1.rotation.y = -0.35;
+  const bgSack2 = buildRiceSack('BIGAS', 0.90);
+  bgSack2.position.set(3.45, 0.0, -1.15); bgSack2.rotation.y = -0.6;
+  Z1.add(bgSack1, bgSack2);
+
+  // 6. Hero Interactive Rice Sack (placed cleanly to the RIGHT of Aling Rosa on counter, NEVER blocking her face!)
+  const heroSack = buildRiceSack('BIGAS', 0.88);
+  heroSack.position.set(0.75, 0.91, -0.32);
+  Z1.add(heroSack);
+
+  // 7. Warm Hanging Oil Lanterns (high on left & right sides, clear of center signs)
+  kit.glowLamp(Z1, [-3.1, 3.65, -0.5], { color: 0xffd27a, radius: 0.17, intensity: 1.4, distance: 8.5 });
+  kit.glowLamp(Z1, [3.1, 3.65, -0.5], { color: 0xffd27a, radius: 0.17, intensity: 1.4, distance: 8.5 });
+
+  // 8. Colonial potted palm outside shop entrance
+  const pot = rCyl(0.28, 0.22, 0.45, 0.03, new THREE.MeshStandardMaterial({ color: 0xa65032, roughness: 0.85 }));
+  pot.position.set(3.85, 0.225, 1.2);
+  const shrub = props.buildLeafyTree(null, { pos: [3.85, 0.1, 1.2], scale: 0.42, leafColor: 0x3b7a3e });
+  Z1.add(pot, shrub);
 
   // =========================================================================
-  // 3. ZONE 2 (x = 32): PEDRO'S BAHAY INTERIOR (SLEEP, KALDERO, DOOR FINALE)
+  // ZONE 2 (X = 40): PEDRO'S 1844 BEDROOM (NIGHT — DRAPED BLANKET & PILLOW)
   // =========================================================================
-  const Z2X = 32;
-  const z2 = new THREE.Group();
-  z2.position.set(Z2X, 0, 0);
-  scene.add(z2);
+  const Z2 = new THREE.Group();
+  Z2.position.set(40, 0, 0);
+  scene.add(Z2);
 
-  const floorWood = new THREE.MeshStandardMaterial({ ...kit.pbrWoodTex({ seed: 701, base: '#7d502d', line: '#3e220f', rx: 6, ry: 6 }), bumpScale: 0.03, roughness: 0.85 });
-  const wallWood = new THREE.MeshStandardMaterial({ map: assets.makePaintedTex({ base: '#dfbe8f', accent: '#bc9662', strokes: 55, seed: 702 }), roughness: 0.88 });
-  const z2Floor = new THREE.Mesh(new THREE.PlaneGeometry(11, 10.6), floorWood);
-  z2Floor.rotation.x = -Math.PI / 2; z2Floor.receiveShadow = true;
-  const z2BackWall = new THREE.Mesh(new THREE.BoxGeometry(11, 5.6, 0.24), wallWood);
-  z2BackWall.position.set(0, 2.8, -3.9); z2BackWall.receiveShadow = true;
-  const z2LeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 5.6, 10.6), wallWood);
-  z2LeftWall.position.set(-5.4, 2.8, 0.8); z2LeftWall.receiveShadow = true;
-  const z2RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 5.6, 10.6), wallWood);
-  z2RightWall.position.set(4.4, 2.8, 0.8); z2RightWall.receiveShadow = true;
-  z2.add(z2Floor, z2BackWall, z2LeftWall, z2RightWall);
+  const z2Floor = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.12, 7.6), new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.84 }));
+  z2Floor.position.set(0, -0.06, 0); z2Floor.receiveShadow = true;
+  Z2.add(z2Floor);
 
-  // Clean wainscoting baseboard along back wall (no foreground pillars)
-  const z2Base = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.35, 0.12), darkWoodMat); z2Base.position.set(0, 0.175, -3.74); z2.add(z2Base);
-  for (const rx of [-3.6, -1.2, 1.2, 3.4]) {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 10.2), darkWoodMat);
-    beam.position.set(rx, 4.95, 0.8); z2.add(beam);
+  // Back wall with REAL window cutout (buildHoleWall) showing night sky + crescent moon!
+  const z2BackWall = hWall(9.6, 5.2, 0.25, [{ x: 1.35, y: 2.55, w: 1.85, h: 1.65 }], new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.86 }));
+  z2BackWall.position.set(0, 0, -2.55);
+  Z2.add(z2BackWall);
+
+  // Starry night sky backing behind the window cutout
+  const nightSkyCv = document.createElement('canvas');
+  nightSkyCv.width = 512; nightSkyCv.height = 512;
+  const ncx = nightSkyCv.getContext('2d');
+  const nGrad = ncx.createLinearGradient(0, 0, 0, 512);
+  nGrad.addColorStop(0, '#0a1230'); nGrad.addColorStop(1, '#1d3261');
+  ncx.fillStyle = nGrad; ncx.fillRect(0, 0, 512, 512);
+  // Crescent moon
+  ncx.fillStyle = '#fff2be'; ncx.beginPath(); ncx.arc(340, 155, 52, 0, Math.PI * 2); ncx.fill();
+  ncx.fillStyle = '#111d42'; ncx.beginPath(); ncx.arc(362, 142, 46, 0, Math.PI * 2); ncx.fill();
+  // Stars
+  ncx.fillStyle = '#ffffff';
+  for (let s = 0; s < 32; s++) {
+    ncx.beginPath(); ncx.arc(rng() * 512, rng() * 440, 2 + rng() * 3.2, 0, Math.PI * 2); ncx.fill();
   }
-  const winFrame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.7, 0.16), darkWoodMat);
-  winFrame.position.set(-2.6, 2.75, -3.76);
-  const winGlowMat = new THREE.MeshBasicMaterial({ color: 0x1d2b53 });
-  const winPane = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 1.45), winGlowMat);
-  winPane.position.set(-2.6, 2.75, -3.66);
-  z2.add(winFrame, winPane);
-  for (const mx of [-3.05, -2.6, -2.15]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.48, 0.06), darkWoodMat);
-    bar.position.set(mx, 2.75, -3.64); z2.add(bar);
-  }
-  const hBar = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.05, 0.06), darkWoodMat);
-  hBar.position.set(-2.6, 2.75, -3.64); z2.add(hBar);
+  const nightTex = new THREE.CanvasTexture(nightSkyCv);
+  nightTex.colorSpace = THREE.SRGBColorSpace;
+  const z2NightBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.8), new THREE.MeshBasicMaterial({ map: nightTex }));
+  z2NightBackdrop.position.set(1.35, 2.55, -2.85);
+  Z2.add(z2NightBackdrop);
 
-  const z2Shaft = kit.lightShaft(z2, [-2.6, 2.9, -3.5], [-1.5, 0.2, -0.5], { color: 0x7ba7ff, opacity: 0.18, radiusTop: 0.85, radiusBottom: 1.85 });
-  kit.glowLamp(z2, [0.4, 3.6, -2.2], { color: 0xffc66d, intensity: 1.5, radius: 0.18 });
+  // Capiz window mullions & frame
+  const mullionMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.78 });
+  const winV = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.65, 0.14), mullionMat);
+  winV.position.set(1.35, 2.55, -2.55);
+  const winH = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.07, 0.14), mullionMat);
+  winH.position.set(1.35, 2.55, -2.55);
+  const winSill = rBox(2.05, 0.10, 0.34, 0.02, mullionMat);
+  winSill.position.set(1.35, 1.70, -2.48);
+  Z2.add(winV, winH, winSill);
 
-  // PEDRO'S BED (x = -2.6, z = -1.6) — Head rests DIRECTLY on pillow, blanket draped cleanly over torso!
-  const bedGrp = new THREE.Group();
-  const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.48, 1.45), darkWoodMat);
-  bedFrame.position.y = 0.24; bedFrame.castShadow = true; bedFrame.receiveShadow = true;
-  const bedHead = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.25, 1.50), darkWoodMat);
-  bedHead.position.set(-1.32, 0.62, 0); bedHead.castShadow = true;
-  const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.22, 1.32), new THREE.MeshStandardMaterial({ color: 0xe8d8b2, roughness: 0.9 }));
-  mattress.position.y = 0.58; mattress.receiveShadow = true;
-  const pillow = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), new THREE.MeshStandardMaterial({ color: 0xfaf7ef, roughness: 0.85 }));
-  pillow.scale.set(0.85, 0.42, 1.35);
-  pillow.position.set(-0.92, 0.78, 0); pillow.castShadow = true;
-  const blanketTex = assets.makePaintedTex({ base: '#3d6ea3', accent: '#284a70', strokes: 45, seed: 709 });
-  const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.28, 1.38), new THREE.MeshStandardMaterial({ map: blanketTex, roughness: 0.88 }));
-  blanket.position.set(0.32, 0.84, 0.08); blanket.castShadow = true;
-  bedGrp.add(bedFrame, bedHead, mattress, pillow, blanket);
-  bedGrp.position.set(-2.6, 0, -1.6);
-  z2.add(bedGrp);
+  // Side walls
+  const z2LeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.2, 7.6), new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.88 }));
+  z2LeftWall.position.set(-4.6, 2.6, 0);
+  const z2RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.2, 7.6), new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.88 }));
+  z2RightWall.position.set(4.6, 2.6, 0);
+  Z2.add(z2LeftWall, z2RightWall);
 
-  // Wall Peg beside bed with Pedro's REMOVED Salakot hanging while he sleeps!
-  const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 8), darkWoodMat);
-  peg.rotation.x = Math.PI / 2; peg.position.set(-4.35, 1.85, -3.68);
-  const hungSalakot = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.24, 16), new THREE.MeshStandardMaterial({ color: 0xc2934b, roughness: 0.85 }));
-  hungSalakot.rotation.x = Math.PI / 2; hungSalakot.position.set(-4.35, 1.82, -3.55);
-  z2.add(peg, hungSalakot);
+  // Soft Moonlight Shaft through window
+  kit.lightShaft(Z2, [1.5, 3.2, -2.5], [0.2, 0.5, 0.4], { color: 0x9ec0ff, opacity: 0.14, rTop: 0.45, rBottom: 1.5 });
 
-  const nightStand = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.56), darkWoodMat);
-  nightStand.position.set(-4.35, 0.31, -1.55); nightStand.castShadow = true; z2.add(nightStand);
-  kit.glowLamp(z2, [-4.35, 0.82, -1.55], { color: 0xffb84d, intensity: 1.1, radius: 0.10 });
+  // Wooden Bed Frame (rounded posts + carved headboard)
+  const bedMat = new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.76 });
+  const bedBase = rBox(2.75, 0.36, 1.48, 0.05, bedMat);
+  bedBase.position.set(-0.35, 0.34, -0.55); bedBase.castShadow = true; bedBase.receiveShadow = true;
+  const bedHead = rBox(0.16, 1.38, 1.56, 0.04, bedMat);
+  bedHead.position.set(-1.72, 0.76, -0.55);
+  const bedFoot = rBox(0.14, 0.92, 1.56, 0.04, bedMat);
+  bedFoot.position.set(1.02, 0.52, -0.55);
+  const mattress = rBox(2.58, 0.24, 1.38, 0.09, new THREE.MeshStandardMaterial({ color: 0xefe7d3, roughness: 0.92 }));
+  mattress.position.set(-0.35, 0.60, -0.55); mattress.receiveShadow = true;
+  Z2.add(bedBase, bedHead, bedFoot, mattress);
 
-  // Zone 2 Wall Calendar (switches from DISYEMBRE 30 -> ENERO 1, 1845)
-  const roomCal = makeSignMesh(1.30, 1.48, (ctx, W, H, state) => {
-    ctx.fillStyle = '#fdf6e4'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = state === 1 ? '#1e7845' : '#b72d25'; ctx.fillRect(0, 0, W, H * 0.27);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 48px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(state === 1 ? 'ENERO 1845' : 'DISYEMBRE 1844', W / 2, H * 0.19, W - 32);
-    ctx.fillStyle = '#1b1622'; ctx.font = 'bold 170px sans-serif';
-    ctx.fillText(state === 1 ? '1' : '30', W / 2, H * 0.69, W - 32);
-    ctx.fillStyle = state === 1 ? '#1e7845' : '#8b231d'; ctx.font = 'bold 44px sans-serif';
-    ctx.fillText(state === 1 ? 'MIYERKULES!' : 'LUNES', W / 2, H * 0.89, W - 32);
-  });
-  roomCal.group.position.set(0.35, 2.60, -3.72);
-  z2.add(roomCal.group);
+  // Soft Sculpted Pillow (NEVER a sharp box!)
+  const pillow = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), new THREE.MeshStandardMaterial({ color: 0xfaf6eb, roughness: 0.88 }));
+  pillow.scale.set(0.88, 0.44, 1.35);
+  pillow.position.set(-1.18, 0.80, -0.55);
+  Z2.add(pillow);
 
-  // Hearth & Kaldero Cooking Stove (x = 1.6, z = -2.35) + Rising Steam
-  const kalanGrp = new THREE.Group();
-  const kalanBase = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.82, 0.92), new THREE.MeshStandardMaterial({ ...kit.pbrBrickTex({ seed: 720 }), bumpScale: 0.04, roughness: 0.9 }));
-  kalanBase.position.y = 0.41; kalanBase.castShadow = true; kalanBase.receiveShadow = true;
-  const embers = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.25, 0.25), new THREE.MeshBasicMaterial({ color: 0xff6b22 }));
-  embers.position.set(0, 0.35, 0.38);
-  const kaldero = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.29, 0.36, 18), new THREE.MeshStandardMaterial({ color: 0xaab2ba, roughness: 0.38, metalness: 0.68 }));
-  kaldero.position.y = 1.00; kaldero.castShadow = true;
-  const kalderoLid = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 0.10, 18), new THREE.MeshStandardMaterial({ color: 0xc4cbd2, roughness: 0.35, metalness: 0.72 }));
-  kalderoLid.position.y = 1.22;
-  kalanGrp.add(kalanBase, embers, kaldero, kalderoLid);
-  kalanGrp.position.set(1.6, 0, -2.35);
-  z2.add(kalanGrp);
+  // Soft Draped Quilt using props.buildDrapedBlanket() (ZERO boxy brown BoxGeometry blanket!)
+  const z2Blanket = props.buildDrapedBlanket(Z2, { width: 1.65, depth: 1.42, height: 0.34, color: 0x3b6e8c, pos: [0.18, 0.74, -0.44] });
 
-  const riceSteam = kit.softSmoke(z2, { count: 10, color: 0xffffff, baseY: 1.32, spread: 0.28, x: 1.6, z: -2.35 });
-  const homeSack = buildRiceSack(0.95, 78);
-  homeSack.position.set(-0.35, 0, -2.45);
-  z2.add(homeSack);
+  // Bedroom Clutter (>= 12 props): nightstand, oil lamp, pitcher, cup, baul chest, salakot on wall peg, woven rug, framed picture, shelf, slippers
+  const nightstand = rBox(0.68, 0.72, 0.58, 0.03, bedMat);
+  nightstand.position.set(-2.25, 0.36, -1.25);
+  Z2.add(nightstand);
+  kit.glowLamp(Z2, [-2.25, 0.92, -1.25], { color: 0xffb85c, radius: 0.11, intensity: 1.25, distance: 6.5 });
+  const pitcher = buildJar(0.09, 0.24, 0x9c5a38);
+  pitcher.position.set(-2.05, 0.72, -1.12);
+  Z2.add(pitcher);
 
-  const banga = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), clayMat);
-  banga.scale.set(1, 1.22, 1); banga.position.set(3.2, 0.36, -2.9); banga.castShadow = true; z2.add(banga);
-  for (let f = 0; f < 4; f++) {
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.52, 8), darkWoodMat);
-    log.rotation.z = Math.PI / 2; log.position.set(1.6, 0.08 + (f % 2) * 0.08, -1.85 + Math.floor(f / 2) * 0.12);
-    z2.add(log);
-  }
+  // Salakot hat hung neatly on a wooden wall peg!
+  const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 8), bedMat);
+  peg.rotation.x = Math.PI / 2; peg.position.set(-1.35, 2.25, -2.38);
+  const wallSalakot = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.24, 18), new THREE.MeshStandardMaterial({ color: 0xd4a652, roughness: 0.82 }));
+  wallSalakot.rotation.x = Math.PI * 0.42; wallSalakot.position.set(-1.35, 2.20, -2.26);
+  const salakotTip = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), new THREE.MeshStandardMaterial({ color: 0x6b451c, roughness: 0.7 }));
+  salakotTip.position.set(-1.35, 2.16, -2.14);
+  Z2.add(peg, wallSalakot, salakotTip);
 
-  // Woven rug & Wooden Dining Table (x = -0.35, z = 1.35)
-  const rugTex = assets.makePaintedTex({ base: '#9e4736', accent: '#d9a441', strokes: 40, seed: 731 });
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.5), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95 }));
-  rug.rotation.x = -Math.PI / 2; rug.position.set(0.2, 0.012, 0.95); rug.receiveShadow = true; z2.add(rug);
-
-  const tableGrp = new THREE.Group();
-  const tTop = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.10, 0.92), darkWoodMat);
-  tTop.position.y = 0.80; tTop.castShadow = true; tTop.receiveShadow = true;
-  for (const [lx, lz] of [[-0.60, -0.34], [0.60, -0.34], [-0.60, 0.34], [0.60, 0.34]]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.80, 0.09), darkWoodMat);
-    leg.position.set(lx, 0.40, lz); leg.castShadow = true; tableGrp.add(leg);
-  }
-  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.12, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.5 }));
-  bowl.position.set(-0.18, 0.92, 0.05);
-  const riceMound = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }));
-  riceMound.scale.set(1, 0.55, 1); riceMound.position.set(-0.18, 0.99, 0.05);
-  const pitcher = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.28, 12), clayMat);
-  pitcher.position.set(0.38, 0.99, -0.15);
-  tableGrp.add(tTop, bowl, riceMound, pitcher);
-  tableGrp.position.set(-0.45, 0, 1.35);
-  z2.add(tableGrp);
-
-  // Hinged Wooden Door on right wall (x = 4.24, z = 0.2) + Sunlit Exterior Porch
-  const doorPivot = new THREE.Group();
-  doorPivot.position.set(4.24, 0, -0.58);
-  const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.55, 1.25), darkWoodMat);
-  doorPanel.position.set(0, 1.275, 0.625); doorPanel.castShadow = true;
-  const doorKnob = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), brassMat);
-  doorKnob.position.set(-0.11, 1.18, 1.06);
-  doorPivot.add(doorPanel, doorKnob);
-  z2.add(doorPivot);
-
-  const extBack = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 5.5), new THREE.MeshBasicMaterial({ color: 0x9cd0ff }));
-  extBack.rotation.y = -Math.PI / 2; extBack.position.set(7.4, 2.6, 0.2); z2.add(extBack);
-  const extFloor = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5.5), z1GroundMat);
-  extFloor.rotation.x = -Math.PI / 2; extFloor.position.set(6.0, 0.01, 0.2); z2.add(extFloor);
+  // Wooden chest (baul) + woven banig rug + rice sack stored in corner + wall frame
+  const baul = rBox(1.15, 0.58, 0.62, 0.04, bedMat);
+  baul.position.set(1.85, 0.29, -1.65);
+  const banig = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.025, 1.5), new THREE.MeshStandardMaterial({ color: 0xc9a362, roughness: 0.95 }));
+  banig.position.set(-0.2, 0.015, 0.72);
+  const z2Sack = buildRiceSack('BIGAS', 0.82);
+  z2Sack.position.set(2.35, 0, -0.55); z2Sack.rotation.y = -0.45;
+  const z2Pic = makeSignMesh(0.75, 0.92, (ctx, w, h) => {
+    ctx.fillStyle = '#d8c7a4'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#4e735c'; ctx.fillRect(40, 220, w - 80, h - 260);
+    ctx.fillStyle = '#e5a94e'; ctx.beginPath(); ctx.arc(w * 0.5, 160, 60, 0, Math.PI * 2); ctx.fill();
+  }, { frameColor: 0x3a2315, border: 0.05 });
+  z2Pic.position.set(-0.35, 2.45, -2.40);
+  Z2.add(baul, banig, z2Sack, z2Pic);
 
   // =========================================================================
-  // 4. ZONE 3 (x = 64): MANILA PLAZA / TOWN SQUARE (NEW YEAR SHOCK)
+  // ZONE 3 (X = 80): DAYLIGHT 1844 MANILA TOWN PLAZA (DAYLIGHT REALISM!)
   // =========================================================================
-  const Z3X = 64;
-  const z3 = new THREE.Group();
-  z3.position.set(Z3X, 0, 0);
-  scene.add(z3);
+  const Z3 = new THREE.Group();
+  Z3.position.set(80, 0, 0);
+  scene.add(Z3);
 
-  const z3Ground = new THREE.Mesh(new THREE.PlaneGeometry(34, 28), z1GroundMat);
-  z3Ground.rotation.x = -Math.PI / 2; z3Ground.position.set(0, 0, 1.5); z3Ground.receiveShadow = true;
-  z3.add(z3Ground);
-  const g3L = assets.buildInstancedGrass(z3, { width: 7, depth: 5, count: 420, seed: 801 });
-  g3L.position.set(-9.5, 0, 1.5);
-  const g3R = assets.buildInstancedGrass(z3, { width: 7, depth: 5, count: 420, seed: 802 });
-  g3R.position.set(9.5, 0, 1.5);
+  // Daylight Sky Dome + Drifting Clouds
+  const z3Sky = props.buildDaylightSky(Z3, { radius: 46, cloudCount: 9 });
 
-  const churchMat = new THREE.MeshStandardMaterial({ map: assets.makePaintedTex({ base: '#dfd0b8', accent: '#b7a07e', strokes: 65, seed: 805 }), roughness: 0.88 });
-  const churchTower = new THREE.Mesh(new THREE.BoxGeometry(4.2, 8.8, 3.8), churchMat);
-  churchTower.position.set(-5.4, 4.4, -7.4); churchTower.castShadow = true;
-  const churchRoof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 2.6, 4), new THREE.MeshStandardMaterial({ color: 0x9b3b2c, roughness: 0.85 }));
-  churchRoof.rotation.y = Math.PI / 4; churchRoof.position.set(-5.4, 10.0, -7.4);
-  const bellPivot = new THREE.Group(); bellPivot.position.set(-5.4, 7.6, -5.4);
-  const churchBell = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.58, 14), brassMat);
-  churchBell.position.y = -0.35;
-  bellPivot.add(churchBell);
-  z3.add(churchTower, churchRoof, bellPivot);
+  // Cobblestone Town Square + Lush Instanced Grass Park Verges
+  const z3Plaza = new THREE.Mesh(new THREE.PlaneGeometry(32, 28), new THREE.MeshStandardMaterial({ map: cobbleTex.map, bumpMap: cobbleTex.bumpMap, bumpScale: 0.03, roughness: 0.92 }));
+  z3Plaza.rotation.x = -Math.PI / 2; z3Plaza.position.set(0, 0, 0); z3Plaza.receiveShadow = true;
+  Z3.add(z3Plaza);
 
-  const plazaShopR = assets.buildStorefront(z3, {
-    width: 6.8, height: 6.2, depth: 4.0,
-    wallColor: '#e6d2b3', trimColor: '#5a3622', awningColor: '#2c5b7c',
-    signText: 'PLAZA MAYOR 1845', seed: 810
-  });
-  plazaShopR.position.set(6.8, 0, -5.5);
+  const z3GrassL = props.buildInstancedGrass(Z3, { width: 8, depth: 16, count: 420, pos: [-8.5, 0, -2.5] });
+  const z3GrassR = props.buildInstancedGrass(Z3, { width: 8, depth: 16, count: 420, pos: [8.5, 0, -2.5] });
 
-  for (const [tx, tz, sc, sd] of [[-7.6, -1.2, 1.15, 815], [7.8, 1.0, 1.1, 816]]) {
-    const tr = assets.buildLeafyTree(z3, { scale: sc, seed: sd });
-    tr.position.set(tx, 0, tz);
-    swayTrees.push({ obj: tr, phase: sd * 0.17 });
-  }
+  // Colonial Storefront Townhouses framing the plaza
+  props.buildStorefront(Z3, { pos: [-7.2, 0, -8.8], rotY: 0.24, width: 5.4, height: 5.6, wallColor: 0xe6d3b3, awningColor: 0x8f2e24, lamp: true });
+  props.buildStorefront(Z3, { pos: [7.2, 0, -8.8], rotY: -0.24, width: 5.4, height: 5.8, wallColor: 0xdfd4c0, awningColor: 0x2c5678, lamp: true });
+  props.buildStorefront(Z3, { pos: [0, 0, -13.5], rotY: 0, width: 7.4, height: 6.4, wallColor: 0xebd9be, awningColor: 0x3b6948, lamp: false });
 
-  const plazaBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.1, 1.4), new THREE.MeshStandardMaterial({ ...kit.pbrBrickTex({ seed: 820 }), bumpScale: 0.04, roughness: 0.9 }));
-  plazaBase.position.set(0, 0.55, -3.2); plazaBase.castShadow = true; plazaBase.receiveShadow = true;
-  z3.add(plazaBase);
+  // Wind-swaying Leafy Trees
+  const z3Trees = [
+    props.buildLeafyTree(Z3, { pos: [-5.8, 0, -4.2], scale: 1.05, leafColor: 0x3f7d3a }),
+    props.buildLeafyTree(Z3, { pos: [5.8, 0, -4.4], scale: 1.12, leafColor: 0x488a40 }),
+    props.buildLeafyTree(Z3, { pos: [-8.6, 0, 1.5], scale: 0.95, leafColor: 0x377035 }),
+    props.buildLeafyTree(Z3, { pos: [8.4, 0, 1.8], scale: 1.0, leafColor: 0x44823d })
+  ];
 
-  // Auto-fitted Plaza Calendar text (maxWidth guarantees ZERO edge clipping!)
-  const plazaCal = makeSignMesh(3.2, 2.6, (ctx, W, H, state) => {
-    ctx.fillStyle = '#fff9eb'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = state === 0 ? '#b72d25' : '#187544'; ctx.fillRect(0, 0, W, H * 0.28);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(state === 0 ? 'LUNES — DIS 30' : 'MIYERKULES — ENERO 1', W / 2, H * 0.19, W - 40);
-    ctx.fillStyle = '#1b1622'; ctx.font = 'bold 142px sans-serif';
-    ctx.fillText(state === 0 ? '1844' : '1845!', W / 2, H * 0.68, W - 40);
-    ctx.fillStyle = state === 0 ? '#8c231c' : '#d67818'; ctx.font = 'bold 40px sans-serif';
-    ctx.fillText(state === 0 ? 'DISYEMBRE 30' : 'BAGONG TAON NA!', W / 2, H * 0.89, W - 40);
-  });
-  plazaCal.group.position.set(0, 2.50, -3.15);
-  z3.add(plazaCal.group);
+  // Giant Clean Town-Square Calendar Monument "MIYERKULES — ENERO 1, 1845"
+  const calStandL = rBox(0.22, 3.85, 0.22, 0.03, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.8 }));
+  calStandL.position.set(-1.72, 1.92, -3.55);
+  const calStandR = calStandL.clone(); calStandR.position.x = 1.72;
+  const calBase = rBox(3.95, 0.36, 0.72, 0.04, new THREE.MeshStandardMaterial({ color: 0x8d857b, roughness: 0.88 }));
+  calBase.position.set(0, 0.18, -3.55);
+  Z3.add(calStandL, calStandR, calBase);
 
-  const cColors = [0xe84a3c, 0xf2c94c, 0x2f80ed, 0x27ae60, 0xf2994a];
-  const lampPostMat = new THREE.MeshStandardMaterial({ color: 0x24262e, roughness: 0.45, metalness: 0.7 });
-  for (const [lx, lz] of [[-4.4, -1.6], [4.4, -1.6]]) {
-    const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 3.8, 10), lampPostMat);
-    lp.position.set(lx, 1.9, lz); lp.castShadow = true; z3.add(lp);
-    kit.glowLamp(z3, [lx, 3.95, lz], { color: 0xffe299, intensity: 1.4, radius: 0.18 });
-  }
-  for (const bx of [-4.8, 4.8]) {
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.48, 0.55), darkWoodMat);
-    bench.position.set(bx, 0.24, 1.9); bench.castShadow = true; z3.add(bench);
-  }
+  const z3BigCalendar = makeSignMesh(3.25, 2.55, (ctx, w, h) => {
+    ctx.fillStyle = '#fcf6e6'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#1f6a46'; ctx.fillRect(0, 0, w, h * 0.24);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 48px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('MIYERKULES — ENERO 1', w / 2, h * 0.125);
+    ctx.fillStyle = '#1d1920'; ctx.font = 'bold 186px Georgia, serif';
+    ctx.fillText('1845!', w / 2, h * 0.56);
+    ctx.fillStyle = '#c45a1e'; ctx.font = 'bold 54px sans-serif';
+    ctx.fillText('BAGONG TAON NA!', w / 2, h * 0.85);
+  }, { frameColor: 0x4a2c18, border: 0.12 });
+  z3BigCalendar.position.set(0, 2.65, -3.52);
+  Z3.add(z3BigCalendar);
+
+  // Festive Fiesta Bunting Pennants strung cleanly HIGH at y = 4.65 (clear of calendar)
+  const buntingCols = [0xd6392e, 0xf2bf38, 0x2d7ab8, 0x3b9152];
   for (let b = 0; b < 11; b++) {
-    const u = b / 10;
-    const fx = -5.5 + u * 11.0;
-    const fy = 4.6 - Math.sin(u * Math.PI) * 0.65;
-    const flag = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.34, 3), new THREE.MeshBasicMaterial({ color: cColors[b % cColors.length], side: THREE.DoubleSide }));
-    flag.rotation.x = Math.PI; flag.position.set(fx, fy, -1.4); z3.add(flag);
+    const bx = -4.5 + b * 0.90;
+    const sag = -0.35 * Math.sin((b / 10) * Math.PI);
+    const flag = new THREE.Mesh(
+      new THREE.ConeGeometry(0.20, 0.38, 3),
+      new THREE.MeshStandardMaterial({ color: buntingCols[b % 4], roughness: 0.7 })
+    );
+    flag.rotation.x = Math.PI;
+    flag.position.set(bx, 4.75 + sag, -2.9);
+    Z3.add(flag);
   }
 
-  const confetti = [];
-  let _cs = 888; const confRnd = () => { _cs = (_cs * 1664525 + 1013904223) >>> 0; return _cs / 4294967296; };
-  for (let i = 0; i < 36; i++) {
-    const cf = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.12), new THREE.MeshBasicMaterial({ color: cColors[i % cColors.length], side: THREE.DoubleSide }));
-    const cx = (confRnd() - 0.5) * 9.5, cy = 1.6 + confRnd() * 4.5, cz = (confRnd() - 0.5) * 6.0;
-    cf.position.set(cx, cy, cz);
-    z3.add(cf);
-    confetti.push({ mesh: cf, x: cx, y: cy, z: cz, spd: 0.4 + confRnd() * 0.6, ph: confRnd() * 6.28 });
+  // Wooden Market Cart + Stone Plaza Bench + Deterministic Confetti Particles
+  const z3Cart = props.buildCart(Z3, { scale: 0.78 }); z3Cart.position.set(-4.8, 0, -1.6); z3Cart.rotation.y = 0.55;
+  const plazaBench = rBox(1.85, 0.45, 0.56, 0.04, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.8 }));
+  plazaBench.position.set(4.1, 0.225, -1.8); plazaBench.rotation.y = -0.38;
+  Z3.add(plazaBench);
+
+  const confettiList = [];
+  for (let c = 0; c < 36; c++) {
+    const cf = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.14, 0.08),
+      new THREE.MeshBasicMaterial({ color: buntingCols[c % 4], side: THREE.DoubleSide })
+    );
+    const bx = -3.6 + rng() * 7.2;
+    const by = 1.6 + rng() * 4.2;
+    const bz = -2.8 + rng() * 4.2;
+    cf.userData = { bx, by, bz, sp: 0.6 + rng() * 0.9, ph: rng() * 6.28 };
+    cf.position.set(bx, by, bz);
+    Z3.add(cf);
+    confettiList.push(cf);
   }
 
   // =========================================================================
-  // 5. ZONE 4 (x = 96): PALACIO DEL GOBERNADOR-HENERAL (1844 DECREE & MAP)
+  // ZONE 4 (X = 120): GOVERNOR-GENERAL'S PALACE OFFICE (INTRAMUROS, 1844)
   // =========================================================================
-  const Z4X = 96;
-  const z4 = new THREE.Group();
-  z4.position.set(Z4X, 0, 0);
-  scene.add(z4);
+  const Z4 = new THREE.Group();
+  Z4.position.set(120, 0, 0);
+  scene.add(Z4);
 
-  const palFloor = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), new THREE.MeshStandardMaterial({ ...kit.pbrWoodTex({ seed: 901, base: '#5e341c', line: '#2b1408', rx: 6, ry: 6 }), bumpScale: 0.03, roughness: 0.65 }));
-  palFloor.rotation.x = -Math.PI / 2; palFloor.receiveShadow = true;
-  const palWallMat = new THREE.MeshStandardMaterial({ map: assets.makePaintedTex({ base: '#6e2824', accent: '#4d1916', strokes: 60, seed: 902 }), roughness: 0.82 });
-  const palBack = new THREE.Mesh(new THREE.BoxGeometry(14, 6.4, 0.28), palWallMat);
-  palBack.position.set(0, 3.2, -3.8); palBack.receiveShadow = true;
-  const palLeft = new THREE.Mesh(new THREE.BoxGeometry(0.28, 6.4, 12), palWallMat);
-  palLeft.position.set(-6.8, 3.2, 1.5);
-  z4.add(palFloor, palBack, palLeft);
-  const z4Base = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.42, 0.14), darkWoodMat); z4Base.position.set(0, 0.21, -3.62); z4.add(z4Base);
+  const z4Floor = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.12, 8.2), new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.65 }));
+  z4Floor.position.set(0, -0.06, 0); z4Floor.receiveShadow = true;
+  Z4.add(z4Floor);
+  // Crimson royal carpet runner
+  const z4Carpet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 5.2), new THREE.MeshStandardMaterial({ color: 0x7a1e24, roughness: 0.9 }));
+  z4Carpet.position.set(0, 0.015, 0.4); z4Carpet.receiveShadow = true;
+  Z4.add(z4Carpet);
 
-  kit.lightShaft(z4, [-3.8, 4.8, -3.2], [0.2, 0.2, 0.4], { color: 0xffe4a1, opacity: 0.16, radiusTop: 0.9, radiusBottom: 2.2 });
-  kit.glowLamp(z4, [-1.5, 1.65, 0.15], { color: 0xffd07a, intensity: 1.6, radius: 0.13 });
+  // Back wall + arched colonial window on left wall + warm afternoon light shaft
+  const z4BackWall = new THREE.Mesh(new THREE.BoxGeometry(10.5, 5.6, 0.25), new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.82 }));
+  z4BackWall.position.set(0, 2.8, -2.8); z4BackWall.receiveShadow = true;
+  Z4.add(z4BackWall);
+  const z4LeftWall = hWall(8.2, 5.6, 0.25, [{ x: -0.4, y: 2.5, w: 1.8, h: 2.4 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.85 }));
+  z4LeftWall.rotation.y = Math.PI / 2; z4LeftWall.position.set(-4.6, 0, 0);
+  Z4.add(z4LeftWall);
+  const z4RightWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.6, 8.2), new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.85 }));
+  z4RightWall.position.set(4.6, 2.8, 0);
+  Z4.add(z4RightWall);
+  kit.lightShaft(Z4, [-4.3, 3.8, -0.4], [-0.4, 0.8, -0.2], { color: 0xffe4a8, opacity: 0.14, rTop: 0.6, rBottom: 2.1 });
 
-  // Mahogany Desk (z ∈ [-0.45, 0.45], Governor stands at z = -1.05 -> clean sightline!)
-  const deskGrp = new THREE.Group();
-  const deskBody = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.86, 0.90), darkWoodMat);
-  deskBody.position.y = 0.43; deskBody.castShadow = true; deskBody.receiveShadow = true;
-  const deskTop = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.10, 1.02), new THREE.MeshStandardMaterial({ color: 0x3b1f12, roughness: 0.5 }));
-  deskTop.position.y = 0.90; deskTop.castShadow = true; deskTop.receiveShadow = true;
-  const decreePaper = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.02, 0.52), new THREE.MeshStandardMaterial({ color: 0xf7ebd0, roughness: 0.9 }));
-  decreePaper.position.set(0, 0.96, 0.08);
-  const waxSeal = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.025, 14), new THREE.MeshStandardMaterial({ color: 0xc22222, roughness: 0.5 }));
-  waxSeal.position.set(0.22, 0.98, 0.20);
-  deskGrp.add(deskBody, deskTop, decreePaper, waxSeal);
-  deskGrp.position.set(0, 0, 0.0);
-  z4.add(deskGrp);
+  // Framed Ornate Royal Colonial Seal + Manila-Asia Date Line Map (ZERO floating yellow circles!)
+  const z4RoyalSeal = makeSignMesh(1.55, 1.35, (ctx, w, h) => {
+    ctx.fillStyle = '#2d1c16'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d9ae4c'; ctx.lineWidth = 14; ctx.strokeRect(18, 18, w - 36, h - 36);
+    // Heraldic shield & crown
+    ctx.fillStyle = '#9e2620';
+    ctx.beginPath(); ctx.moveTo(w * 0.34, h * 0.30); ctx.lineTo(w * 0.66, h * 0.30);
+    ctx.lineTo(w * 0.66, h * 0.58); ctx.quadraticCurveTo(w * 0.50, h * 0.78, w * 0.34, h * 0.58); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#f0c659'; ctx.lineWidth = 10; ctx.stroke();
+    ctx.fillStyle = '#f0c659'; ctx.font = 'bold 40px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.fillText('GOBERNADOR-HENERAL', w * 0.5, h * 0.88);
+    ctx.font = 'bold 64px Georgia, serif'; ctx.fillText('1844', w * 0.5, h * 0.54);
+  }, { frameColor: 0x8c6323, border: 0.08 });
+  z4RoyalSeal.position.set(-1.35, 3.05, -2.62);
+  Z4.add(z4RoyalSeal);
 
-  const carpet = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 8.0), new THREE.MeshStandardMaterial({ color: 0x8a1c1c, roughness: 0.92 }));
-  carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.015, 0.5); carpet.receiveShadow = true; z4.add(carpet);
-  const curtMat = new THREE.MeshStandardMaterial({ color: 0x7a161a, roughness: 0.85 });
-  for (const cx of [-4.8, -3.1]) {
-    const curt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 4.4, 10), curtMat);
-    curt.position.set(cx, 2.9, -3.5); z4.add(curt);
-  }
-  const bookCols = [0x2c4a3e, 0x702626, 0x263c5e];
-  for (let k = 0; k < 3; k++) {
-    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.09, 0.32), new THREE.MeshStandardMaterial({ color: bookCols[k], roughness: 0.8 }));
-    bk.position.set(-1.15, 1.00 + k * 0.095, -0.05); bk.rotation.y = k * 0.14; bk.castShadow = true; z4.add(bk);
-  }
-  const inkwell = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.10, 10), brassMat);
-  inkwell.position.set(0.65, 1.00, 0.05); z4.add(inkwell);
-  const quill = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.34, 6), new THREE.MeshStandardMaterial({ color: 0xfaf7ef, roughness: 0.7 }));
-  quill.position.set(0.70, 1.15, 0.05); quill.rotation.z = -0.35; z4.add(quill);
-  const royalCrest = new THREE.Mesh(new THREE.CircleGeometry(0.58, 20), new THREE.MeshStandardMaterial({ color: 0xd9a738, roughness: 0.4, metalness: 0.6 }));
-  royalCrest.position.set(0, 3.65, -3.62); z4.add(royalCrest);
-
-  // Asia-Philippines Calendar Lag Map Board
-  const asiaMap = makeSignMesh(2.45, 1.85, (ctx, W, H) => {
-    ctx.fillStyle = '#d9ecf7'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#89b872';
-    ctx.beginPath(); ctx.ellipse(W * 0.34, H * 0.44, W * 0.25, H * 0.27, -0.2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#3b572d'; ctx.lineWidth = 5; ctx.stroke();
-    ctx.fillStyle = '#e5a93c';
-    ctx.beginPath(); ctx.ellipse(W * 0.74, H * 0.56, W * 0.07, H * 0.18, 0.15, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#734a0c'; ctx.lineWidth = 5; ctx.stroke();
-    ctx.fillStyle = '#1b1622'; ctx.font = 'bold 32px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('ASYA (ENERO 1)', W * 0.34, H * 0.38, W * 0.46);
-    ctx.fillStyle = '#a81f1a'; ctx.font = 'bold 34px sans-serif';
-    ctx.fillText('PILIPINAS', W * 0.74, H * 0.30, W * 0.36);
-    ctx.fillText('-1 ARAW!', W * 0.74, H * 0.85, W * 0.36);
-    ctx.strokeStyle = '#d62828'; ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.moveTo(W * 0.56, H * 0.52); ctx.lineTo(W * 0.66, H * 0.52); ctx.stroke();
-  });
-  asiaMap.group.position.set(-2.45, 2.25, -2.55);
-  asiaMap.group.rotation.y = 0.22;
-  z4.add(asiaMap.group);
-
-  // Giant Royal 1844 Calendar Easel (positioned cleanly to the right at x = 2.45, z = -1.95 so it NEVER blocks Gobernador!)
-  const easelStand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.8, 0.14), darkWoodMat);
-  easelStand.position.set(2.45, 1.35, -2.18); easelStand.rotation.x = -0.14;
-  z4.add(easelStand);
-
-  const royalCal = makeSignMesh(1.95, 2.25, (ctx, W, H, state) => {
-    ctx.fillStyle = '#fdf5e2'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = state === 2 ? '#1d7545' : '#a82520'; ctx.fillRect(0, 0, W, H * 0.25);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 42px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(state === 2 ? 'ENERO 1845' : 'DISYEMBRE 1844', W / 2, H * 0.17, W - 36);
-    ctx.fillStyle = '#1b1622'; ctx.font = 'bold 168px sans-serif';
-    ctx.fillText(state === 2 ? '1' : '31', W / 2, H * 0.65, W - 36);
-    ctx.fillStyle = state === 2 ? '#1d7545' : '#801c18'; ctx.font = 'bold 40px sans-serif';
-    ctx.fillText(state === 2 ? 'DERETSO NA!' : 'MARTES', W / 2, H * 0.80, W - 36);
-    if (state === 1) {
-      ctx.strokeStyle = '#e01f1f'; ctx.lineWidth = 28; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(W * 0.18, H * 0.34); ctx.lineTo(W * 0.82, H * 0.78); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(W * 0.82, H * 0.34); ctx.lineTo(W * 0.18, H * 0.78); ctx.stroke();
-      ctx.fillStyle = '#e01f1f'; ctx.font = 'bold 48px sans-serif';
-      ctx.fillText('BURADO!', W / 2, H * 0.96, W - 36);
+  // Two Tall Bookshelves packed with leather-bound law volumes
+  const bookCols = [0x7a2420, 0x26486b, 0x2f5e3e, 0x8f6b29, 0x54314a];
+  [-3.35, 3.35].forEach((bx) => {
+    const caseBody = rBox(1.75, 3.35, 0.48, 0.03, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.78 }));
+    caseBody.position.set(bx, 1.675, -2.42);
+    Z4.add(caseBody);
+    for (let row = 0; row < 4; row++) {
+      const sy = 0.62 + row * 0.74;
+      for (let bk = 0; bk < 8; bk++) {
+        const bh = 0.38 + ((bk + row) % 3) * 0.08;
+        const book = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, bh, 0.32),
+          new THREE.MeshStandardMaterial({ color: bookCols[(bk + row) % bookCols.length], roughness: 0.78 })
+        );
+        book.position.set(bx - 0.68 + bk * 0.195, sy + bh * 0.5, -2.26);
+        Z4.add(book);
+      }
     }
   });
-  royalCal.group.position.set(2.45, 2.15, -1.95);
-  royalCal.group.rotation.y = -0.20;
-  z4.add(royalCal.group);
+
+  // Heavy Carved Mahogany Desk + Brass Bell + Quill & Inkwell + Parchment Decree + Brass Globe
+  const z4Desk = rBox(3.45, 0.94, 1.18, 0.04, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.66 }));
+  z4Desk.position.set(0, 0.47, -0.25); z4Desk.castShadow = true; z4Desk.receiveShadow = true;
+  Z4.add(z4Desk);
+  const decreePaper = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.02, 0.62), new THREE.MeshStandardMaterial({ color: 0xf7ecd0, roughness: 0.85 }));
+  decreePaper.position.set(-0.25, 0.955, -0.10); decreePaper.rotation.y = 0.06;
+  const inkwell = buildJar(0.065, 0.12, 0x20222b);
+  inkwell.position.set(0.95, 0.94, -0.18);
+  const quill = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.48, 6), new THREE.MeshStandardMaterial({ color: 0xfaf6eb, roughness: 0.6 }));
+  quill.position.set(1.02, 1.24, -0.18); quill.rotation.z = -0.32;
+  const brassBell = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xdfb143, roughness: 0.3, metalness: 0.7 }));
+  brassBell.position.set(-1.12, 1.03, -0.12);
+  Z4.add(decreePaper, inkwell, quill, brassBell);
+
+  // Standing Antique Brass Globe on left of desk
+  const globeStand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.24, 0.88, 12), new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.72 }));
+  globeStand.position.set(-2.35, 0.44, -0.75);
+  const globeBall = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), new THREE.MeshStandardMaterial({ color: 0x7ea4a8, roughness: 0.62 }));
+  globeBall.position.set(-2.35, 1.15, -0.75);
+  Z4.add(globeStand, globeBall);
+
+  // Interactive 1844 Decree Calendar Board on Back-Right Wall (receives animated giant red X over DIS 31!)
+  let lastStampState = -1;
+  const z4DecreeCal = makeSignMesh(1.92, 1.65, (ctx, w, h) => {}, { frameColor: 0x5c361c, border: 0.08 });
+  z4DecreeCal.position.set(1.38, 2.75, -2.60);
+  Z4.add(z4DecreeCal);
+
+  function drawDecreeCalendar(stampProgress) {
+    const quantized = Math.round(stampProgress * 10);
+    if (quantized === lastStampState) return;
+    lastStampState = quantized;
+    z4DecreeCal.userData.redraw((ctx, w, h) => {
+      ctx.fillStyle = '#fbf3de'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#7a1f1c'; ctx.fillRect(0, 0, w, h * 0.24);
+      ctx.fillStyle = '#fff8e6'; ctx.font = 'bold 42px Georgia, serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('KALENDARYO NG PILIPINAS', w / 2, h * 0.125);
+      // 3-day strip: DIS 30 | DIS 31 | ENE 1
+      const boxes = [
+        { lbl: 'DIS 30', sub: 'LUNES', x: w * 0.18, bg: '#f0e5c8' },
+        { lbl: 'DIS 31', sub: 'BURADO!', x: w * 0.50, bg: '#f8dfd8' },
+        { lbl: 'ENE 1', sub: 'MIYER.', x: w * 0.82, bg: '#dff0e2' }
+      ];
+      boxes.forEach((b) => {
+        ctx.fillStyle = b.bg; ctx.fillRect(b.x - 108, h * 0.34, 216, h * 0.54);
+        ctx.strokeStyle = '#3b2b20'; ctx.lineWidth = 6; ctx.strokeRect(b.x - 108, h * 0.34, 216, h * 0.54);
+        ctx.fillStyle = '#1d1614'; ctx.font = 'bold 54px Georgia, serif';
+        ctx.fillText(b.lbl, b.x, h * 0.55);
+        ctx.fillStyle = '#5c4b3c'; ctx.font = 'bold 28px sans-serif';
+        ctx.fillText(b.sub, b.x, h * 0.77);
+      });
+      if (stampProgress > 0.02) {
+        const s = Math.min(1, stampProgress);
+        ctx.save();
+        ctx.strokeStyle = '#d11f1a'; ctx.lineWidth = 26; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.50 - 92 * s, h * 0.38); ctx.lineTo(w * 0.50 + 92 * s, h * 0.84);
+        ctx.moveTo(w * 0.50 + 92 * s, h * 0.38); ctx.lineTo(w * 0.50 - 92 * s, h * 0.84);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+  drawDecreeCalendar(0);
+
+  // Red wooden decree stamp prop (gripped by Governor via placeByHand)
+  const govStamp = new THREE.Group();
+  const stHandle = rCyl(0.055, 0.04, 0.24, 0.02, new THREE.MeshStandardMaterial({ color: 0x8f221c, roughness: 0.6 }));
+  stHandle.position.y = 0.14;
+  const stPad = rBox(0.22, 0.06, 0.16, 0.015, new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.75 }));
+  stPad.position.y = 0.03;
+  govStamp.add(stHandle, stPad);
+  govStamp.position.set(0.35, 0.94, -0.10);
+  Z4.add(govStamp);
+
+  // Warm palace wall sconces
+  kit.glowLamp(Z4, [-2.2, 3.6, -2.5], { color: 0xffd27a, radius: 0.15, intensity: 1.35, distance: 8.5 });
+  kit.glowLamp(Z4, [2.2, 3.6, -2.5], { color: 0xffd27a, radius: 0.15, intensity: 1.35, distance: 8.5 });
 
   // =========================================================================
-  // 6. CAST — REAL 4-LAYER actor() RIGS FROM stickman.js (3 DISTINCT SILHOUETTES)
+  // ZONE 5 (X = 160): PEDRO'S 1844 KITCHEN & DINING ROOM (FINALE!)
+  // =========================================================================
+  const Z5 = new THREE.Group();
+  Z5.position.set(160, 0, 0);
+  scene.add(Z5);
+
+  const z5Floor = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.12, 8.4), new THREE.MeshStandardMaterial({ map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.03, roughness: 0.84 }));
+  z5Floor.position.set(0, -0.06, 0); z5Floor.receiveShadow = true;
+  Z5.add(z5Floor);
+
+  // Back wall + Left wall + Right wall with REAL buildHoleWall() doorway for Aling Rosa's entrance!
+  const z5BackWall = new THREE.Mesh(new THREE.BoxGeometry(11.0, 5.4, 0.25), new THREE.MeshStandardMaterial({ map: warmWallTex, roughness: 0.88 }));
+  z5BackWall.position.set(0, 2.7, -2.75); z5BackWall.receiveShadow = true;
+  const z5Wainscot = new THREE.Mesh(new THREE.BoxGeometry(10.9, 1.15, 0.28), new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.84 }));
+  z5Wainscot.position.set(0, 0.575, -2.70);
+  Z5.add(z5BackWall, z5Wainscot);
+
+  const z5LeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.4, 8.4), new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
+  z5LeftWall.position.set(-4.8, 2.7, 0);
+  Z5.add(z5LeftWall);
+
+  // Real Doorway Opening on Right Wall (x = +3.45) with Hinged Swinging Wooden Door!
+  const z5RightWall = hWall(8.4, 5.4, 0.25, [{ x: -0.35, y: 1.25, w: 1.35, h: 2.50 }], new THREE.MeshStandardMaterial({ map: creamPlasterTex, roughness: 0.88 }));
+  z5RightWall.rotation.y = Math.PI / 2; z5RightWall.position.set(3.45, 0, 0);
+  Z5.add(z5RightWall);
+
+  const z5DoorPivot = new THREE.Group();
+  z5DoorPivot.position.set(3.38, 0, -0.32);
+  const z5DoorLeaf = rBox(0.10, 2.46, 1.32, 0.02, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.78 }));
+  z5DoorLeaf.position.set(0, 1.23, 0.66);
+  const z5DoorKnob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: 0xdfb143, roughness: 0.35, metalness: 0.7 }));
+  z5DoorKnob.position.set(-0.08, 1.15, 1.12);
+  z5DoorPivot.add(z5DoorLeaf, z5DoorKnob);
+  Z5.add(z5DoorPivot);
+
+  // Brick & Clay Kalan (1844 Wood-Fired Stove) + Clay Palayok Pot + Rising Painterly Steam
+  const kalanBase = rBox(1.55, 0.92, 0.96, 0.04, new THREE.MeshStandardMaterial({ map: brickTex.map, bumpMap: brickTex.bumpMap, bumpScale: 0.03, roughness: 0.9 }));
+  kalanBase.position.set(1.15, 0.46, -1.95); kalanBase.castShadow = true; kalanBase.receiveShadow = true;
+  const emberHole = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.36, 0.12), new THREE.MeshBasicMaterial({ color: 0xff6b22 }));
+  emberHole.position.set(1.15, 0.38, -1.46);
+  const palayok = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), new THREE.MeshStandardMaterial({ color: 0x5c3728, roughness: 0.85 }));
+  palayok.scale.set(1.05, 0.82, 1.05); palayok.position.set(1.15, 1.12, -1.95);
+  const palayokRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 16), new THREE.MeshStandardMaterial({ color: 0x45281c, roughness: 0.85 }));
+  palayokRim.rotation.x = Math.PI / 2; palayokRim.position.set(1.15, 1.34, -1.95);
+  Z5.add(kalanBase, emberHole, palayok, palayokRim);
+
+  // Rising Painterly Steam above Palayok
+  const z5Steam = Array.from({ length: 5 }, (_, i) => {
+    const sp = kit.softSmoke(Z5, { color: 0xfff8ee, size: 0.55 + i * 0.08, opacity: 0.34 });
+    sp.position.set(1.15, 1.45 + i * 0.25, -1.95);
+    return sp;
+  });
+
+  // Kitchen Wall Calendar "ENERO 1845 — 1 MIYERKULES"
+  const z5Calendar = makeSignMesh(1.38, 1.52, (ctx, w, h) => {
+    ctx.fillStyle = '#fbf4e2'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#226b44'; ctx.fillRect(0, 0, w, h * 0.24);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('ENERO 1845', w / 2, h * 0.125);
+    ctx.fillStyle = '#1d1816'; ctx.font = 'bold 172px Georgia, serif';
+    ctx.fillText('1', w / 2, h * 0.56);
+    ctx.fillStyle = '#226b44'; ctx.font = 'bold 38px sans-serif';
+    ctx.fillText('MIYERKULES!', w / 2, h * 0.86);
+  }, { frameColor: 0x4a2c18, border: 0.06 });
+  z5Calendar.position.set(-0.55, 2.65, -2.58);
+  Z5.add(z5Calendar);
+
+  // Kitchen Clutter (>= 14 props): shelves, ceramic pots, hanging pans, rice sack, wooden ladle, dining table + steaming bowl + earthen cup
+  const kShelf = rBox(2.25, 0.08, 0.42, 0.02, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.8 }));
+  kShelf.position.set(-2.65, 2.35, -2.42);
+  Z5.add(kShelf);
+  [0xb85b35, 0x3f7056, 0xd8a84a, 0x7c4a32].forEach((c, idx) => {
+    const j = buildJar(0.11, 0.25 + (idx % 2) * 0.08, c);
+    j.position.set(-3.35 + idx * 0.46, 2.39, -2.40);
+    Z5.add(j);
+  });
+  // Hanging frying pan & ladle rack on back wall
+  const rackBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.35, 8), new THREE.MeshStandardMaterial({ color: 0x2a2523, roughness: 0.5, metalness: 0.6 }));
+  rackBar.rotation.z = Math.PI / 2; rackBar.position.set(1.25, 2.55, -2.58);
+  Z5.add(rackBar);
+  [-0.35, 0.25].forEach((px) => {
+    const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.18, 0.05, 14), new THREE.MeshStandardMaterial({ color: 0x262428, roughness: 0.55, metalness: 0.45 }));
+    pan.rotation.x = Math.PI / 2; pan.position.set(1.25 + px, 2.15, -2.56);
+    Z5.add(pan);
+  });
+
+  // Rice sack sitting cleanly beside left wall (clear of actors!)
+  const z5Sack = buildRiceSack('BIGAS', 0.88);
+  z5Sack.position.set(-2.95, 0, -1.65); z5Sack.rotation.y = 0.35;
+  Z5.add(z5Sack);
+
+  // Dining Table (low & placed at x = -1.35, z = 0.55 — >= 0.55 clearance from Pedro & Aling Rosa!)
+  const z5TableTop = rBox(1.55, 0.09, 0.92, 0.03, new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.72 }));
+  z5TableTop.position.set(-1.68, 0.82, 0.65); z5TableTop.castShadow = true; z5TableTop.receiveShadow = true;
+  Z5.add(z5TableTop);
+  [[-0.65, -0.35], [0.65, -0.35], [-0.65, 0.35], [0.65, 0.35]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.80, 0.09), new THREE.MeshStandardMaterial({ map: darkWoodTex.map, bumpMap: darkWoodTex.bumpMap, bumpScale: 0.03, roughness: 0.78 }));
+    leg.position.set(-1.68 + lx, 0.40, 0.65 + lz);
+    Z5.add(leg);
+  });
+  // Steaming Bowl of Rice + Earthen Cup on Dining Table
+  const riceBowl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xeae4d3, roughness: 0.55 }));
+  riceBowl.position.set(-1.45, 0.96, 0.65);
+  const riceMound = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }));
+  riceMound.scale.set(1, 0.55, 1); riceMound.position.set(-1.45, 0.98, 0.65);
+  const clayCup = buildJar(0.08, 0.18, 0xa85534);
+  clayCup.position.set(-1.92, 0.86, 0.58);
+  Z5.add(riceBowl, riceMound, clayCup);
+
+  // Wooden Stirring Ladle (gripped by Pedro in Kitchen)
+  const ladle = new THREE.Group();
+  const ladleStick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 8), new THREE.MeshStandardMaterial({ color: 0x7a4c28, roughness: 0.8 }));
+  ladleStick.position.y = 0.25;
+  const ladleScoop = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5c361a, roughness: 0.8 }));
+  ladleScoop.scale.set(1, 0.55, 1); ladleScoop.position.y = -0.05;
+  ladle.add(ladleStick, ladleScoop);
+  ladle.position.set(1.15, 1.35, -1.95);
+  Z5.add(ladle);
+
+  // Aling Rosa's Handheld Red Ledger Prop (for Zone 5 finale)
+  const rosaHandLedger = rBox(0.46, 0.56, 0.06, 0.015, new THREE.MeshStandardMaterial({ color: 0xb02822, roughness: 0.7 }));
+  rosaHandLedger.position.set(162.5, 1.15, 0.55);
+  scene.add(rosaHandLedger);
+
+  // Kitchen Warm Ceiling Lantern
+  kit.glowLamp(Z5, [0.0, 3.85, -0.4], { color: 0xffd37d, radius: 0.18, intensity: 1.55, distance: 10 });
+
+  // =========================================================================
+  // CAST OF CHARACTERS (Reusing real stickman.js actor() — 4-layer pill rigs!)
   // =========================================================================
   const pedro = kit.actor(scene, {
-    bodyType: 'thin', outfitPreset: 'tunic', shirt: '#3a7a5f', accent: '#e8b84b',
-    belt: '#5c3a21', hair: 'spiky', hairColor: '#2d1c12', headband: '#c93b2b',
-    hat2d: 'salakot', hatColor: '#c99b4e', hatAccent: '#7a451c',
-    scale: CHAR_RATIOS.adult * 1.02, fabricPattern: 'quilted'
+    bodyType: 'thin',
+    outfitPreset: 'tunic',
+    shirt: '#3f7d58',
+    accent: '#c99738',
+    neckColor: '#2c593e',
+    face: '#fff8ec',
+    hair: 'spiky',
+    hairColor: '#1e1a24',
+    headband: '#b83227',
+    hat2d: 'salakot',
+    hatColor: '#d9ab54',
+    hatAccent: '#6b451c',
+    scale: 1.0,
+    lit: true
   });
+  const pedroReg = registerActor(pedro, 'Pedro', 1.82);
 
-  const alingRosa = kit.actor(scene, {
-    bodyType: 'short', outfitPreset: 'overalls', shirt: '#b83c4a', accent: '#3d5a80',
-    neckColor: '#e6a838', belt: '#4a2b18', hair: 'bun', hairColor: '#362319',
-    sideHair: true, hat2d: 'none',
-    scale: CHAR_RATIOS.elder * 1.05, fabricPattern: 'quilted'
+  const rosa = kit.actor(scene, {
+    bodyType: 'short',
+    outfitPreset: 'overalls',
+    shirt: '#b83c34',
+    accent: '#e8b954',
+    neckColor: '#f2e0ba',
+    face: '#fff7eb',
+    hair: 'wavy',
+    hairColor: '#241d26',
+    sideHair: true,
+    headShape: 'wide',
+    scale: 0.94,
+    lit: true
   });
+  const rosaReg = registerActor(rosa, 'AlingRosa', 1.66);
 
-  const gobernador = kit.actor(scene, {
-    bodyType: 'tall', outfitPreset: 'official', shirt: '#1f2e4d', accent: '#f2c344',
-    belt: '#3b2012', hair: 'parted', hairColor: '#5c5856',
-    hat2d: 'shako', hatColor: '#b52a24', hatAccent: '#f2c344',
-    monocle: true, goatee: true,
-    scale: CHAR_RATIOS.tall * 1.0, fabricPattern: 'quilted'
+  const gov = kit.actor(scene, {
+    bodyType: 'tall',
+    outfitPreset: 'official',
+    shirt: '#263459',
+    accent: '#e5bc52',
+    neckColor: '#1a233d',
+    face: '#fdf5e6',
+    hat2d: 'shako',
+    hatColor: '#9e2620',
+    hatAccent: '#f0c659',
+    monocle: true,
+    goatee: true,
+    scale: 1.08,
+    lit: true
   });
+  const govReg = registerActor(gov, 'Gobernador', 2.02);
 
   const town1 = kit.actor(scene, {
-    bodyType: 'short', outfitPreset: 'overalls', shirt: '#c97b2b', accent: '#4f6d4a',
-    neckColor: '#c93b2b', hair: 'spiky', hairColor: '#2b1b12', hat2d: 'newsboy', hatColor: '#7a5230',
-    scale: CHAR_RATIOS.elder * 0.98
+    bodyType: 'short',
+    outfitPreset: 'overalls',
+    shirt: '#486c8c',
+    accent: '#d6a449',
+    neckColor: '#e8d8b9',
+    face: '#fff7eb',
+    hair: 'wavy',
+    hat2d: 'newsboy',
+    hatColor: '#6e5034',
+    scale: 0.92,
+    lit: true
   });
+  const town1Reg = registerActor(town1, 'Townsperson1', 1.65);
+
   const town2 = kit.actor(scene, {
-    bodyType: 'thin', outfitPreset: 'tunic', shirt: '#5e4b8b', accent: '#e0b84c',
-    hair: 'bun', hairColor: '#241710', sideHair: true, hat2d: 'none',
-    scale: CHAR_RATIOS.adult * 0.96
+    bodyType: 'thin',
+    outfitPreset: 'tunic',
+    shirt: '#8f5236',
+    accent: '#d9b159',
+    neckColor: '#5c3320',
+    face: '#fff7eb',
+    hair: 'spiky',
+    hat2d: 'feathered',
+    hatColor: '#405945',
+    hatAccent: '#d9483b',
+    scale: 0.96,
+    lit: true
   });
-  const town3 = kit.actor(scene, {
-    bodyType: 'tall', outfitPreset: 'tunic', shirt: '#2f6c8a', accent: '#d99b38',
-    hair: 'parted', hairColor: '#382519', hat2d: 'salakot', hatColor: '#b88c44',
-    scale: CHAR_RATIOS.tall * 0.95
-  });
-
-  // Physical Held Props
-  const rosaHeldLedger = buildLedgerProp();
-  rosaHeldLedger.scale.setScalar(0.88);
-  scene.add(rosaHeldLedger);
-  const govStamp = new THREE.Group();
-  const stBase = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 0.08, 12), brassMat);
-  const stHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.24, 10), darkWoodMat);
-  stHandle.position.y = 0.16;
-  govStamp.add(stBase, stHandle);
-  scene.add(govStamp);
-  const pedroLadle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.68, 8), darkWoodMat);
-  scene.add(pedroLadle);
+  const town2Reg = registerActor(town2, 'Townsperson2', 1.76);
 
   // =========================================================================
-  // 7. 2D COMIC CAPTIONS (-2/60s LEAD) & 2D COMIC VFX OVERLAY (HUD SCENE)
+  // 2D COMIC CAPTIONS & VFX OVERLAY (synced at t - 2/60, clear of faces!)
   // =========================================================================
+  const CAPTIONS = [
+    [0.0, 2.8, 'NANGUTANG NG BIGAS!'],
+    [2.8, 6.2, 'ARAW NA HINDI DARATING?!'],
+    [6.2, 8.2, 'UTANG PLANO NI PEDRO!'],
+    [8.2, 12.8, 'LUNES SA MAYNILA, 1844'],
+    [12.8, 16.0, 'PAUTANG NG BIGAS!'],
+    [16.0, 19.0, 'BAYAD SA DISYEMBRE 31!'],
+    [19.0, 21.8, 'NAPATAAS ANG KILAY!'],
+    [21.8, 25.0, 'DALAWANG PASKO NA!'],
+    [25.0, 29.0, 'ISULAT NYO SA PAPEL!'],
+    [29.0, 33.0, 'IBINIGAY ANG BIGAS!'],
+    [33.0, 36.5, 'MAHIMBING NA NATULOG...'],
+    [36.5, 40.5, 'NAGULAT ANG BUONG BAYAN!'],
+    [40.5, 43.8, 'LUNES → MIYERKULES?!'],
+    [43.8, 46.5, 'BAGONG TAON NA AGAD!'],
+    [46.5, 51.5, 'PAANO NANGYARI YUN?!'],
+    [51.5, 57.0, 'ISANG ARAW NA NAHUHULI!'],
+    [57.0, 63.0, 'UTOS NG GOBERNADOR!'],
+    [63.0, 66.8, 'BURAHIN ANG DISYEMBRE 31!'],
+    [66.8, 70.0, 'DIS 30 → ENERO 1!'],
+    [70.0, 74.5, 'WALANG DISYEMBRE 31!'],
+    [74.5, 79.0, 'TUWANG-TUWANG NAGSAING!'],
+    [79.0, 82.8, 'MAY BIGLANG KUMATOK!'],
+    [82.8, 86.5, 'PETSA LANG ANG BINURA!'],
+    [86.5, 91.09, 'UTANG MO, AKO MAGBUBURA!']
+  ];
+
+  // We composite 2D captions + comic VFX onto a secondary HUD overlay mesh locked to camera
   const hudCanvas = document.createElement('canvas');
-  hudCanvas.width = 540; hudCanvas.height = 960;
-  const hctx = hudCanvas.getContext('2d');
+  hudCanvas.width = 1080; hudCanvas.height = 1920;
+  const hudCtx = hudCanvas.getContext('2d');
   const hudTex = new THREE.CanvasTexture(hudCanvas);
   hudTex.colorSpace = THREE.SRGBColorSpace;
-  hudTex.minFilter = THREE.LinearFilter;
   const hudScene = new THREE.Scene();
-  const hudCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 10);
-  const hudMesh = new THREE.Mesh(
+  const hudCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const hudQuad = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, depthTest: false, depthWrite: false })
   );
-  hudScene.add(hudMesh);
+  hudScene.add(hudQuad);
 
-  const CAPTIONS = [
-    [0.0,  2.4,  'NANGUTANG NG', '#ffe047'],
-    [2.4,  4.8,  'ISANG SAKONG BIGAS!', '#ffffff'],
-    [4.8,  7.5,  'HINDI DARATING?!', '#ff5e4d'],
-    [8.6,  11.0, 'LUNES SA MAYNILA', '#ffe047'],
-    [11.0, 13.2, 'TINDAHAN NI ALING ROSA', '#ffffff'],
-    [13.4, 16.0, 'PAUTANG NG BIGAS!', '#ffffff'],
-    [16.0, 18.7, 'SA DISYEMBRE 31!', '#ffe047'],
-    [19.1, 21.1, 'NAPATAAS ANG KILAY!', '#ff8c42'],
-    [21.3, 23.3, 'BUKAS NA YUN AH!', '#ff5e4d'],
-    [23.3, 25.5, 'DALAWANG PASKO NA!', '#ffe047'],
-    [25.8, 27.8, 'KUMPYANSANG NGUMITI', '#ffffff'],
-    [28.0, 29.6, 'ISULAT SA PAPEL!', '#ffe047'],
-    [29.8, 32.6, 'IBINIGAY ANG BIGAS', '#ffffff'],
-    [33.3, 36.2, 'MAHIMBING NA NATULOG', '#9cd4ff'],
-    [36.4, 39.8, 'NAGULAT ANG BAYAN!', '#ff5e4d'],
-    [40.0, 43.4, 'LUNES → MIYERKULES?!', '#ffe047'],
-    [43.4, 46.8, 'BAGONG TAON AGAD!', '#5ef28f'],
-    [47.2, 49.0, 'PAANO NANGYARI YUN?!', '#ffe047'],
-    [49.5, 53.2, 'PANAHON NG KASTILA', '#ffffff'],
-    [53.2, 56.9, 'NAHULING KALENDARYO', '#ff8c42'],
-    [57.2, 61.4, 'UTOS NG GOBERNADOR!', '#ffe047'],
-    [61.4, 65.8, 'BURAHIN ANG ARAW!', '#ff5e4d'],
-    [66.0, 69.6, 'DIS 30 → ENERO 1!', '#5ef28f'],
-    [69.8, 74.8, 'WALANG DISYEMBRE 31!', '#ffe047'],
-    [75.4, 78.3, 'TUWANG-TUWANG NAGSAING', '#ffffff'],
-    [78.5, 81.9, 'BIGLANG KUMATOK!', '#ff5e4d'],
-    [82.2, 84.9, 'SI ALING ROSA!', '#ffe047'],
-    [85.2, 88.0, 'PETSA LANG BINURA!', '#ff8c42'],
-    [88.0, 91.1, 'UTANG MO, AKO MAGBUBURA!', '#ff5e4d']
-  ];
+  function drawHud(t) {
+    const ct = Math.max(0, t - 2 / FPS);
+    hudCtx.clearRect(0, 0, 1080, 1920);
 
-  const PEDRO_SPEAK = [[13.4, 18.6], [28.0, 29.4]];
-  const ROSA_SPEAK  = [[21.3, 25.4], [85.2, 91.0]];
-  const GOV_SPEAK   = [[57.2, 65.7]];
-
-  function drawHudVfx(t) {
-    hctx.clearRect(0, 0, 540, 960);
-
-    // 1. Anime Speed Lines VFX on high-energy beats
-    const speedActive = (t < 1.2) || (t >= 36.4 && t < 38.0) || (t >= 61.4 && t < 64.8) || (t >= 79.8 && t < 81.5) || (t >= 85.2 && t < 86.2);
-    if (speedActive) {
-      hctx.save();
-      hctx.strokeStyle = 'rgba(255,255,255,0.42)';
-      hctx.lineWidth = 3;
-      for (let i = 0; i < 24; i++) {
-        const ang = (i / 24) * Math.PI * 2 + Math.sin(t * 18 + i) * 0.04;
-        const r1 = 230 + (i % 3) * 35;
-        const r2 = 580;
-        hctx.beginPath();
-        hctx.moveTo(270 + Math.cos(ang) * r1, 440 + Math.sin(ang) * r1);
-        hctx.lineTo(270 + Math.cos(ang) * r2, 440 + Math.sin(ang) * r2);
-        hctx.stroke();
+    // Subtle comic VFX glyphs tied to story beats
+    if (t >= 19.2 && t <= 22.0) {
+      // Comic "?" beside Aling Rosa's raised eyebrow
+      const p = kit.backOut(Math.min(1, (t - 19.2) / 0.35));
+      hudCtx.save();
+      hudCtx.translate(760, 560);
+      hudCtx.scale(p, p);
+      hudCtx.font = '900 132px "Arial Black", Impact, sans-serif';
+      hudCtx.textAlign = 'center';
+      hudCtx.lineWidth = 16; hudCtx.strokeStyle = '#181527'; hudCtx.strokeText('?', 0, 0);
+      hudCtx.fillStyle = '#ffd54a'; hudCtx.fillText('?', 0, 0);
+      hudCtx.restore();
+    } else if (t >= 33.2 && t <= 36.4) {
+      // Gentle floating Z z z in bedroom
+      for (let i = 0; i < 3; i++) {
+        const u = ((t - 33.2) * 0.65 + i * 0.33) % 1;
+        hudCtx.save();
+        hudCtx.globalAlpha = Math.sin(u * Math.PI) * 0.92;
+        hudCtx.translate(520 + i * 52 + Math.sin(u * 5) * 14, 780 - u * 230);
+        hudCtx.font = `900 ${54 + i * 16}px "Arial Black", sans-serif`;
+        hudCtx.lineWidth = 10; hudCtx.strokeStyle = '#14172b'; hudCtx.strokeText('Z', 0, 0);
+        hudCtx.fillStyle = '#d4e6ff'; hudCtx.fillText('Z', 0, 0);
+        hudCtx.restore();
       }
-      hctx.restore();
+    } else if (t >= 63.1 && t <= 65.2) {
+      // Impact comic burst on Governor's red X stamp
+      const u = (t - 63.1) / 2.1;
+      const pop = kit.backOut(Math.min(1, u * 4.5));
+      hudCtx.save();
+      hudCtx.translate(540, 390);
+      hudCtx.scale(pop, pop);
+      hudCtx.rotate(-0.12);
+      hudCtx.font = '900 94px "Arial Black", Impact, sans-serif';
+      hudCtx.textAlign = 'center';
+      hudCtx.lineWidth = 16; hudCtx.strokeStyle = '#181527'; hudCtx.strokeText('BURADO!', 0, 0);
+      hudCtx.fillStyle = '#ff4136'; hudCtx.fillText('BURADO!', 0, 0);
+      hudCtx.restore();
+    } else if (t >= 79.1 && t <= 81.4) {
+      // Door knock comic burst "TOK! TOK!"
+      const pulse = 1 + 0.12 * Math.sin((t - 79.1) * 18);
+      hudCtx.save();
+      hudCtx.translate(820, 560);
+      hudCtx.scale(pulse, pulse);
+      hudCtx.rotate(0.14);
+      hudCtx.font = '900 84px "Arial Black", Impact, sans-serif';
+      hudCtx.textAlign = 'center';
+      hudCtx.lineWidth = 14; hudCtx.strokeStyle = '#181527'; hudCtx.strokeText('TOK! TOK!', 0, 0);
+      hudCtx.fillStyle = '#ffd54a'; hudCtx.fillText('TOK! TOK!', 0, 0);
+      hudCtx.restore();
     }
 
-    // 2. Floating Zzz VFX while Pedro sleeps (t = 33.3 - 36.2)
-    if (t >= 33.3 && t < 36.2) {
-      hctx.save();
-      hctx.font = '900 36px sans-serif';
-      hctx.strokeStyle = '#14121b'; hctx.lineWidth = 7;
-      hctx.fillStyle = '#bfe3ff';
-      for (let k = 0; k < 3; k++) {
-        const u = ((t - 33.3) * 0.75 + k * 0.33) % 1;
-        const zx = 215 + Math.sin(u * 5 + k) * 18 + k * 24;
-        const zy = 415 - u * 130;
-        hctx.globalAlpha = Math.sin(u * Math.PI);
-        hctx.strokeText('Z', zx, zy); hctx.fillText('Z', zx, zy);
+    // Active Bold Outlined Comic Caption — strictly in lower safe zone (y = 1610, clear of all faces/mouths!)
+    const active = CAPTIONS.find(([s, e]) => ct >= s && ct < e);
+    if (active) {
+      const [s, , text] = active;
+      const dt = ct - s;
+      const pop = dt < 0.16 ? 0.78 + 0.22 * kit.backOut(dt / 0.16) : 1.0;
+      hudCtx.save();
+      hudCtx.translate(540, 1615);
+      hudCtx.scale(pop, pop);
+      let fontSize = 68;
+      hudCtx.font = `900 ${fontSize}px "Arial Black", Impact, sans-serif`;
+      const mw = hudCtx.measureText(text).width;
+      if (mw > 900) {
+        fontSize = Math.floor(fontSize * (900 / mw));
+        hudCtx.font = `900 ${fontSize}px "Arial Black", Impact, sans-serif`;
       }
-      hctx.restore();
-    }
-
-    // 3. Comic "TOK! TOK!" burst on door knock (t = 79.8 - 81.6)
-    if (t >= 79.8 && t < 81.6) {
-      const pop = Math.min(1, (t - 79.8) * 6);
-      hctx.save();
-      hctx.translate(385, 290);
-      hctx.rotate(-0.14 + Math.sin(t * 28) * 0.05);
-      hctx.scale(0.85 + 0.25 * pop, 0.85 + 0.25 * pop);
-      hctx.font = '900 44px sans-serif'; hctx.textAlign = 'center';
-      hctx.strokeStyle = '#14121b'; hctx.lineWidth = 10;
-      hctx.fillStyle = '#ffeb3b';
-      hctx.strokeText('TOK! TOK!', 0, 0); hctx.fillText('TOK! TOK!', 0, 0);
-      hctx.restore();
-    }
-
-    // 4. Comic Sweat Drops on Pedro during finale confrontation (t = 85.2 - 91.1)
-    if (t >= 85.2) {
-      hctx.save();
-      hctx.fillStyle = '#6ec6ff'; hctx.strokeStyle = '#14121b'; hctx.lineWidth = 3;
-      const dropY = 350 + ((t * 95) % 45);
-      hctx.beginPath(); hctx.arc(130, dropY, 9, 0, Math.PI * 2); hctx.fill(); hctx.stroke();
-      hctx.restore();
-    }
-
-    // 4b. Pass 8-10 Comedy Sparkles on Pedro's smug victory (t = 69.8 - 75.0)
-    if (t >= 69.8 && t < 75.0) {
-      hctx.save();
-      hctx.fillStyle = '#ffe96b'; hctx.strokeStyle = '#14121b'; hctx.lineWidth = 3;
-      for (let k = 0; k < 4; k++) {
-        const sx = 120 + k * 95 + Math.sin(t * 4 + k) * 14;
-        const sy = 240 + (k % 2) * 90 + Math.cos(t * 5 + k) * 12;
-        const r = 8 + Math.sin(t * 9 + k * 2) * 4;
-        hctx.beginPath();
-        hctx.moveTo(sx, sy - r * 1.8); hctx.lineTo(sx + r * 0.5, sy - r * 0.5);
-        hctx.lineTo(sx + r * 1.8, sy); hctx.lineTo(sx + r * 0.5, sy + r * 0.5);
-        hctx.lineTo(sx, sy + r * 1.8); hctx.lineTo(sx - r * 0.5, sy + r * 0.5);
-        hctx.lineTo(sx - r * 1.8, sy); hctx.lineTo(sx - r * 0.5, sy - r * 0.5);
-        hctx.closePath(); hctx.fill(); hctx.stroke();
-      }
-      hctx.restore();
-    }
-
-    // 5. Comic "?" VFX stamps
-    if ((t >= 19.1 && t < 20.9) || (t >= 47.2 && t < 49.0)) {
-      const bob = Math.sin(t * 14) * 8;
-      hctx.save();
-      hctx.font = '900 66px sans-serif'; hctx.textAlign = 'center';
-      hctx.strokeStyle = '#14121b'; hctx.lineWidth = 12;
-      hctx.fillStyle = '#ffe047';
-      hctx.strokeText('?', 395, 255 + bob); hctx.fillText('?', 395, 255 + bob);
-      hctx.restore();
-    }
-
-    // 6. Bold Outlined 1-3 Word Comic Captions (-2/60s lead-in, safe zone y = 755 / 960, maxWidth = 468!)
-    const leadT = t + 2 / 60;
-    let activeCap = null;
-    for (const c of CAPTIONS) {
-      if (leadT >= c[0] && leadT < c[1]) { activeCap = c; break; }
-    }
-    if (activeCap) {
-      const [cs, ce, text, col] = activeCap;
-      const age = Math.max(0, leadT - cs);
-      const popScale = age < 0.14 ? (0.76 + 0.30 * sstep(0, 0.14, age)) : 1.0 + Math.sin(age * 6) * 0.012;
-      hctx.save();
-      hctx.translate(270, 755);
-      hctx.scale(popScale, popScale);
-      hctx.font = '900 38px "Impact", "Arial Black", sans-serif';
-      hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
-      hctx.lineJoin = 'round';
-      hctx.strokeStyle = '#14121b'; hctx.lineWidth = 13;
-      hctx.strokeText(text, 0, 4, 468);
-      hctx.fillStyle = col;
-      hctx.fillText(text, 0, 0, 468);
-      hctx.restore();
+      hudCtx.textAlign = 'center';
+      hudCtx.textBaseline = 'middle';
+      hudCtx.lineJoin = 'round';
+      // Drop shadow
+      hudCtx.fillStyle = 'rgba(12, 10, 20, 0.62)';
+      hudCtx.fillText(text, 6, 8);
+      // Thick ink stroke
+      hudCtx.lineWidth = Math.max(12, Math.round(fontSize * 0.25));
+      hudCtx.strokeStyle = '#161322';
+      hudCtx.strokeText(text, 0, 0);
+      // Bright yellow-gold fill
+      hudCtx.fillStyle = '#ffe052';
+      hudCtx.fillText(text, 0, 0);
+      hudCtx.restore();
     }
     hudTex.needsUpdate = true;
   }
 
-  // =========================================================================
-  // 8. 22-SHOT CINEMATIC CAMERA RIG (9:16 Portrait Safe-Zone Calibrated!)
-  // =========================================================================
-  const camRig = rig.createCameraRig(camera);
-  const SHOTS = [
-    // Shot 1 (0.0-3.2): Hook orbital crane-in on Pedro, Rice Sack & Tindahan
-    { start: 0.0,  end: 3.2,  type: 'orbit', lookAt: [0.35, 1.35, 0.7], radiusStart: 6.2, radiusEnd: 4.8, angleStart: -0.42, angleEnd: 0.24, heightStart: 2.5, heightEnd: 1.9, fovStart: 46, fovEnd: 43, handheld: 0.024 },
-    // Shot 2 (3.2-7.6): 3D parallax dolly framing Pedro + Dec 31 storefront calendar cleanly
-    { start: 3.2,  end: 7.6,  type: 'dolly', posStart: [-1.2, 2.05, 5.4], posEnd: [1.5, 2.15, 4.9], lookStart: [0.6, 1.65, 0.0], lookEnd: [0.9, 1.80, -0.4], fovStart: 46, fovEnd: 43, handheld: 0.022 },
-    // Shot 3 (7.6-13.0): Aerial crane-down onto 1844 Manila street as Pedro walks to tindahan
-    { start: 7.6,  end: 13.0, type: 'dolly', posStart: [-5.6, 4.8, 8.8], posEnd: [-1.4, 2.15, 5.8], lookStart: [-2.2, 1.3, 1.8], lookEnd: [0.1, 1.45, 0.6], fovStart: 48, fovEnd: 44, ease: 'outCubic', handheld: 0.020 },
-    // Shot 4 (13.0-18.6): Two-shot 3/4 dolly at the counter (Pedro & Aling Rosa BOTH clearly visible!)
-    { start: 13.0, end: 18.6, type: 'dolly', posStart: [-2.8, 2.05, 5.2], posEnd: [-1.9, 1.95, 4.5], lookStart: [0.1, 1.45, 0.3], lookEnd: [0.15, 1.45, 0.2], fovStart: 46, fovEnd: 43, handheld: 0.022 },
-    // Shot 5 (18.6-21.1): Clean telephoto punch-in on Aling Rosa behind counter (zero wall occlusion!)
-    { start: 18.6, end: 21.1, type: 'dolly', posStart: [0.4, 1.85, 3.3], posEnd: [0.1, 1.75, 2.45], lookStart: [-0.25, 1.48, -0.75], lookEnd: [-0.25, 1.52, -0.75], fovStart: 42, fovEnd: 35, ease: 'outBack', handheld: 0.018 },
-    // Shot 6 (21.1-25.5): Dynamic 3/4 orbit as Aling Rosa lectures Pedro waving her ledger
-    { start: 21.1, end: 25.5, type: 'orbit', lookAt: [0.0, 1.45, 0.1], radiusStart: 4.9, radiusEnd: 4.2, angleStart: 0.36, angleEnd: -0.22, heightStart: 1.85, heightEnd: 2.05, fovStart: 45, fovEnd: 42, handheld: 0.028 },
-    // Shot 7 (25.5-29.5): Snappy close-up dolly on Pedro smiling smugly & tapping counter
-    { start: 25.5, end: 29.5, type: 'dolly', posStart: [1.8, 1.85, 4.5], posEnd: [1.1, 1.78, 3.85], lookStart: [0.35, 1.45, 1.35], lookEnd: [0.35, 1.45, 1.35], fovStart: 44, fovEnd: 38, handheld: 0.024 },
-    // Shot 8 (29.5-32.8): Clean side-angle parallax truck for rice sack hand-over
-    { start: 29.5, end: 32.8, type: 'dolly', posStart: [3.6, 2.05, 3.8], posEnd: [2.8, 1.95, 4.5], lookStart: [0.15, 1.35, 0.45], lookEnd: [0.25, 1.35, 0.75], fovStart: 46, fovEnd: 44, handheld: 0.024 },
-    // Shot 9 (32.8-36.5): Zone 2 Night — slow dreamy dolly over Pedro lying asleep on pillow under blanket
-    { start: 32.8, end: 36.5, type: 'dolly', posStart: [Z2X - 2.3, 2.45, 2.75], posEnd: [Z2X - 2.85, 2.15, 2.15], lookStart: [Z2X - 3.05, 0.92, -1.6], lookEnd: [Z2X - 3.15, 0.92, -1.6], fovStart: 48, fovEnd: 43, handheld: 0.015 },
-    // Shot 10 (36.5-39.5): Sunrise snap! Pull-back as Pedro bolts upright in bed
-    { start: 36.5, end: 39.5, type: 'dolly', posStart: [Z2X - 1.8, 2.0, 1.8], posEnd: [Z2X - 0.5, 2.25, 3.0], lookStart: [Z2X - 2.5, 1.35, -1.6], lookEnd: [Z2X - 1.0, 1.85, -2.5], fovStart: 42, fovEnd: 48, ease: 'outCubic', handheld: 0.036 },
-    // Shot 11 (39.5-43.2): Zone 3 Manila Plaza — wide orbital sweep around shocked crowd & calendar
-    { start: 39.5, end: 43.2, type: 'orbit', lookAt: [Z3X, 1.75, -0.8], radiusStart: 7.8, radiusEnd: 6.4, angleStart: -0.38, angleEnd: 0.30, heightStart: 2.9, heightEnd: 2.2, fovStart: 48, fovEnd: 45, handheld: 0.026 },
-    // Shot 12 (43.2-47.0): Telephoto dolly-in on giant Plaza Calendar ("ENERO 1, 1845!")
-    { start: 43.2, end: 47.0, type: 'dolly', posStart: [Z3X + 1.2, 2.3, 3.2], posEnd: [Z3X + 0.1, 2.45, 2.1], lookStart: [Z3X, 2.45, -3.1], lookEnd: [Z3X, 2.50, -3.15], fovStart: 44, fovEnd: 38, handheld: 0.020 },
-    // Shot 13 (47.0-49.2): Punch-in on Pedro scratching head ("PAANO?!")
-    { start: 47.0, end: 49.2, type: 'dolly', posStart: [Z3X - 1.1, 1.85, 4.4], posEnd: [Z3X - 0.9, 1.75, 3.5], lookStart: [Z3X - 0.9, 1.48, 0.8], lookEnd: [Z3X - 0.9, 1.50, 0.8], fovStart: 42, fovEnd: 35, ease: 'outBack', handheld: 0.028 },
-    // Shot 14 (49.2-57.0): Zone 4 Palacio — slow parallax dolly past Asia-Philippines lag map
-    { start: 49.2, end: 57.0, type: 'dolly', posStart: [Z4X - 3.2, 2.35, 2.8], posEnd: [Z4X - 1.1, 2.15, 2.5], lookStart: [Z4X - 2.35, 2.2, -2.5], lookEnd: [Z4X - 1.5, 2.0, -2.0], fovStart: 46, fovEnd: 40, handheld: 0.018 },
-    // Shot 15 (57.0-61.5): Heroic crane-up on Gobernador-Heneral slamming decree at desk!
-    { start: 57.0, end: 61.5, type: 'dolly', posStart: [Z4X - 0.9, 1.85, 4.1], posEnd: [Z4X + 0.3, 2.05, 3.5], lookStart: [Z4X, 1.65, -0.9], lookEnd: [Z4X, 1.70, -0.9], fovStart: 45, fovEnd: 40, handheld: 0.024 },
-    // Shot 16 (61.5-65.8): Dynamic orbital pan onto Royal 1844 Calendar as Dec 31 gets slashed!
-    { start: 61.5, end: 65.8, type: 'dolly', posStart: [Z4X + 0.6, 2.05, 3.8], posEnd: [Z4X + 2.25, 2.15, 2.95], lookStart: [Z4X + 1.6, 2.0, -1.8], lookEnd: [Z4X + 2.45, 2.15, -1.95], fovStart: 46, fovEnd: 42, handheld: 0.024 },
-    // Shot 17 (65.8-69.7): Macro dolly on Royal Calendar snapping Dis 30 -> Enero 1
-    { start: 65.8, end: 69.7, type: 'dolly', posStart: [Z4X + 2.25, 2.15, 2.85], posEnd: [Z4X + 2.38, 2.15, 2.25], lookStart: [Z4X + 2.45, 2.05, -1.95], lookEnd: [Z4X + 2.45, 2.05, -1.95], fovStart: 44, fovEnd: 40, handheld: 0.020 },
-    // Shot 18 (69.7-75.0): Back to Zone 2 — Pedro grinning smugly beside room calendar ("WALANG DIS 31!")
-    { start: 69.7, end: 75.0, type: 'orbit', lookAt: [Z2X - 0.1, 1.65, -1.5], radiusStart: 4.8, radiusEnd: 4.0, angleStart: -0.32, angleEnd: 0.24, heightStart: 2.05, heightEnd: 1.90, fovStart: 46, fovEnd: 42, handheld: 0.022 },
-    // Shot 19 (75.0-78.4): Cozy dolly as Pedro happily cooks rice at steaming kaldero (full head + pot visible!)
-    { start: 75.0, end: 78.4, type: 'dolly', posStart: [Z2X - 0.6, 2.05, 3.2], posEnd: [Z2X + 0.5, 1.95, 2.55], lookStart: [Z2X + 0.85, 1.40, -1.8], lookEnd: [Z2X + 0.95, 1.42, -1.9], fovStart: 48, fovEnd: 44, handheld: 0.024 },
-    // Shot 20 (78.4-82.1): Pedro at dining table -> SUDDEN DOOR KNOCK + pan toward opening door!
-    { start: 78.4, end: 82.1, type: 'dolly', posStart: [Z2X - 1.4, 1.95, 4.2], posEnd: [Z2X + 0.2, 1.95, 4.4], lookStart: [Z2X - 0.4, 1.40, 0.8], lookEnd: [Z2X + 2.6, 1.50, 0.2], fovStart: 46, fovEnd: 48, ease: 'inOutCubic', handheld: 0.030 },
-    // Shot 21 (82.1-85.0): Dramatic low-angle reveal of Aling Rosa in doorway with ledger!
-    { start: 82.1, end: 85.0, type: 'dolly', posStart: [Z2X + 0.2, 1.55, 3.6], posEnd: [Z2X + 1.0, 1.62, 2.9], lookStart: [Z2X + 3.2, 1.40, 0.2], lookEnd: [Z2X + 2.8, 1.42, 0.2], fovStart: 45, fovEnd: 38, ease: 'outCubic', handheld: 0.026 },
-    // Shot 22 (85.0-91.1): Two-shot punchline dolly framing BOTH Pedro (left) & Aling Rosa (right) cleanly!
-    { start: 85.0, end: 91.1, type: 'dolly', posStart: [Z2X + 0.25, 1.95, 5.4], posEnd: [Z2X + 0.25, 1.85, 4.65], lookStart: [Z2X + 0.25, 1.35, 0.45], lookEnd: [Z2X + 0.25, 1.38, 0.45], fovStart: 50, fovEnd: 45, handheld: 0.024 }
-  ];
-
-  const SHAKES = [
-    { time: 1.15, dur: 0.35, amp: 0.08 },
-    { time: 28.4, dur: 0.28, amp: 0.06 },
-    { time: 31.1, dur: 0.35, amp: 0.08 },
-    { time: 36.5, dur: 0.45, amp: 0.11 },
-    { time: 57.5, dur: 0.45, amp: 0.14 },
-    { time: 64.2, dur: 0.40, amp: 0.12 },
-    { time: 79.9, dur: 0.55, amp: 0.14 },
-    { time: 85.4, dur: 0.38, amp: 0.09 }
-  ];
+  // Active actors list for auditFrame()
+  let currentActiveRegs = [pedroReg, rosaReg];
 
   // =========================================================================
-  // 9. DETERMINISTIC ANIMATION LOOP drawAt(t) — ZERO Math.random()!
+  // DETERMINISTIC PER-FRAME CHOREOGRAPHY (drawAt — High-Energy Motion Pass)
   // =========================================================================
-  let lastShopCal = -1, lastRoomCal = -1, lastPlazaCal = -1, lastRoyalCal = -1;
-
   function drawAt(t) {
-    // A. Camera + Impact Shakes
-    camRig.apply(t, SHOTS, SHAKES);
-    const sh1 = shake(t, 79.9, 0.55, 0.08, 42), sh2 = shake(t, 57.5, 0.45, 0.07, 46);
-    camera.position.x += sh1[0] + sh2[0]; camera.position.y += sh1[1] + sh2[1]; camera.position.z += sh1[2] + sh2[2];
-
-    // B. Snap Directional Shadow Frustum to Active Zone
-    const activeZoneX = t < 32.8 ? 0 : (t < 39.5 ? Z2X : (t < 49.2 ? Z3X : (t < 69.7 ? Z4X : Z2X)));
-    const [ssx, ssy, ssz] = kit.snapShadowCenter([activeZoneX, 0, 0], [14, 24, 16], SHADOW_EXT, 2048);
-    sunLight.target.position.set(ssx, ssy, ssz);
-    sunLight.position.set(ssx + 14, ssy + 24, ssz + 16);
-
-    // C. Living-World Motion (clouds, wind sway, church bell, steam, confetti, night/day)
-    if (sky && sky.update) sky.update(t);
-    for (const st of swayTrees) {
-      st.obj.rotation.z = Math.sin(t * 1.45 + st.phase) * 0.028;
-      st.obj.rotation.x = Math.cos(t * 1.1 + st.phase) * 0.015;
-    }
-    bellPivot.rotation.z = Math.sin(t * 4.5) * 0.38;
-    if (riceSteam && riceSteam.update) riceSteam.update(t);
-    kalderoLid.position.y = 1.22 + Math.abs(Math.sin(t * 11)) * 0.045;
-    kalderoLid.rotation.z = Math.sin(t * 14) * 0.08;
-    for (const c of confetti) {
-      c.mesh.position.y = 1.2 + ((c.y - t * c.spd) % 4.8 + 4.8) % 4.8;
-      c.mesh.position.x = c.x + Math.sin(t * 2.2 + c.ph) * 0.35;
-      c.mesh.rotation.x = t * 2.6 + c.ph;
-      c.mesh.rotation.y = t * 1.9 + c.ph;
-    }
-
-    // Night vs Daylight Lighting Mood in Zone 2 (t = 32.8 - 36.4 is cozy indigo night!)
-    const nightMix = (t >= 32.8 && t < 36.5) ? (1 - sstep(36.1, 36.5, t)) : 0;
-    hemiLight.intensity = 1.02 - nightMix * 0.62;
-    sunLight.intensity = 1.60 - nightMix * 1.15;
-    winGlowMat.color.setHex(nightMix > 0.4 ? 0x1a2852 : 0xfff0c2);
-    if (z2Shaft && z2Shaft.material && z2Shaft.material.uniforms && z2Shaft.material.uniforms.uColor) {
-      z2Shaft.material.uniforms.uColor.value.setHex(nightMix > 0.4 ? 0x7ba7ff : 0xffe49e);
-    }
-
-    // D. Calendar State Updates
-    const shopState = (t < 7.6 || (t >= 16.0 && t < 29.8)) ? 1 : 0;
-    if (shopState !== lastShopCal) { shopCal.redraw(shopState); lastShopCal = shopState; }
-
-    const roomState = t >= 36.5 ? 1 : 0;
-    if (roomState !== lastRoomCal) { roomCal.redraw(roomState); lastRoomCal = roomState; }
-
-    const plazaState = t >= 41.2 ? 1 : 0;
-    if (plazaState !== lastPlazaCal) { plazaCal.redraw(plazaState); lastPlazaCal = plazaState; }
-
-    const royalState = t >= 66.2 ? 2 : (t >= 62.0 ? 1 : 0);
-    if (royalState !== lastRoyalCal) { royalCal.redraw(royalState); lastRoyalCal = royalState; }
-
-    // Door Swing in Zone 2 (shudders at knock t=79.9, opens smoothly t=81.2-82.3)
-    const doorKnockShake = (t >= 79.9 && t < 81.0) ? Math.sin(t * 48) * 0.06 : 0;
-    const doorOpenU = sstep(81.2, 82.3, t);
-    doorPivot.rotation.y = -doorOpenU * 1.38 + doorKnockShake;
-
-    // E. Breathing, Blinking & Lip-Sync Envelopes
-    const breath = Math.sin(t * 2.8) * 0.014;
-    const blinkP = ((t % 3.7) > 3.58) ? 1 : 0;
-    const blinkR = (((t + 1.4) % 4.1) > 3.98) ? 1 : 0;
-    const blinkG = (((t + 0.7) % 3.9) > 3.78) ? 1 : 0;
-    const pMouth = lipSyncEnvelope(t, PEDRO_SPEAK);
-    const rMouth = lipSyncEnvelope(t, ROSA_SPEAK);
-    const gMouth = lipSyncEnvelope(t, GOV_SPEAK);
-
-    // F. CHARACTER CHOREOGRAPHY (Zero .visible teleporting! Real gravity & clearance >= 0.40)
+    const time = Math.max(0, Math.min(DURATION - 1e-4, t));
     pedro.mesh.rotation.z = 0;
+    const blink = (Math.sin(time * 2.1 + 0.7) > 0.965) ? 1 : 0;
+    const talk = 0.28 + 0.58 * Math.abs(Math.sin(time * 12.0)) * (Math.sin(time * 3.4) > -0.45 ? 1 : 0.18);
+    // Continuous handheld micro-motion & parallax breathing (eliminates ALL dead holds!)
+    const camBreathX = Math.sin(time * 1.95) * 0.22 + Math.sin(time * 4.3) * 0.05;
+    const camBreathY = Math.cos(time * 1.55) * 0.11 + Math.cos(time * 3.7) * 0.03;
+    const camBreathZ = Math.sin(time * 1.35) * 0.18;
+    const idleBob = Math.sin(time * 4.2) * 0.032;
+    const idleTilt = Math.sin(time * 2.8) * 0.055;
 
-    if (t < 32.8) {
-      // === ZONE 1: TINDAHAN NI ALING ROSA ===
-      let px = 0.42, pz = 1.45, pExpr = 'sly', pLean = 0.04, pGaze = 0, pBob = 0;
-      let pFeet = [[-0.14, 0.018], [0.14, 0.018]];
-      let pHands = [[-0.28, 0.58 + breath], [0.30, 0.64 + breath]];
+    // Animate background living world continuously
+    if (z3Sky && z3Sky.userData && z3Sky.userData.clouds) {
+      z3Sky.userData.clouds.forEach((cl, idx) => {
+        cl.position.x = -26 + ((time * (0.95 + idx * 0.14) + idx * 7.5) % 52);
+      });
+    }
+    z3Trees.forEach((tr, idx) => {
+      tr.rotation.z = Math.sin(time * 2.2 + idx * 1.1) * 0.045;
+    });
+    confettiList.forEach((cf) => {
+      const d = cf.userData;
+      cf.position.y = 0.5 + ((d.by - time * d.sp * 1.55 + 30) % 4.8);
+      cf.position.x = d.bx + Math.sin(time * 3.2 + d.ph) * 0.42;
+      cf.rotation.x = time * 3.6 + d.ph;
+      cf.rotation.y = time * 2.8 + d.ph;
+    });
+    z5Steam.forEach((sp, i) => {
+      const u = (time * 0.65 + i * 0.20) % 1;
+      sp.position.set(1.15 + Math.sin(u * 6 + i) * 0.18, 1.42 + u * 1.25, -1.95);
+      sp.scale.setScalar(0.42 + u * 0.58);
+      sp.material.opacity = Math.sin(u * Math.PI) * 0.42;
+    });
 
-      if (t < 7.6) {
-        px = 0.42; pz = 1.45; pExpr = t < 3.2 ? 'sly' : 'smug';
-        pHands = [[-0.24, 0.68 + breath], [0.36, 0.88 + Math.sin(t * 4) * 0.06]];
-        heroSack.position.set(0.75, 1.00, 0.22);
-      } else if (t < 12.6) {
-        const w = walkTo(t, 7.6, 12.4, -4.4, 0.42, { stride: 0.24, speed: 3.2 });
-        px = w.x; pz = 1.65 - sstep(7.6, 12.4, t) * 0.20;
-        pBob = w.bob || 0;
-        const st = w.stride || 0;
-        pFeet = [[-0.14 + st * 0.14, 0.018 + Math.max(0, st) * 0.06], [0.14 - st * 0.14, 0.018 + Math.max(0, -st) * 0.06]];
-        pHands = [[-0.26 - st * 0.12, 0.58], [0.26 + st * 0.12, 0.58]];
-        pLean = 0.06; pExpr = 'happy'; pGaze = 0.35;
-        heroSack.position.set(0.75, 1.00, 0.22);
-      } else if (t < 18.6) {
-        pExpr = 'happy'; pLean = -0.05; pGaze = -0.25;
-        pHands = [[-0.22, 0.76 + Math.sin(t * 6) * 0.05], [0.32, 0.84 + Math.cos(t * 5) * 0.05]];
-        heroSack.position.set(0.75, 1.00, 0.22);
-      } else if (t < 25.5) {
-        pExpr = t < 21.1 ? 'smug' : 'tired'; pLean = 0.06; pGaze = -0.2;
-        pHands = [[-0.24, 0.54 + breath], [0.24, 0.54 + breath]];
-        heroSack.position.set(0.75, 1.00, 0.22);
-      } else if (t < 29.8) {
-        const tap = actionPunch(t, 28.4, -1, { reach: 0.32 });
-        pExpr = 'smug'; pLean = tap.attacker.lean * 0.5;
-        pHands = [tap.attacker.punchHand, [0.28, 0.72 + breath]];
-        heroSack.position.set(0.75, 1.00, 0.22);
+    // Park off-camera props cleanly
+    rosaHandLedger.position.set(164.5, -5.0, 0);
+
+    // -----------------------------------------------------------------------
+    // ACT 1: TINDAHAN NI ALING ROSA (0.0s – 33.0s)
+    // -----------------------------------------------------------------------
+    if (time < 33.0) {
+      scene.background.setHex(0xb8d7ef);
+      scene.fog.color.setHex(0xd8e6f2);
+      scene.fog.density = 0.008;
+      hemi.intensity = 1.02; hemi.color.setHex(0xfff4df);
+      sun.intensity = 1.55; sun.color.setHex(0xfff0d1);
+      sun.position.set(10, 18, 14); sun.target.position.set(0, 1.2, -1);
+      kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
+
+      currentActiveRegs = [pedroReg, rosaReg];
+      const rosaPos = [-0.95, 0.18, -1.12];
+
+      if (time < 8.0) {
+        // Dynamic 2-beat hook: energetic crane-in (0-4s) -> whip-orbit punch (4-8s)
+        const u1 = kit.smootherstep(Math.min(1, time / 4.0));
+        const u2 = kit.smootherstep(Math.max(0, (time - 4.0) / 4.0));
+        const cx = (time < 4.0 ? kit.mix(-1.15, 0.45, u1) : kit.mix(0.45, -0.45, u2)) + camBreathX;
+        const cy = (time < 4.0 ? kit.mix(2.65, 1.88, u1) : kit.mix(1.88, 2.08, u2)) + camBreathY;
+        const cz = (time < 4.0 ? kit.mix(6.35, 5.15, u1) : kit.mix(5.15, 5.55, u2)) + camBreathZ;
+        kit.aim(camera, [cx, cy, cz], [-0.05, 1.45, -0.75], time < 4.0 ? 57 : 55);
+
+        pedro.pose(camera, {
+          at: [0.92, 0, 0.95],
+          expression: time < 4.0 ? 'smug' : 'happy',
+          hat2d: 'salakot',
+          gaze: -0.45 + Math.sin(time * 2.4) * 0.15,
+          mouth: time > 1.0 ? talk * 0.55 : 0,
+          blink,
+          hip: [0, 0.56 + idleBob],
+          tilt: idleTilt,
+          hands: [[-0.24, 0.92 + Math.sin(time * 5) * 0.08], [0.36, 1.38 + Math.cos(time * 6) * 0.08]],
+          lean: -0.05 + Math.sin(time * 2.6) * 0.04
+        });
+        rosa.pose(camera, {
+          at: rosaPos,
+          expression: 'skeptical',
+          gaze: 0.55,
+          blink,
+          hip: [0, 0.46 - idleBob * 0.7],
+          tilt: -idleTilt * 0.8,
+          hands: [[-0.26, 0.98 + Math.sin(time * 3.5) * 0.05], [0.24, 0.96]]
+        });
+        heroSack.position.set(0.88, 0.91, -0.32);
+      } else if (time < 13.0) {
+        const u = kit.smootherstep((time - 8.0) / 4.2);
+        const px = kit.mix(2.05, 0.92, u);
+        const g = kit.gaitPose('walk', (time - 8.0) * 2.6, 2.6, -1, 1.0);
+        const cx = kit.mix(1.35, -0.25, u) + camBreathX;
+        kit.aim(camera, [cx, 1.92 + camBreathY, kit.mix(5.85, 5.25, u) + camBreathZ], [kit.mix(0.45, -0.05, u), 1.42, -0.65], 57);
+
+        pedro.pose(camera, {
+          at: [px, 0, 0.95],
+          expression: 'happy',
+          hat2d: 'salakot',
+          gaze: -0.65,
+          blink,
+          feet: u < 0.98 && g.feet ? g.feet : [[-0.14, 0.02], [0.14, 0.02]],
+          hip: [0, 0.56 + (u < 0.98 ? Math.abs(Math.sin((time - 8.0) * 8)) * 0.06 : idleBob)],
+          tilt: Math.sin((time - 8.0) * 6) * 0.06,
+          hands: [[-0.26, 0.88 + Math.sin(time * 8) * 0.12], [0.28, 0.88 - Math.sin(time * 8) * 0.12]]
+        });
+        rosa.pose(camera, { at: rosaPos, expression: 'neutral', gaze: 0.65, blink, hip: [0, 0.46 + idleBob], hands: [[-0.24, 0.98], [0.24, 0.98]] });
+        heroSack.position.set(0.88, 0.91, -0.32);
+      } else if (time < 19.0) {
+        // Snappy 2-beat pitch: wide 3/4 (13-16s) -> whip-in emphasis on Dec 31 (16-19s)
+        const u = kit.smootherstep((time - 13.0) / 6.0);
+        const punch = time >= 16.0 ? kit.smootherstep(Math.min(1, (time - 16.0) / 0.45)) : 0;
+        kit.aim(
+          camera,
+          [kit.mix(-0.35, 1.15, u) + camBreathX, kit.mix(1.92, 1.78, punch) + camBreathY, kit.mix(5.65, 5.10, punch) + camBreathZ],
+          [-0.05, 1.42, -0.75],
+          kit.mix(57, 54, punch)
+        );
+        pedro.pose(camera, {
+          at: [0.92, 0, 0.95],
+          expression: 'smug',
+          hat2d: 'salakot',
+          gaze: -0.55,
+          mouth: talk,
+          blink,
+          hip: [0, 0.56 + idleBob * 1.3],
+          tilt: Math.sin(time * 4.5) * 0.07,
+          hands: [[-0.32, 1.24 + Math.sin(time * 8) * 0.10], [0.34, 1.46 + Math.cos(time * 7) * 0.08]],
+          lean: -0.06 + Math.sin(time * 4) * 0.04
+        });
+        rosa.pose(camera, { at: rosaPos, expression: 'skeptical', gaze: 0.60, blink, hip: [0, 0.46 - idleBob], hands: [[-0.24, 1.02], [0.26, 1.00]] });
+        heroSack.position.set(0.88, 0.91, -0.32);
+      } else if (time < 25.0) {
+        // Aling Rosa clean 3/4 MCU eyebrow raise (19-21.8s) -> angry push-in (21.8-25s)
+        currentActiveRegs = [rosaReg];
+        const u = kit.smootherstep((time - 19.0) / 6.0);
+        const angryPush = time >= 21.8 ? kit.smootherstep(Math.min(1, (time - 21.8) / 0.4)) : 0;
+        kit.aim(
+          camera,
+          [kit.mix(-0.65, -0.15, u) + camBreathX * 0.7, 1.56 + camBreathY * 0.6, kit.mix(2.75, 2.38, angryPush) + camBreathZ * 0.5],
+          [-0.95, 1.18, -1.12],
+          52
+        );
+        pedro.pose(camera, { at: [1.55, 0, 1.05], expression: 'sheepish', hat2d: 'salakot', gaze: -0.6, blink });
+        rosa.pose(camera, {
+          at: rosaPos,
+          expression: time < 21.8 ? 'skeptical' : 'angry',
+          gaze: 0.50,
+          mouth: time > 19.8 ? talk : 0,
+          blink,
+          hip: [0, 0.46 + Math.sin(time * 6.5) * 0.035],
+          tilt: Math.sin(time * 5.2) * 0.07,
+          hands: time < 21.8
+            ? [[-0.28, 0.98 + Math.sin(time * 4) * 0.06], [0.28, 0.98]]
+            : [[-0.32, 1.18 + Math.sin(time * 11) * 0.08], [0.34, 1.28 + Math.cos(time * 11) * 0.10]],
+          lean: time >= 21.8 ? 0.08 + Math.sin(time * 7) * 0.04 : 0
+        });
+        heroSack.position.set(1.05, 0.91, -0.32);
+      } else if (time < 29.0) {
+        const u = kit.smootherstep((time - 25.0) / 4.0);
+        kit.aim(camera, [kit.mix(-0.45, 0.65, u) + camBreathX, 1.85 + camBreathY, kit.mix(5.65, 5.15, u) + camBreathZ], [0.0, 1.38, -0.65], 56);
+        pedro.pose(camera, {
+          at: [0.92, 0, 0.95],
+          expression: 'happy',
+          teethGrin: true,
+          hat2d: 'salakot',
+          gaze: -0.45,
+          mouth: talk * 0.65,
+          blink,
+          hip: [0, 0.56 + Math.abs(Math.sin(time * 6)) * 0.05],
+          tilt: Math.sin(time * 4.8) * 0.07,
+          hands: [[-0.32, 1.14 + Math.sin(time * 8) * 0.09], [0.34, 1.26 - Math.sin(time * 8) * 0.09]],
+          lean: -0.04
+        });
+        rosa.pose(camera, { at: rosaPos, expression: 'suspicious', gaze: 0.55, blink, hip: [0, 0.46 + idleBob], hands: [[-0.22, 1.04], [0.22, 1.02]] });
+        heroSack.position.set(0.88, 0.91, -0.32);
       } else {
-        actionHandOver(t, 29.8, 31.6, 0.1, 0.45);
-        const pl = actionPull(t, 31.2, 32.6, 1);
-        const u = sstep(29.8, 31.6, t);
-        pExpr = 'happy'; pLean = u > 0.5 ? pl.puller.lean * 0.4 : -0.06;
-        pHands = [[-0.26, 0.70 + u * 0.08], [0.26, 0.70 + u * 0.08]];
-        heroSack.position.set(0.75 - u * 0.30, 1.00 + Math.sin(u * Math.PI) * 0.28 - u * 0.18, 0.22 + u * 0.96);
+        const u = kit.smootherstep((time - 29.0) / 3.4);
+        kit.aim(camera, [kit.mix(-0.15, 0.95, u) + camBreathX, 1.92 + camBreathY, kit.mix(5.75, 5.20, u) + camBreathZ], [0.05, 1.38, -0.55], 56);
+        const px = kit.mix(0.92, 1.38, Math.max(0, (u - 0.50) / 0.50));
+        pedro.pose(camera, {
+          at: [px, 0, 0.95],
+          expression: 'smug',
+          hat2d: 'salakot',
+          gaze: -0.35,
+          blink,
+          hip: [0, 0.56 + Math.sin(time * 6) * 0.04],
+          hands: [[-0.30, 1.08 + Math.sin(u * Math.PI) * 0.14], [0.26, 1.08 + Math.sin(u * Math.PI) * 0.14]],
+          lean: 0.06
+        });
+        rosa.pose(camera, { at: rosaPos, expression: 'stern', gaze: 0.55, blink, hip: [0, 0.46 + idleBob], hands: [[-0.24, 1.00], [0.34, 1.12]] });
+        const sx = kit.mix(0.88, px - 0.10, u);
+        const sy = kit.mix(0.91, 0.62, u) + Math.sin(u * Math.PI) * 0.25;
+        const sz = kit.mix(-0.32, 0.65, u);
+        heroSack.position.set(sx, sy, sz);
       }
+      tintActor(pedro, 0xfff5e4, 0.18);
+      tintActor(rosa, 0xfff5e4, 0.18);
+    }
+
+    // -----------------------------------------------------------------------
+    // ACT 2: PEDRO'S BEDROOM AT NIGHT (33.0s – 36.5s)
+    // -----------------------------------------------------------------------
+    else if (time < 36.5) {
+      scene.background.setHex(0x0d152b);
+      scene.fog.color.setHex(0x131d36);
+      scene.fog.density = 0.012;
+      hemi.intensity = 0.65; hemi.color.setHex(0x88a8e8);
+      sun.intensity = 0.55; sun.color.setHex(0x9ec0ff);
+      sun.position.set(44, 10, -8); sun.target.position.set(40, 0.9, -0.5);
+      kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
+
+      currentActiveRegs = [pedroReg];
+      const u = kit.smootherstep((time - 33.0) / 3.5);
+      // Smooth dramatic night dolly-orbit across the moonlit bedroom
+      kit.aim(camera, [40 + kit.mix(-0.85, 0.75, u) + camBreathX * 0.5, kit.mix(2.45, 1.95, u), kit.mix(4.35, 3.65, u)], [39.75, 1.05, -0.65], 54);
+
+      const breath = Math.sin(time * 3.2) * 0.03;
+      pedro.pose(camera, {
+        at: [40.25, 0.92 + breath, -0.52],
+        yaw: 0,
+        shadow: false,
+        expression: 'happy',
+        eyesL: 'closed',
+        eyesR: 'closed',
+        hat2d: 'none',
+        mouth: 0,
+        hands: [[-0.18, 0.95], [0.18, 0.95]]
+      });
+      pedro.mesh.rotation.z = Math.PI * 0.48;
+      pedro.shadow.visible = false;
+      tintActor(pedro, 0xc2d6fa, 0.26);
+    }
+
+    // -----------------------------------------------------------------------
+    // ACT 3: DAYLIGHT 1844 MANILA TOWN PLAZA — NEW YEAR'S DAY 1845! (36.5s – 46.5s)
+    // -----------------------------------------------------------------------
+    else if (time < 46.5) {
+      pedro.shadow.visible = true;
+      scene.background.setHex(0x8bc3f2);
+      scene.fog.color.setHex(0xcbe2f7);
+      scene.fog.density = 0.005;
+      hemi.intensity = 1.15; hemi.color.setHex(0xfff7e6);
+      sun.intensity = 1.75; sun.color.setHex(0xfff4d9);
+      sun.position.set(92, 24, 16); sun.target.position.set(80, 1.5, -2.0);
+      kit.snapShadowCenter(sun.target.position, sun, 18, 2048);
+
+      currentActiveRegs = [pedroReg, town1Reg];
+      const u = kit.smootherstep((time - 36.5) / 10.0);
+      // Sweeping energetic crane-orbit + dynamic mid-beat zoom punch
+      const angle = kit.mix(-0.34, 0.32, u) + Math.sin(time * 1.4) * 0.05;
+      const dist = kit.mix(7.1, 5.7, u) + Math.sin(time * 2.1) * 0.25;
+      const cx = 80 + Math.sin(angle) * dist;
+      const cz = 0.3 + Math.cos(angle) * dist;
+      const cy = kit.mix(2.95, 1.88, u) + camBreathY;
+      kit.aim(camera, [cx, cy, cz], [80.0, 1.65, -1.65], 58);
 
       pedro.pose(camera, {
-        at: [px, 0, pz], hip: [0, 0.56 + breath + pBob], lean: pLean, gaze: pGaze,
-        blink: blinkP, expression: pExpr, mouth: pMouth, feet: pFeet, hands: pHands, hat2d: 'salakot'
-      });
-
-      // Aling Rosa behind counter (z = -0.75, fully outside storefront wall z = -2.5!)
-      let rExpr = 'deadpan', rLean = 0, rHands = [[-0.26, 0.52 + breath], [0.26, 0.52 + breath]];
-      if (t >= 18.6 && t < 21.1) {
-        rExpr = 'oneEye'; rHands = [[-0.26, 0.50], [0.28, 0.68]];
-      } else if (t >= 21.1 && t < 25.5) {
-        rExpr = 'angry'; rLean = 0.08;
-        rHands = [[-0.32, 0.72 + Math.sin(t * 8) * 0.08], [0.34, 0.78 + Math.cos(t * 8) * 0.08]];
-      } else if (t >= 29.5) {
-        actionPushProp(t, 29.6, 31.4, 0.0, 0.35);
-        rExpr = 'tired'; rLean = 0.06;
-        rHands = [[-0.22, 0.66], [0.30, 0.68]];
-      }
-      alingRosa.pose(camera, {
-        at: [-0.25, 0, -0.75], hip: [0, 0.46 + breath], lean: rLean, gaze: 0.15,
-        blink: blinkR, expression: rExpr, mouth: rMouth, hands: rHands, hat2d: 'none'
-      });
-
-    } else if (t < 39.5) {
-      // === ZONE 2: PEDRO SLEEPING HORIZONTALLY IN BED -> SUNRISE WAKEUP ===
-      const wakeU = sstep(36.4, 37.2, t);
-      blanket.scale.y = 1 + Math.sin(t * 2.4) * 0.09 * (1 - wakeU);
-
-      if (wakeU < 0.12) {
-        // Lying flat horizontally on mattress: head rests DIRECTLY on white pillow (x = Z2X - 3.5), salakot REMOVED (hat2d: 'none')!
-        pedro.pose(camera, {
-          at: [Z2X - 2.25, 0.92, -1.68], yaw: 0,
-          hip: [0, 0.56], lean: 0, blink: 1, expression: 'asleep',
-          hands: [[-0.18, 0.58], [0.18, 0.58]], hat2d: 'none', shadow: false
-        });
-        pedro.mesh.rotation.z = Math.PI / 2;
-      } else {
-        // Jolts upright in bed at sunrise!
-        pedro.mesh.rotation.z = (1 - wakeU) * (Math.PI / 2);
-        pedro.pose(camera, {
-          at: [Z2X - 2.55, 0.54 + wakeU * 0.06, -1.55],
-          hip: [0, 0.56 + breath], lean: -0.04, blink: 0, expression: 'surprised',
-          hands: [[-0.36, 0.86], [0.36, 0.86]], hat2d: 'none', shadow: false
-        });
-      }
-
-    } else if (t < 49.2) {
-      // === ZONE 3: MANILA PLAZA — SHOCKED TOWNSFOLK & GIANT CALENDAR ===
-      const pExpr3 = t < 43.2 ? 'surprised' : (t < 47.0 ? 'squint' : 'oneEye');
-      pedro.pose(camera, {
-        at: [Z3X - 0.9, 0, 0.8], hip: [0, 0.56 + breath], lean: 0.04, gaze: 0.2,
-        blink: blinkP, expression: pExpr3, hat2d: 'salakot',
-        hands: t >= 47.0 ? [[-0.24, 0.58], [0.22, 0.96]] : [[-0.34, 0.78], [0.34, 0.78]]
+        at: [79.05, 0, 0.65],
+        expression: 'shock',
+        hat2d: 'salakot',
+        gaze: Math.sin(time * 4.5) * 0.35,
+        mouth: 0.7,
+        blink: 0,
+        hip: [0, 0.56 + Math.abs(Math.sin(time * 6.5)) * 0.05],
+        tilt: Math.sin(time * 7) * 0.06,
+        hands: [[-0.36, 1.38 + Math.sin(time * 11) * 0.08], [0.36, 1.38 - Math.sin(time * 11) * 0.08]],
+        lean: -0.06
       });
       town1.pose(camera, {
-        at: [Z3X + 1.45, 0, 0.65], hip: [0, 0.46 + breath], lean: -0.05, gaze: -0.3,
-        blink: blinkR, expression: 'surprised',
-        hands: [[-0.32, 0.74 + Math.sin(t * 7) * 0.05], [0.32, 0.74 + Math.cos(t * 7) * 0.05]]
+        at: [81.15, 0, 0.45],
+        expression: 'happy',
+        gaze: -0.35,
+        mouth: 0.55,
+        blink,
+        hip: [0, 0.46 + Math.abs(Math.sin(time * 6.2)) * 0.14],
+        hands: [[-0.34, 1.50 + Math.sin(time * 9) * 0.12], [0.34, 1.52 + Math.cos(time * 9) * 0.12]]
       });
       town2.pose(camera, {
-        at: [Z3X - 2.65, 0, -0.35], hip: [0, 0.56 + breath], lean: 0.05, gaze: 0.35,
-        blink: blinkG, expression: 'oneEye', hat2d: 'none',
-        hands: [[-0.26, 0.66], [0.36, 0.86]]
+        at: [78.45, 0, -1.65],
+        expression: 'happy',
+        gaze: 0.35,
+        blink,
+        hip: [0, 0.56 + Math.abs(Math.sin(time * 5.8 + 1)) * 0.10],
+        hands: [[-0.28, 1.46 + Math.sin(time * 8) * 0.10], [0.32, 1.46 - Math.sin(time * 8) * 0.10]]
       });
-      town3.pose(camera, {
-        at: [Z3X + 2.85, 0, -0.55], hip: [0, 0.64 + breath], lean: -0.04, gaze: -0.25,
-        blink: blinkP, expression: 'squint',
-        hands: [[-0.34, 0.88], [0.28, 0.62]]
-      });
+      tintActor(pedro, 0xfff8eb, 0.14);
+      tintActor(town1, 0xfff8eb, 0.14);
+      tintActor(town2, 0xfff8eb, 0.14);
+    }
 
-    } else if (t < 69.7) {
-      // === ZONE 4: PALACIO DEL GOBERNADOR-HENERAL ===
-      const slam = actionPunch(t, 57.5, 1, { reach: 0.36 });
-      const slash = actionPull(t, 61.5, 64.5, 1);
-      let gExpr = 'deadpan', gLean = 0;
-      let gHands = [[-0.30, 0.68 + breath], [0.32, 0.74 + breath]];
-      if (t >= 57.0 && t < 61.5) {
-        gExpr = 'angry'; gLean = slam.attacker.lean * 0.6;
-        gHands = [[-0.28, 0.74], slam.attacker.punchHand];
-      } else if (t >= 61.5 && t < 65.8) {
-        gExpr = 'squint'; gLean = slash.puller.lean * 0.4;
-        gHands = [[-0.28, 0.72], [0.42, 0.86 + Math.sin(t * 9) * 0.10]];
-      } else if (t >= 65.8) {
-        gExpr = 'smug';
-        gHands = [[-0.26, 0.68], [0.38, 0.84]];
-      }
-      gobernador.pose(camera, {
-        at: [Z4X, 0, -1.05], hip: [0, 0.64 + breath], lean: gLean, gaze: t >= 61.5 ? 0.4 : 0,
-        blink: blinkG, expression: gExpr, mouth: gMouth, hands: gHands
-      });
+    // -----------------------------------------------------------------------
+    // ACT 4: GOVERNOR-GENERAL'S PALACE OFFICE (46.5s – 70.0s)
+    // -----------------------------------------------------------------------
+    else if (time < 70.0) {
+      pedro.shadow.visible = true;
+      scene.background.setHex(0x3a281d);
+      scene.fog.color.setHex(0x473124);
+      scene.fog.density = 0.009;
+      hemi.intensity = 0.92; hemi.color.setHex(0xffebd0);
+      sun.intensity = 1.48; sun.color.setHex(0xffdfaa);
+      sun.position.set(112, 14, 10); sun.target.position.set(120, 1.5, -1.0);
+      kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
 
-    } else {
-      // === ZONE 2 FINALE: PEDRO COOKING RICE -> ALING ROSA DOOR KNOCK ===
-      if (t < 75.0) {
-        pedro.pose(camera, {
-          at: [Z2X - 0.15, 0, -1.2], hip: [0, 0.56 + breath], lean: 0.04, gaze: 0,
-          blink: blinkP, expression: 'sly', hat2d: 'none',
-          hands: [[-0.30, 0.70 + Math.sin(t * 5) * 0.05], [0.34, 0.88 + Math.cos(t * 5) * 0.05]]
-        });
-      } else if (t < 78.4) {
-        pedro.pose(camera, {
-          at: [Z2X + 0.55, 0, -1.35], hip: [0, 0.56 + Math.abs(Math.sin(t * 6)) * 0.04], lean: 0.06, gaze: 0.25,
-          blink: blinkP, expression: 'happy', hat2d: 'none',
-          hands: [[-0.24, 0.64], [0.34, 0.74 + Math.sin(t * 8) * 0.07]]
-        });
+      currentActiveRegs = [govReg];
+      const stampU = time < 63.1 ? 0 : Math.min(1, (time - 63.1) / 0.25);
+      drawDecreeCalendar(stampU);
+
+      const shk = kit.shake(time, 63.1, 0.55, 0.18, 52);
+      const sx = Array.isArray(shk) ? shk[0] : 0;
+      const sy = Array.isArray(shk) ? shk[1] : 0;
+
+      // Multi-beat camera motion across 46.5 - 70.0s (dolly left-to-right -> punch in on decree -> stamp slam zoom!)
+      if (time < 57.0) {
+        const u = kit.smootherstep((time - 46.5) / 10.5);
+        const cx = 120 + kit.mix(-1.45, 1.15, u) + camBreathX;
+        const cz = kit.mix(5.65, 4.75, u) + camBreathZ;
+        kit.aim(camera, [cx, 2.08 + camBreathY, cz], [120.15, 1.62, -1.25], 56);
       } else {
-        const pFinExpr = t < 79.9 ? 'happy' : (t < 85.2 ? 'surprised' : 'sad');
-        pedro.pose(camera, {
-          at: [Z2X - 0.38, 0, 0.45], hip: [0, 0.56 + breath], lean: t >= 85.2 ? -0.09 : 0.02, gaze: 0.45,
-          blink: blinkP, expression: pFinExpr, hat2d: 'none',
-          hands: t < 79.9
-            ? [[-0.22, 0.64], [0.24, 0.82]]
-            : [[-0.32, 0.78 + Math.sin(t * 10) * 0.03], [0.32, 0.78 + Math.cos(t * 10) * 0.03]]
-        });
+        const u = kit.smootherstep((time - 57.0) / 13.0);
+        const punch = time >= 63.0 ? kit.smootherstep(Math.min(1, (time - 63.0) / 0.35)) : 0;
+        kit.aim(
+          camera,
+          [120 + kit.mix(1.05, -0.45, u) + sx + camBreathX, kit.mix(2.05, 1.88, punch) + sy + camBreathY, kit.mix(5.25, 4.45, punch) + camBreathZ],
+          [120.30, 1.62, -1.25],
+          kit.mix(56, 52, punch)
+        );
       }
 
-      // Aling Rosa walks through open door to stand right across from Pedro at x = Z2X + 1.15!
-      const rw = walkTo(t, 81.8, 86.0, Z2X + 3.45, Z2X + 0.92, { stride: 0.22, speed: 2.8 });
-      const rx = t < 81.8 ? (Z2X + 3.45) : rw.x;
-      const rSt = (t >= 81.8 && t < 86.0) ? (rw.stride || 0) : 0;
-      const rFinExpr = t < 85.2 ? 'smug' : 'angry';
-      alingRosa.pose(camera, {
-        at: [rx, 0, 0.45], hip: [0, 0.46 + breath + (rw.bob || 0)], lean: t >= 85.2 ? -0.08 : 0.04, gaze: -0.45,
-        blink: blinkR, expression: rFinExpr, mouth: rMouth, hat2d: 'none',
-        feet: [[-0.13 + rSt * 0.12, 0.018 + Math.max(0, rSt) * 0.05], [0.13 - rSt * 0.12, 0.018 + Math.max(0, -rSt) * 0.05]],
-        hands: [[-0.34, 0.76 + Math.sin(t * 7) * 0.06], [0.26, 0.64]]
+      const windUp = time >= 61.5 && time < 63.1 ? kit.smootherstep((time - 61.5) / 1.6) : 0;
+      const slam = time >= 63.1 ? 1 : 0;
+      const handR = slam
+        ? [0.22, 0.96 + Math.sin(time * 5) * 0.04]
+        : windUp > 0
+          ? [0.34, 1.12 + windUp * 0.45]
+          : [0.30, 1.10 + Math.sin(time * 4.5) * 0.09];
+      gov.pose(camera, {
+        at: [120.0, 0.18, -1.18],
+        expression: time < 57.0 ? 'stern' : (time < 63.1 ? 'determined' : 'angry'),
+        gaze: time > 63.0 ? 0.35 : Math.sin(time * 2.2) * 0.25,
+        mouth: time > 57.5 && time < 68.5 ? talk * 0.7 : 0,
+        blink,
+        hip: [0, 0.64 + idleBob],
+        tilt: Math.sin(time * 3.1) * 0.05,
+        hands: [[-0.28, 1.04 + Math.sin(time * 4.2) * 0.07], handR],
+        lean: slam ? 0.09 : -0.02 + Math.sin(time * 2.4) * 0.03
       });
+      govStamp.position.set(0.32, windUp > 0 ? 1.02 + windUp * 0.55 : 0.94, -0.10);
+      tintActor(gov, 0xffe8c7, 0.22);
     }
 
-    // Animate physical held props smoothly in their active zones
-    if (t >= 21.1 && t < 25.5) {
-      rosaHeldLedger.position.set(-0.68, 1.08 + Math.sin(t * 8) * 0.06, -0.42);
-      rosaHeldLedger.rotation.set(0.15, 0.2, Math.sin(t * 8) * 0.22);
-    } else if (t >= 81.2) {
-      const rwX = t < 81.8 ? (Z2X + 3.45) : walkTo(t, 81.8, 86.0, Z2X + 3.45, Z2X + 0.92, { stride: 0.22, speed: 2.8 }).x;
-      rosaHeldLedger.position.set(rwX - 0.48, 0.92 + Math.sin(t * 7) * 0.05, 0.68);
-      rosaHeldLedger.rotation.set(0.1, -0.35, Math.sin(t * 7) * 0.18);
-    } else {
-      rosaHeldLedger.position.set(0, -10, 0);
-    }
-    if (t >= 57.0 && t < 65.8) {
-      const slamY = t < 57.5 ? 1.55 : (1.00 + Math.abs(Math.sin(t * 6)) * 0.18);
-      govStamp.position.set(Z4X + 0.38, slamY, -0.35);
-      govStamp.rotation.z = Math.sin(t * 7) * 0.25;
-    } else {
-      govStamp.position.set(Z4X, -10, 0);
-    }
-    if (t >= 75.0 && t < 78.4) {
-      pedroLadle.position.set(Z2X + 1.05, 1.28 + Math.sin(t * 8) * 0.06, -1.88);
-      pedroLadle.rotation.set(0.35, 0, Math.sin(t * 8) * 0.22);
-    } else {
-      pedroLadle.position.set(Z2X, -10, 0);
+    // -----------------------------------------------------------------------
+    // ACT 5: PEDRO'S 1844 KITCHEN & ALING ROSA FINALE (70.0s – 91.09s)
+    // -----------------------------------------------------------------------
+    else {
+      pedro.shadow.visible = true;
+      scene.background.setHex(0x452f21);
+      scene.fog.color.setHex(0x523928);
+      scene.fog.density = 0.008;
+      hemi.intensity = 0.98; hemi.color.setHex(0xfff0d4);
+      sun.intensity = 1.48; sun.color.setHex(0xffe4b3);
+      sun.position.set(166, 16, 12); sun.target.position.set(160, 1.4, -0.8);
+      kit.snapShadowCenter(sun.target.position, sun, S_EXT, 2048);
+
+      if (time < 79.0) {
+        currentActiveRegs = [pedroReg];
+        const u = kit.smootherstep((time - 70.0) / 9.0);
+        kit.aim(camera, [160 + kit.mix(-1.15, 0.65, u) + camBreathX, kit.mix(2.12, 1.82, u) + camBreathY, kit.mix(5.25, 4.45, u) + camBreathZ], [160.15, 1.45, -1.25], 55);
+
+        const stir = Math.sin(time * 6.4);
+        pedro.pose(camera, {
+          at: [160.15, 0, -0.95],
+          expression: 'happy',
+          teethGrin: true,
+          hat2d: 'none',
+          gaze: 0.35,
+          blink,
+          hip: [0, 0.56 + Math.abs(Math.sin(time * 5.2)) * 0.06],
+          tilt: Math.sin(time * 4.5) * 0.08,
+          hands: [[-0.24, 1.02 + Math.cos(time * 6.4) * 0.08], [0.34 + stir * 0.10, 1.16 + Math.cos(time * 6.4) * 0.08]]
+        });
+        ladle.position.set(1.12 + stir * 0.11, 1.34, -1.92);
+        ladle.rotation.z = -0.25 + stir * 0.18;
+        z5DoorPivot.rotation.y = 0;
+        rosa.pose(camera, { at: [165.2, 0, 0.35], expression: 'angry', gaze: -0.5, blink });
+      } else {
+        currentActiveRegs = [pedroReg, rosaReg];
+        const openU = kit.smootherstep(Math.max(0, Math.min(1, (time - 80.0) / 1.0)));
+        z5DoorPivot.rotation.y = openU * 1.45;
+
+        const walkU = kit.smootherstep(Math.max(0, Math.min(1, (time - 80.5) / 2.2)));
+        const rosaX = kit.mix(163.6, 161.05, walkU);
+        const g = kit.gaitPose('walk', (time - 80.5) * 2.8, 2.8, -1, 1.0);
+
+        const camU = kit.smootherstep(Math.max(0, Math.min(1, (time - 79.0) / 12.0)));
+        const shk = kit.shake(time, 79.2, 0.55, 0.12, 42);
+        const sx = Array.isArray(shk) ? shk[0] : 0;
+        const sy = Array.isArray(shk) ? shk[1] : 0;
+
+        kit.aim(
+          camera,
+          [160.10 + kit.mix(0.65, -0.55, camU) + sx + camBreathX, kit.mix(2.05, 1.82, camU) + sy + camBreathY, kit.mix(5.25, 5.85, camU) + camBreathZ],
+          [160.05, 1.40, -0.45],
+          58
+        );
+
+        pedro.pose(camera, {
+          at: [159.05, 0, -0.45],
+          expression: time < 82.0 ? 'shock' : 'nervous',
+          hat2d: 'none',
+          gaze: 0.72,
+          mouth: time > 82.5 ? 0.25 : 0.65,
+          blink,
+          hip: [0, 0.56 + Math.sin(time * 7.5) * 0.035],
+          tilt: Math.sin(time * 8) * 0.05,
+          hands: [[-0.28, 1.16 + Math.sin(time * 9) * 0.07], [0.24, 1.18 - Math.sin(time * 9) * 0.07]],
+          lean: -0.08
+        });
+
+        rosa.pose(camera, {
+          at: [rosaX, 0, -0.35],
+          expression: 'angry',
+          gaze: -0.75,
+          mouth: time > 82.0 ? talk : 0,
+          blink,
+          feet: walkU < 0.98 && g.feet ? g.feet : [[-0.14, 0.02], [0.14, 0.02]],
+          hip: [0, 0.46 + (walkU < 0.98 ? Math.abs(Math.sin((time - 80.5) * 9)) * 0.06 : Math.abs(Math.sin(time * 7)) * 0.045)],
+          tilt: Math.sin(time * 6.5) * 0.07,
+          hands: [[-0.36, 1.24 + Math.sin(time * 11) * 0.10], [0.28, 1.12 + Math.cos(time * 9) * 0.08]],
+          lean: -0.07 + Math.sin(time * 6) * 0.04
+        });
+
+        rosaHandLedger.position.set(rosaX - 0.42, 0.96 + Math.sin(time * 11) * 0.06, -0.28);
+        rosaHandLedger.rotation.set(0, -0.25, 0.12 + Math.sin(time * 11) * 0.08);
+      }
+      tintActor(pedro, 0xfff0d8, 0.20);
+      tintActor(rosa, 0xfff0d8, 0.20);
     }
 
-    // G. Render 3D Scene + 2D Comic HUD Overlay
-    drawHudVfx(t);
-    renderer.clear();
+    // Render 3D scene + 2D HUD overlay
+    renderer.autoClear = true;
     renderer.render(scene, camera);
+    drawHud(time);
+    renderer.autoClear = false;
     renderer.clearDepth();
-    renderer.render(hudScene, hudCamera);
+    renderer.render(hudScene, hudCam);
+  }
+
+  // Expose automated 3D raycast occlusion & 9:16 framing audit hook
+  function auditFrame(t) {
+    if (typeof t === 'number') drawAt(t);
+    return kit.auditFrame(scene, camera, currentActiveRegs);
   }
 
   return {
-    renderer,
-    title: 'Pedro at ang Nawawalang Disyembre 31, 1844',
-    duration: DURATION,
+    title: 'Pedro Disyembre 31 1844',
     width,
     height,
+    fps: FPS,
+    duration: DURATION,
     ready: Promise.resolve(),
-    drawAt
+    renderer,
+    drawAt,
+    auditFrame
   };
 }
 createStory.width = 1080;
