@@ -1,0 +1,90 @@
+name: Hugh Glass Full Preview (20 Chunks)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'hugh-glass-preview/**'
+      - '.github/workflows/hugh-glass-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render-chunk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chunk: 0, start: 0, end: 207 }
+          - { chunk: 1, start: 208, end: 415 }
+          - { chunk: 2, start: 416, end: 623 }
+          - { chunk: 3, start: 624, end: 831 }
+          - { chunk: 4, start: 832, end: 1039 }
+          - { chunk: 5, start: 1040, end: 1247 }
+          - { chunk: 6, start: 1248, end: 1455 }
+          - { chunk: 7, start: 1456, end: 1663 }
+          - { chunk: 8, start: 1664, end: 1871 }
+          - { chunk: 9, start: 1872, end: 2079 }
+          - { chunk: 10, start: 2080, end: 2287 }
+          - { chunk: 11, start: 2288, end: 2495 }
+          - { chunk: 12, start: 2496, end: 2703 }
+          - { chunk: 13, start: 2704, end: 2911 }
+          - { chunk: 14, start: 2912, end: 3119 }
+          - { chunk: 15, start: 3120, end: 3327 }
+          - { chunk: 16, start: 3328, end: 3535 }
+          - { chunk: 17, start: 3536, end: 3743 }
+          - { chunk: 18, start: 3744, end: 3951 }
+          - { chunk: 19, start: 3952, end: 4159 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ffmpeg + Playwright Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Render chunk ${{ matrix.chunk }} preview 540x960/30fps
+        working-directory: hugh-glass-preview
+        env:
+          FPS: "30"
+          FRAME_STEP: "2"
+          RENDER_BACKEND: playwright
+        run: |
+          mkdir -p out
+          python3 tools/render.py video out/chunk-${{ matrix.chunk }}.mp4 ${{ matrix.start }} ${{ matrix.end }} --size 540x960
+          ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets,width,height -of csv=p=0 out/chunk-${{ matrix.chunk }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hugh-chunk-${{ matrix.chunk }}
+          path: hugh-glass-preview/out/chunk-${{ matrix.chunk }}.mp4
+          retention-days: 3
+  stitch:
+    needs: render-chunk
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hugh-chunk-*
+          path: chunks
+          merge-multiple: true
+      - name: Concat + mux full VO/Foley audio
+        run: |
+          mkdir -p out
+          : > chunks/list.txt
+          for i in $(seq 0 19); do echo "file 'chunk-$i.mp4'" >> chunks/list.txt; done
+          ffmpeg -y -hide_banner -loglevel error -f concat -safe 0 -i chunks/list.txt -c:v copy out/stitched.mp4
+          ffmpeg -y -hide_banner -loglevel error -i out/stitched.mp4 -i hugh-glass-preview/output/full-audio.m4a -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart -shortest out/hugh-glass-full-preview.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 out/hugh-glass-full-preview.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hugh-glass-full-preview
+          path: out/hugh-glass-full-preview.mp4
+          retention-days: 14
