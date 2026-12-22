@@ -1086,10 +1086,12 @@ const BeatsC = (() => {
     const LOG_N = 6, LOG_W = 0.25, RAFT_D = 1.52;
     const logs = [];
     // Scattered driftwood starts on the bar (raft-local offsets).
+    // Driftwood gathered in slot order along the bar (x monotonic),
+    // so Hugh's hauling rope sweeps left-to-right log by log.
     const scatterStart = [
-      [-1.2, 0.02, -0.75, 0.4], [-0.95, 0.05, -0.15, -0.3],
-      [0.75, 0.02, -0.85, 0.22], [0.95, 0.04, -0.2, -0.42],
-      [-0.4, 0.09, -1.05, 0.08], [0.35, 0.1, -0.55, 0.3],
+      [-1.15, 0.02, -0.7, 0.38], [-0.85, 0.05, -0.18, -0.28],
+      [-0.45, 0.02, -0.85, 0.2], [0.05, 0.04, -0.3, -0.4],
+      [0.45, 0.08, -0.75, 0.1], [0.8, 0.09, -0.25, 0.28],
     ];
     for (let i = 0; i < LOG_N; i++) {
       const g = bundle(raft, 0, 0, 0, `raft-log-${i}`);
@@ -1115,7 +1117,7 @@ const BeatsC = (() => {
                         -RAFT_D / 2);
       endB.rotation.y = Math.PI;
       logs.push({ g, slotX: -0.625 + i * LOG_W, start: scatterStart[i],
-                  bindT: 55.82 + i * 0.13 });
+                  bindT: 55.82 + i * 0.11 });
     }
     const crossPoles = [], lashings = [];
     for (const z of [-0.52, 0.52]) {
@@ -1137,7 +1139,8 @@ const BeatsC = (() => {
         wrap.position.set(-0.625 + i * LOG_W, 0.01, z);
         wrap.castShadow = true;
         raft.add(wrap);
-        lashings.push({ wrap, t0: 56.42 + i * 0.07 + (z > 0 ? 0.04 : 0) });
+        lashings.push({ wrap, t0: 56.52 + i * 0.05 + (z > 0 ? 0.03 : 0),
+                        slotX: -0.625 + i * LOG_W, z });
       }
     }
     const raftShadow = blobShadow(root, () => -0.155, 2.0, 1.7, 0.5);
@@ -1182,9 +1185,33 @@ const BeatsC = (() => {
     const coil = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 24),
       new THREE.MeshPhongMaterial({ map: ropeMap, shininess: 2 }));
     coil.rotation.x = Math.PI / 2;
-    coil.position.set(-1.25, 0.03, 0.62);
+    coil.position.set(-0.82, 0.03, 0.55);
     coil.castShadow = true;
     barGroup.add(coil);
+
+    /* Hauling/lashing rope: two painted-rope segments, log-or-wrap
+       -> right hand -> left hand, so every log and lashing moves
+       only while Hugh's black circle hands grip the rope to it. */
+    const pullRope = [0, 1].map(() => {
+      const m = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.017, 0.017, 1, 8),
+        new THREE.MeshPhongMaterial({
+          map: ropeMap, shininess: 2, transparent: true, opacity: 0,
+        }));
+      m.renderOrder = 1.8;
+      m.visible = false;
+      root.add(m);
+      return m;
+    });
+    function layRope(seg, a, b, opacity) {
+      const d = b.clone().sub(a);
+      const len = Math.max(d.length(), 0.001);
+      seg.visible = opacity > 0.02;
+      seg.material.opacity = opacity;
+      seg.position.copy(a).addScaledVector(d, 0.5);
+      seg.scale.set(1, len, 1);
+      seg.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+    }
 
     /* Splash sprites: analytic arcs at pole tip + raft bow corners. */
     const dotMap = softDotTexture();
@@ -1209,6 +1236,7 @@ const BeatsC = (() => {
       /* Per-shot visibility reset. */
       crutch.visible = true;
       pole.visible = false;  // paddle
+      for (const seg of pullRope) seg.visible = false;
       overlays.setVisible(true);
       for (const s of splashes) s.m.visible = false;
 
@@ -1251,24 +1279,33 @@ const BeatsC = (() => {
       raftShadow(raftX, raftZ, 0.35 + 0.65 * afloat);
       // Logs slide/bind into slots during "built a raft".
       for (const log of logs) {
-        const u = ease(log.bindT, log.bindT + 0.42, t);
+        const u = ease(log.bindT, log.bindT + 0.36, t);
         const [sx, sy, sz, srot] = log.start;
         log.g.position.set(
           mix(sx, log.slotX, u),
-          mix(sy, 0, u) + Math.sin(u * Math.PI) * 0.07,
+          mix(sy, 0, u) + Math.sin(u * Math.PI) * 0.04,
           mix(sz, 0, u));
         log.g.rotation.y = srot * (1 - u);
         log.g.visible = true;
+        log.curX = raftX + log.g.position.x;
+        log.curY = log.g.position.y;
       }
-      const bindAll = ease(56.35, 56.85, t);
+      // Cross poles are laid on, not grown: they slide in from
+      // Hugh's side, tilted, and settle onto the logs.
+      const bindAll = ease(56.42, 56.68, t);
       for (const p of crossPoles) {
         p.visible = bindAll > 0.02;
-        p.scale.set(1, Math.max(bindAll, 0.001), 1);
+        p.position.set(-(1 - bindAll) * 0.45,
+                       0.038 + (1 - bindAll) * 0.2, p.position.z);
+        p.rotation.z = Math.PI / 2 + (1 - bindAll) * 0.3;
+        p.scale.set(1, 1, 1);
       }
       for (const l of lashings) {
-        const u = ease(l.t0, l.t0 + 0.22, t);
+        const u = ease(l.t0, l.t0 + 0.18, t);
         l.wrap.visible = u > 0.02;
         l.wrap.scale.setScalar(Math.max(u, 0.001));
+        // Wrap slides along the pole into its slot as he pulls.
+        l.wrap.position.set(l.slotX - (1 - u) * 0.14, 0.01, l.z);
       }
 
       /* ---- Hugh choreography ---- */
@@ -1277,8 +1314,8 @@ const BeatsC = (() => {
       const climb = ease(57.3, 58.21, t);
       const aboard = ease(57.85, 58.21, t);
       const alive = ease(61.47, 62.1, t);
-      const hx = keys(t, 54.93, -1.04, 55.78, -0.74, 56.93, -0.74,
-                      57.3, -0.68, 57.85, -0.12, 58.21, raftX - 0.05,
+      const hx = keys(t, 54.93, -0.92, 55.78, -0.28, 56.93, -0.28,
+                      57.3, -0.24, 57.85, 0.02, 58.21, raftX - 0.05,
                       61.06, 0.12, 62.58, 0.1);
       // Limp gait while approaching (bad right leg drags, crutch bears
       // weight); pole-stroke sway once afloat; breathing on "Alive."
@@ -1288,8 +1325,8 @@ const BeatsC = (() => {
       const strokePh = (t - 58.35) * (TAU / 1.18);
       const poling = ease(58.3, 58.6, t) * (1 - ease(60.75, 61.1, t));
       const breath = Math.sin(t * 2.4) * 0.012 * (0.4 + alive);
-      let hipY = keys(t, 54.93, 0.74, 55.78, 0.74, 56.05, 0.45,
-                      56.75, 0.44, 56.93, 0.52, 57.3, 0.73, 57.8, 0.56,
+      let hipY = keys(t, 54.93, 0.74, 55.78, 0.74, 56.05, 0.42,
+                      56.75, 0.42, 56.93, 0.52, 57.3, 0.73, 57.8, 0.56,
                       58.21, 0.33, 61.06, 0.34, 61.47, 0.36, 62.1, 0.45,
                       62.58, 0.45);
       hipY += limping * (Math.abs(Math.sin(gait)) * 0.03 - 0.02)
@@ -1302,15 +1339,84 @@ const BeatsC = (() => {
         + limping * Math.sin(gait) * 0.02 - pull * 0.05
         + poling * Math.cos(strokePh) * 0.025;
 
-      /* Hands: crutch grip + swing -> lashing circles -> deck press
-         -> pole grips -> resting on lap for "Alive." */
-      const lashPh = (t - 55.95) * (TAU / 0.58);
-      const lashHands = [
-        [-0.1 + Math.cos(lashPh) * 0.1,
-         0.27 + Math.sin(lashPh) * 0.08],
-        [0.5 + Math.cos(lashPh + Math.PI) * 0.12,
-         0.27 + Math.sin(lashPh + Math.PI) * 0.08],
+      /* Hands: crutch grip -> hauling rope log by log -> laying
+         cross poles -> lashing wraps (hands on rope/log throughout)
+         -> deck press climbing aboard -> paddle -> lap, "Alive."
+         Cast forces left hand x<0<right hand x, so grip points are
+         sign-clamped and the rope is laid through the clamped
+         points: contact is exact by construction. */
+      const tug = Math.sin((t - 55.82) * (TAU / 0.33));
+      let ropePts = null;   // [target, rightHand, leftHand] world xy
+      const gripHands = pt => {
+        const dist = Math.hypot(pt[0] - hx, pt[1] - 0.3);
+        const lift = mix(0.1, 0.36, clamp(dist / 0.95));
+        let r = lerp2(pt, [hx + 0.2, lift], 0.52);
+        let l = lerp2(pt, [hx - 0.24, lift + 0.08], 0.8);
+        r = [hx + Math.max(0.09, r[0] - hx + tug * 0.035),
+             Math.max(0.085, r[1] + Math.abs(tug) * 0.02)];
+        l = [hx - Math.max(0.05, hx - l[0] - tug * 0.045),
+             Math.max(0.085, l[1])];
+        ropePts = [pt, r, l];
+        return [[l[0] - hx, l[1]], [r[0] - hx, r[1]]];
+      };
+      // Active log = latest started; rope target blends across the
+      // switch so hands sweep instead of snapping between logs.
+      let ai = 0;
+      logs.forEach((log, i) => { if (t >= log.bindT) ai = i; });
+      const logPt = i => [logs[i].curX,
+                          Math.max(0.07, logs[i].curY + 0.07)];
+      let haulPt = logPt(ai);
+      if (ai > 0) {
+        const sw = ease(logs[ai].bindT, logs[ai].bindT + 0.07, t);
+        haulPt = lerp2(logPt(ai - 1), haulPt, sw);
+      }
+      const haulHands = gripHands(haulPt);
+      // Lashing: right hand works the front wrap (circling it when
+      // in reach, hauling its rope tail when far), left hand presses
+      // the logs steady / holds the tail. Wrap target blends too.
+      let wi = 0;
+      for (let i = 0; i < LOG_N; i++) {
+        if (t >= 56.55 + i * 0.05) wi = i;
+      }
+      const wrapPt = i => [raftX - 0.625 + i * LOG_W, 0.1];
+      let lashPt = wrapPt(wi);
+      if (wi > 0) {
+        const sw = ease(56.55 + wi * 0.05, 56.59 + wi * 0.05, t);
+        lashPt = lerp2(wrapPt(wi - 1), lashPt, sw);
+      }
+      const lashPh = (t - 56.5) * (TAU / 0.35);
+      let lashHands;
+      if (lashPt[0] - hx < 0.72) {
+        const r = [hx + Math.max(0.09, lashPt[0] - hx +
+                     Math.cos(lashPh) * 0.04),
+                   Math.max(0.075, lashPt[1] + Math.sin(lashPh) * 0.035)];
+        const l = [hx - Math.max(0.04, hx - (lashPt[0] - 0.27) +
+                     Math.cos(lashPh + Math.PI) * 0.03),
+                   0.085 + Math.abs(Math.sin(lashPh)) * 0.015];
+        ropePts = [lashPt, r, l];
+        lashHands = [[l[0] - hx, l[1]], [r[0] - hx, r[1]]];
+      } else {
+        lashHands = gripHands(lashPt);
+      }
+      // Laying the front cross pole: right hand on the pole shaft,
+      // left hand pressing the leftmost log, blending into lashing.
+      const poleLayHands = [
+        [-Math.max(0.04, hx - (raftX - 0.62)), 0.085],
+        [Math.max(0.09, raftX - 0.55 + bindAll * 0.3 - hx),
+         0.12 + (1 - bindAll) * 0.18],
       ];
+      const layAmt = ease(56.42, 56.55, t) *
+        (1 - ease(56.58, 56.72, t));
+      const workHands = t < 56.5 ? haulHands
+        : lashHands.map((h, k) => lerp2(h, poleLayHands[k], layAmt));
+      if (t >= 56.5 && layAmt > 0.5) {
+        ropePts = [[raftX - 0.55 + bindAll * 0.3,
+                    0.1 + (1 - bindAll) * 0.18],
+                   [hx + workHands[1][0], workHands[1][1]],
+                   [hx + workHands[0][0], workHands[0][1]]];
+      }
+      const buildAmt = ease(55.78, 55.9, t) *
+        (1 - ease(56.88, 57.02, t));
       const poleHands = [
         [-0.36, 0.5],                        // left hand rests on knee
         [0.52 + Math.cos(strokePh) * 0.11,   // right hand paddles
@@ -1319,17 +1425,29 @@ const BeatsC = (() => {
       let hands = trackPts(t, [
         [54.93, [[-0.42, 0.8], [0.44, 0.94]]],
         [55.78, [[-0.42, 0.78], [0.44, 0.94]]],
-        [56.05, lashHands],
-        [56.62, lashHands],
-        [56.9, [[-0.36, 0.44], [0.38, 0.44]]],
+        [56.05, [[-0.3, 0.2], [0.4, 0.24]]],   // reach to the logs
+        [56.9, [[-0.3, 0.18], [0.42, 0.3]]],   // push off the deck
         [57.3, [[-0.4, 0.72], [0.45, 0.9]]],
-        [57.8, [[-0.44, 0.2], [0.44, 0.2]]],
+        [57.8, [[-0.2, 0.1], [0.55, 0.1]]],    // deck press
         [58.21, poleHands],
         [61.06, poleHands],
         [61.47, [[-0.26, 0.37], [0.28, 0.39]]],
         [62.58, [[-0.26, 0.39], [0.28, 0.41]]],
       ]);
-      if (kneel > 0.5 && t > 56.0 && t < 56.66) hands = lashHands;
+      if (buildAmt > 0) {
+        hands = hands.map((h, k) => lerp2(h, workHands[k], buildAmt));
+      }
+      // Climb aboard: both hands press the log deck (world-fixed
+      // points on the raft) while his weight shifts over it.
+      const pressAmt = ease(57.45, 57.75, t) *
+        (1 - ease(58.0, 58.25, t));
+      if (pressAmt > 0) {
+        const deck = [
+          [-Math.max(0.04, hx - (raftX - 0.48)), 0.075 + bob],
+          [Math.max(0.09, raftX + 0.3 - hx), 0.075 + bob],
+        ];
+        hands = hands.map((h, k) => lerp2(h, deck[k], pressAmt));
+      }
       if (poling > 0.5) hands = poleHands;
       hands = hands.map(h => [h[0], h[1] + aboard * bob]);
       const feet = trackPts(t, [
@@ -1338,10 +1456,21 @@ const BeatsC = (() => {
         [56.05, [[-0.3, 0.05], [0.34, 0.05]]],   // kneel: one knee down
         [56.93, [[-0.3, 0.05], [0.34, 0.05]]],
         [57.3, [[-0.26, 0.05], [0.26, 0.05]]],
-        [57.8, [[-0.3, 0.05], [0.32, 0.18]]],    // step up onto raft
+        [57.8, [[-0.3, 0.05], [0.32, 0.06]]],    // step onto the deck
         [58.21, [[-0.24, 0.06], [0.22, 0.06]]],  // seated on logs
         [62.58, [[-0.24, 0.06], [0.22, 0.06]]],
       ]).map(f => [f[0], f[1] + aboard * bob]);
+      const stepAmt = ease(57.45, 57.75, t);
+      if (stepAmt > 0) {                     // right foot plants deck
+        feet[1] = lerp2(feet[1],
+          [Math.max(0.08, raftX + 0.3 - hx), 0.06 + bob], stepAmt);
+      }
+      const swingAmt = ease(57.85, 58.15, t);
+      if (swingAmt > 0) {                    // left foot swings aboard
+        feet[0] = lerp2(feet[0],
+          [-Math.max(0.05, hx - (raftX - 0.32)), 0.06 + bob], swingAmt);
+        feet[0][1] += Math.sin(swingAmt * Math.PI) * 0.12;
+      }
       if (limping > 0.03) {                  // gait foot lifts
         feet[0][1] += Math.max(0, Math.sin(gait)) * 0.13 * limping;
         feet[1][1] += Math.max(0, Math.sin(gait + Math.PI)) *
@@ -1371,6 +1500,13 @@ const BeatsC = (() => {
         yaw: keys(t, 54.93, 0.18, 56.05, 0.05, 58.45, 0.22, 62.58, 0.1),
       }, camera);
       overlays.update(hx, hipY, lean, feet, seatedOf(hipY));
+      if (ropePts && buildAmt > 0.02) {
+        const [pt, r, l] = ropePts;
+        layRope(pullRope[0], V(pt[0], pt[1], raftZ + 0.52),
+                V(r[0], r[1], 0.14), buildAmt);
+        layRope(pullRope[1], V(r[0], r[1], 0.14),
+                V(l[0], l[1], 0.14), buildAmt);
+      }
 
       /* Crutch: in right hand while limping/standing, leaned on the
          logs while lashing, laid on the raft once aboard (front-left
@@ -1381,23 +1517,22 @@ const BeatsC = (() => {
                          0.1 * limping];
       if (t < 55.85) {
         placeCrutch(crutch, handR, gaitTip);
-      } else if (t < 56.95) {                // leaned against the logs
+      } else if (t < 56.95) {                // leaned on the bar, clear
         const u = ease(55.85, 56.1, t);
         placeCrutch(crutch,
-          lerp2(handR, [raftX - 0.52, 0.78], u),
-          lerp2(gaitTip, [raftX - 0.78, 0.02], u), 0.16);
-      } else if (t < 57.95) {                // back in hand to climb
+          lerp2(handR, [-0.88, 0.74], u),
+          lerp2(gaitTip, [-1.08, 0.02], u), 0.16);
+      } else if (t < 57.45) {                // back in hand, stands
         const u = ease(56.95, 57.25, t);
         placeCrutch(crutch,
-          lerp2([raftX - 0.52, 0.78], handR, u),
-          lerp2([raftX - 0.78, 0.02],
-                [hx + 0.6, 0.02 + climb * 0.1], u), 0.14);
-      } else {                               // laid on the raft
-        const u = ease(57.95, 58.3, t);
+          lerp2([-0.88, 0.74], handR, u),
+          lerp2([-1.08, 0.02], [hx + 0.6, 0.02], u), 0.14);
+      } else {                               // laid on raft, hands free
+        const u = ease(57.45, 57.85, t);
         const layHand = [raftX - 0.58, 0.1 + bob];
         const layTip = [raftX - 0.18, 0.07 + bob];
-        placeCrutch(crutch, lerp2(handR, layHand, u),
-          lerp2([hx + 0.6, 0.12], layTip, u), mix(0.14, 0.52, u));
+        placeCrutch(crutch, lerp2([0.27, 0.88], layHand, u),
+          lerp2([0.36, 0.02], layTip, u), mix(0.14, 0.52, u));
       }
 
       /* Paddle: shaft tangent to the right black circle hand, blade
@@ -1505,13 +1640,13 @@ const BeatsC = (() => {
         scene.background = new THREE.Color(0x63c3f2);
         scene.fog = new THREE.Fog(0xa9d2e8, 9.5, 31);
       }
-      return 0.70;
+      return 0.82;   // caption sits on the water, clear of the raft
     }
     pose({ t: 54.93 }, new THREE.PerspectiveCamera(45, 9 / 16, 0.05, 160));
     return {
       name: 'river', root,
       props: ['raft', 'river', 'crutch', 'paddle', 'fort-kiowa-distant'],
-      captionY: 0.70, pose, checks: makeChecks(() => last),
+      captionY: 0.82, pose, checks: makeChecks(() => last),
     };
   }
 
@@ -1572,13 +1707,13 @@ const BeatsC = (() => {
     /* Sparse era dressing at the edges — nothing crosses the actors'
        silhouettes, no bottom-foreground grass (yard dirt + stones). */
     const barrelMap = barrelTexture(6501);
-    card(barrelMap, 0.5, 0.7, root, 1.95, 0.35, -1.65, true);
-    card(barrelMap, 0.46, 0.64, root, 2.42, 0.32, -1.85, true);
+    card(barrelMap, 0.5, 0.7, root, 2.32, 0.35, -1.8, true);
+    card(barrelMap, 0.46, 0.64, root, 2.76, 0.32, -1.95, true);
     card(barrelMap, 0.44, 0.62, root, -2.35, 0.31, -1.8, true);
     const crateMap = crateTexture(6551);
     card(crateMap, 0.62, 0.62, root, -2.15, 0.31, -1.35, true);
     card(crateMap, 0.5, 0.5, root, -2.08, 0.87, -1.42, true);
-    card(woodpileTexture(6601), 1.35, 0.8, root, 2.75, 0.4, -2.15, true);
+    card(woodpileTexture(6601), 1.35, 0.8, root, 3.05, 0.4, -2.2, true);
     const tuftMap = tuftTexture(6651);
     const rockMap = rockTexture(6701);
     const sr = random(6801);
@@ -1731,7 +1866,7 @@ const BeatsC = (() => {
       /* ---- Companions: casual talk -> freeze, jaws drop, step
               back, hands up -> still shocked through the finale ---- */
       const compStates = companions.map((c, i) => {
-        const baseX = i === 0 ? 0.34 : 1.02;
+        const baseX = i === 0 ? 0.4 : 1.18;
         const tremble = Math.sin(t * 23 + i * 2.1) * 0.006 * shock;
         const cx = baseX + shock * (i === 0 ? 0.1 : 0.11) + tremble;
         const talk = (1 - shock) * Math.sin(t * 3.4 + i * 2.4);
@@ -1796,12 +1931,12 @@ const BeatsC = (() => {
       /* Camera: push-in on the shock, reframe to Hugh upright for
          the last line, hold. fov 45 throughout. */
       const camPos = V(
-        keys(t, 62.58, 0.14, 64.38, 0.12, 66.02, 0.09, 69.329, 0.06),
-        keys(t, 62.58, 1.38, 65.65, 1.33, 69.329, 1.3),
+        keys(t, 62.58, 0.2, 64.38, 0.18, 66.02, 0.15, 69.329, 0.12),
+        keys(t, 62.58, 1.2, 65.65, 1.16, 69.329, 1.14),
         keys(t, 62.58, 6.8, 64.38, 6.55, 66.02, 6.38, 69.329, 6.28));
       const camAt = V(
-        keys(t, 62.58, 0.14, 64.38, 0.12, 66.02, 0.07, 69.329, 0.05),
-        keys(t, 62.58, 1.07, 66.02, 1.09, 69.329, 1.1), 0);
+        keys(t, 62.58, 0.2, 64.38, 0.18, 66.02, 0.13, 69.329, 0.11),
+        keys(t, 62.58, 1.1, 66.02, 1.12, 69.329, 1.13), 0);
       frameCamera(camera, camAt, camPos, 45);
 
       let contactError = state.contactError;

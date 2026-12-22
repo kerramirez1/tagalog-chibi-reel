@@ -53,10 +53,12 @@ const BeatsA = (() => {
     return part;
   }
   /* World shell: own root + Wilderness set + projected checks.
-     Foreground corner grass clumps stay hidden in these worlds and
-     cameras sit lower with the target raised (pitch up) versus the
-     first integrated pass, so the ground plane foreshortens and the
-     bottom of frame reads as clearing dirt, not a grass wall.
+     Foreground corner grass clumps stay hidden in these worlds.
+     Polish pass (0.30s proofs): cameras sit lower still with the
+     target raised further (pitch up) and a touch farther back, so
+     feet land near 76% of frame height instead of 72%, the near
+     grass band (z>2) is pushed to the bottom edge, and captions at
+     captionY 0.835 clear the boots instead of sitting on them.
      Framing rule (correction pass): every named actor fully inside
      |NDC x| <= ~0.88 with margin while they are meant to be read;
      only entrances/exits cross an edge, and only while leaving. */
@@ -233,13 +235,13 @@ const BeatsA = (() => {
 
   /* ================= hook: T1 injuries, 0.00-11.35 ================= */
   function buildHook(scene) {
-    const W = shell(scene, 'hook', 0.72,
+    const W = shell(scene, 'hook', 0.835,
       ['hugh-injured', 'bear-departing', 'companion-0', 'companion-1',
        'torn-collar', 'torn-back-panel']);
     const hugh = Cast.makeHugh();
     const inj = injuryPanels(hugh);
     const bear = Cast.makeBear({ scale: 0.84, name: 'bear-departing',
-                                 facing: -1 });
+                                 facing: -1, headScale: 1.12 });
     const c0 = Companions.makeCompanion(0);
     const c1 = Companions.makeCompanion(1);
     W.root.add(hugh.root, bear.root, c0.root, c1.root);
@@ -325,15 +327,17 @@ const BeatsA = (() => {
       inj.back.scale.set(bs, bs, 1);
       inj.back.rotation.z = 0.10 + 0.10 * ribPulse;
 
-      /* Bear departing at the right edge, gone before "broken".
-         Pulled back/left so its body reads behind c0 at t=0 instead
-         of starting as a cropped flank; it still exits right. */
+      /* Bear departing right, gone before "broken". Proof defect at
+         0.00: snout cropped at the right edge, head half out of
+         frame, flank hidden behind c0. Start farther left (bx 0.48)
+         so the whole head clears c0 and stays inside the frame;
+         it still exits right across 1.2-2.6. */
       if (bear.root.visible) {
-        const bx = keys(t, 0, 0.92, 1.2, 1.26, 2.6, 2.10);
-        bear.root.position.set(bx, ground(bx, -1.65), -1.65);
+        const bx = keys(t, 0, 0.48, 1.2, 0.98, 2.6, 2.10);
+        bear.root.position.set(bx, ground(bx, -1.55), -1.55);
         bear.pose({ run: 0.55, gallop: t * 9.5, jaw: 0.30,
                     headY: -0.06, bob: Math.sin(t * 3.1) * 0.012 });
-        bearShadow(bx, -1.65, 0.7);
+        bearShadow(bx, -1.55, 0.7);
       }
 
       /* Companions look, recoil, shake heads, walk out opposite.
@@ -364,7 +368,7 @@ const BeatsA = (() => {
           lean: k.dir * -0.05 * pulse(t, 2.9, 3.4, 4.1)
                 + k.dir * 0.04 * walkAmp,
           hands: blendPts(trackPts(t, k.hands), wp.hands, walkAmp),
-          feet: blendPts([[-0.20, 0.05], [0.22, 0.05]], wp.feet,
+          feet: blendPts([[-0.155, 0.05], [0.175, 0.05]], wp.feet,
                          walkAmp),
           fear: keys(t, 0, 0.78, 4.3, 0.72, 6.2, 0.62, 8.6, 0.42,
                      11.35, 0.30),
@@ -387,11 +391,11 @@ const BeatsA = (() => {
          land on each injury line. */
       frame(camera,
         keys(t, 0, -0.02, 8.30, -0.04, 11.35, -0.14) + 0.06 * ribPulse,
-        keys(t, 0, 1.22, 8.30, 1.18, 11.35, 1.02)
+        keys(t, 0, 1.44, 8.30, 1.40, 11.35, 1.24)
           - 0.06 * legPulse + 0.04 * throatPulse,
         keys(t, 0, 0.02, 8.30, -0.02, 11.35, -0.10),
-        keys(t, 0, 1.02, 8.30, 0.98, 11.35, 1.02),
-        keys(t, 0, 6.95, 4.00, 6.80, 8.30, 6.55, 11.35, 5.55)
+        keys(t, 0, 0.90, 8.30, 0.86, 11.35, 0.88),
+        keys(t, 0, 7.10, 4.00, 6.95, 8.30, 6.70, 11.35, 5.70)
           - 0.10 * throatPulse - 0.06 * legPulse);
       W.finish(state, plant);
       return W.captionY;
@@ -401,7 +405,7 @@ const BeatsA = (() => {
 
   /* ================= hunt: T2a, 11.35-15.50 ================= */
   function buildHunt(scene) {
-    const W = shell(scene, 'hunt', 0.70, ['rifle']);
+    const W = shell(scene, 'hunt', 0.835, ['rifle']);
     const hugh = Cast.makeHugh();
     const rifle = Cast.makeRifle();
     W.root.add(hugh.root, rifle);
@@ -458,16 +462,17 @@ const BeatsA = (() => {
       rifle.position.copy(grip).addScaledVector(perp, 0.088);
       rifle.rotation.z = aim;
 
-      /* Tracking reframe alongside, lower and pitched up so the
-         foreground grass band shrinks (was a flat cam y 1.24); the
-         height eases back up by 15.50 to settle near the attack
-         world's opening camera, so the cut does not jump. */
+      /* Tracking reframe alongside, low and pitched up (polish
+         pass) so the foreground grass band shrinks; by 15.50 the
+         camera eases partway back toward the attack world's
+         opening height so the cut does not jump — the attack
+         agent must match this pitch or the cut will still step. */
       frame(camera,
         keys(t, 11.35, -0.58, 13.25, -0.30, 15.50, 0.19),
-        keys(t, 11.35, 1.16, 14.25, 1.12, 15.50, 1.10),
+        keys(t, 11.35, 1.38, 14.25, 1.34, 15.50, 1.30),
         keys(t, 11.35, -0.52, 13.25, -0.16, 15.50, 0.30),
-        keys(t, 11.35, 1.04, 14.25, 1.00, 15.50, 1.26),
-        keys(t, 11.35, 6.25, 15.50, 6.35));
+        keys(t, 11.35, 0.92, 14.25, 0.88, 15.50, 1.02),
+        keys(t, 11.35, 6.40, 15.50, 6.45));
       W.finish(state, 0);
       return W.captionY;
     }
@@ -476,13 +481,14 @@ const BeatsA = (() => {
 
   /* ================= rescue: T3, 23.20-31.52 ================= */
   function buildRescue(scene) {
-    const W = shell(scene, 'rescue', 0.72,
+    const W = shell(scene, 'rescue', 0.835,
       ['hugh-injured', 'dead-bear', 'companion-0', 'companion-1',
        'shooter-rifle', 'hugh-rifle', 'gear-bundle', 'muzzle-flash',
        'smoke', 'torn-collar', 'torn-back-panel']);
     const hugh = Cast.makeHugh();
     const inj = injuryPanels(hugh);
-    const bear = Cast.makeBear({ scale: 0.84, name: 'dead-bear' });
+    const bear = Cast.makeBear({ scale: 0.84, name: 'dead-bear',
+                                 headScale: 1.12 });
     const c0 = Companions.makeCompanion(0);
     const c1 = Companions.makeCompanion(1);
     const shooterRifle = Cast.makeRifle();
@@ -496,26 +502,26 @@ const BeatsA = (() => {
     const bearShadow = blobShadow(W.root, ground, 2.0, 0.85, 0.55);
 
     const C0_HANDS = [
-      [23.20, [[-0.46, 0.98], [0.46, 0.98]]],
-      [24.05, [[-0.46, 0.98], [0.46, 0.98]]],
+      [23.20, [[-0.40, 0.96], [0.40, 0.96]]],
+      [24.05, [[-0.40, 0.96], [0.40, 0.96]]],
       [24.38, [[-0.44, 1.20], [-0.20, 1.31]]],  // aim at the bear
       [24.95, [[-0.44, 1.14], [-0.18, 1.24]]],  // recoil settle
       [25.55, [[-0.46, 0.95], [0.42, 0.92]]],   // lower rifle
-      [26.05, [[-0.52, 0.80], [0.36, 0.46]]],   // kneel, check breath
-      [27.35, [[-0.52, 0.80], [0.36, 0.46]]],
-      [28.05, [[-0.46, 0.98], [0.46, 0.98]]],   // stand, step back
-      [29.15, [[-0.46, 0.98], [0.46, 0.98]]],
+      [26.05, [[-0.34, 0.50], [0.28, 0.42]]],   // kneel: hand on own
+      [27.35, [[-0.34, 0.50], [0.28, 0.42]]],   // knee, never on Hugh's face
+      [28.05, [[-0.40, 0.96], [0.40, 0.96]]],   // stand, step back
+      [29.15, [[-0.40, 0.96], [0.40, 0.96]]],
       [29.60, [[-0.48, 0.85], [-0.12, 0.20]]],  // bend, take rifle
       [30.05, [[-0.48, 0.85], [0.40, 0.90]]],
       [31.52, [[-0.48, 0.85], [0.40, 0.90]]],
     ];
     const C1_HANDS = [
-      [23.20, [[-0.44, 0.82], [0.44, 0.82]]],
-      [25.55, [[-0.44, 0.82], [0.44, 0.82]]],
+      [23.20, [[-0.39, 0.80], [0.39, 0.80]]],
+      [25.55, [[-0.39, 0.80], [0.39, 0.80]]],
       [26.05, [[-0.42, 0.58], [0.48, 0.62]]],   // crouch, reach in
       [27.35, [[-0.42, 0.58], [0.48, 0.62]]],
-      [28.05, [[-0.44, 0.82], [0.44, 0.82]]],
-      [29.25, [[-0.44, 0.82], [0.44, 0.82]]],
+      [28.05, [[-0.39, 0.80], [0.39, 0.80]]],
+      [29.25, [[-0.39, 0.80], [0.39, 0.80]]],
       [29.75, [[-0.40, 0.70], [0.24, 0.26]]],   // bend, take gear
       [30.20, [[-0.38, 0.98], [0.42, 0.80]]],   // gear on shoulder
       [31.52, [[-0.38, 0.98], [0.42, 0.80]]],
@@ -571,7 +577,11 @@ const BeatsA = (() => {
          settles (~25.17) every term is constant — no bob, jaw shut,
          head down, body slumped — so the corpse reads clearly still
          while the companions check Hugh. Cubs are gone (T2b only). */
-      const bx = 0.50, bz = -1.32;
+      // Proof defect at 24.62: bear head hidden behind Hugh's head,
+      // snout at his ear, pale flank oval dominating centre frame.
+      // Shifted right/back so the head reads between Hugh and the
+      // shooter and the flank sits partly behind the shooter.
+      const bx = 0.74, bz = -1.42;
       bear.root.position.set(bx, ground(bx, bz) - 0.26 * drop, bz);
       bear.root.rotation.z = -0.20 * drop;
       bear.pose({
@@ -602,8 +612,8 @@ const BeatsA = (() => {
       const c0hip = keys(t, 23.20, 0.83, 25.75, 0.83, 26.15, 0.46,
                          27.35, 0.46, 28.05, 0.83, 29.30, 0.83,
                          29.70, 0.62, 30.15, 0.83, 31.52, 0.83);
-      const c1x = keys(t, 23.20, -1.85, 24.50, -0.88, 26.05, -0.84,
-                       27.35, -0.84, 28.05, -0.92, 29.75, -0.82,
+      const c1x = keys(t, 23.20, -1.85, 24.50, -0.90, 26.05, -0.92,
+                       27.35, -0.92, 28.05, -0.94, 29.75, -0.84,
                        30.20, -0.94, 31.52, -1.95);
       const c1hip = keys(t, 23.20, 0.69, 25.75, 0.69, 26.15, 0.52,
                          27.35, 0.52, 28.05, 0.69, 29.40, 0.69,
@@ -613,7 +623,7 @@ const BeatsA = (() => {
       const comp = [
         { c: c0, hands: C0_HANDS, x: c0x, z: c0z, hip: c0hip, dir: 1,
           gazeIn: -0.7, phase: (t - 23.20) * 8.2 },
-        { c: c1, hands: C1_HANDS, x: c1x, z: -0.42, hip: c1hip,
+        { c: c1, hands: C1_HANDS, x: c1x, z: -0.55, hip: c1hip,
           dir: -1, gazeIn: 0.7, phase: (t - 23.20) * 8.2 + 2.4 },
       ];
       const compHands = [];
@@ -634,7 +644,7 @@ const BeatsA = (() => {
           lean: k.dir * -0.06 * pulse(t, 25.8, 26.4, 27.6)
                 + k.dir * 0.04 * walkAmp,
           hands,
-          feet: blendPts([[-0.20, 0.05], [0.22, 0.05]], wp.feet,
+          feet: blendPts([[-0.155, 0.05], [0.175, 0.05]], wp.feet,
                          walkAmp),
           fear: keys(t, 23.20, 0.85, 24.62, 0.80, 26.2, 0.55,
                      28.4, 0.38, 31.52, 0.28),
@@ -719,17 +729,17 @@ const BeatsA = (() => {
       gear.rotation.z = mix(0.08, -0.14, takeGear);
 
       /* Reframe per beat: wide enough at the shot and breath-check
-         for Hugh + bear + both companions with margin, lower and
-         pitched up against the grass band, wide alone end. (Was
-         z 5.95->5.62->5.38 at cam y ~1.27: companions cropped.) */
+         for Hugh + bear + both companions with margin, low and
+         pitched up against the grass band (polish pass), wide
+         alone end. */
       frame(camera,
         keys(t, 23.20, -0.02, 24.62, 0.00, 26.40, -0.12, 28.40, -0.08,
              31.52, -0.28),
-        keys(t, 23.20, 1.24, 26.40, 1.16, 31.52, 1.10),
+        keys(t, 23.20, 1.46, 26.40, 1.38, 31.52, 1.32),
         keys(t, 23.20, 0.02, 24.62, 0.04, 26.40, -0.06, 31.52, -0.16),
-        keys(t, 23.20, 1.06, 26.40, 1.00, 31.52, 1.08),
-        keys(t, 23.20, 7.05, 24.62, 6.90, 26.40, 6.55, 28.40, 6.60,
-             31.52, 6.55));
+        keys(t, 23.20, 0.94, 26.40, 0.88, 31.52, 0.94),
+        keys(t, 23.20, 7.20, 24.62, 7.05, 26.40, 6.70, 28.40, 6.75,
+             31.52, 6.70));
       W.finish(state, plant);
       return W.captionY;
     }

@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/hugh-glass-proofs.yml'
+      - 'hugh-glass-preview/src/**'
   workflow_dispatch:
 permissions:
   contents: read

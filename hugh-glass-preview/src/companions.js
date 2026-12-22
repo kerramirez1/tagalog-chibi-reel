@@ -265,13 +265,17 @@ const Companions = (() => {
     const body = bundle(root, 0, 0, 0, 'body');
     const headRoot = bundle(root, 0, 0, 0.04, 'head');
     const face = Cast.faceLayer();
-    const coat = layer(body, coatTexture(R), 0.60 * R.w, 0.82 * R.h,
+    const coat = layer(body, coatTexture(R), 0.57 * R.w, 0.82 * R.h,
                        0, 0.30 * R.h, 0, 1);
+    // Head card enlarged vs the first pass (0.80): at reel size the
+    // felt-hat companion's face read small under his brim and narrower
+    // than his coat. Face layer scales with the card so features stay
+    // registered; head still wider than the torso, front/three-quarter.
     const headCard = layer(headRoot, headTexture(R),
-                           0.80 * R.head, 0.80 * R.head, 0, 0, 0, 3);
+                           0.87 * R.head, 0.87 * R.head, 0, 0, 0, 3);
     void headCard;
-    layer(headRoot, face.map, 0.66 * R.head, 0.47 * R.head,
-          0, -0.045 * R.h, 0.016, 4, false);
+    layer(headRoot, face.map, 0.715 * R.head, 0.51 * R.head,
+          0, -0.05 * R.h, 0.016, 4, false);
     const bootMap = bootTexture(R);
     const handR = 0.06;
     const sides = [-1, 1].map(s => {
@@ -282,7 +286,7 @@ const Companions = (() => {
       hand.renderOrder = 2;
       hand.castShadow = true;
       root.add(hand);
-      const boot = layer(root, bootMap, 0.23, 0.155, 0, 0, 0.03, 2);
+      const boot = layer(root, bootMap, 0.25, 0.165, 0, 0, 0.03, 2);
       return { s, arm: limb(root, 0.031), leg: limb(root, 0.036),
                hand, boot };
     });
@@ -314,7 +318,7 @@ const Companions = (() => {
                      1);
       const headTilt = clamp(p.headTilt ?? 0, -0.22, 0.22);
       const headPos = V(lean + clamp(p.headX ?? 0, -0.10, 0.10),
-        hipY + mix(0.88, 0.66, seatedAmt) * R.h - 0.04 * rise +
+        hipY + mix(0.845, 0.64, seatedAmt) * R.h - 0.04 * rise +
           0.03 * stretch + breath - 0.05 * clamp(p.down ?? 0, 0, 1),
         0.04 + 0.03 * rise);
       headRoot.position.copy(headPos);
@@ -362,8 +366,8 @@ const Companions = (() => {
               Math.abs(handTarget.y - plantedY));
           }
         }
-        const elbowPole = V(s * mix(0.9, 0.55, seatedAmt),
-                            mix(-0.75, -0.15, seatedAmt),
+        const elbowPole = V(s * mix(0.58, 0.5, seatedAmt),
+                            mix(-1.0, -0.2, seatedAmt),
                             mix(-0.3, -0.85, seatedAmt));
         const elbow = bend(shoulder, handTarget,
           (0.335 + 0.02 * seatedAmt + 0.015 * rise) * R.h, elbowPole);
@@ -377,7 +381,7 @@ const Companions = (() => {
           mix(Math.abs(feet[i][0]), Math.abs(footSeatX), seatedAmt));
         const footTarget = V(footX, Math.max(feet[i][1], 0.045),
           mix(0.03, i === 0 ? 0.47 : 0.41, seatedAmt));
-        const kneePole = V(s * mix(0.55, 0.22, seatedAmt),
+        const kneePole = V(s * mix(0.34, 0.2, seatedAmt),
                            mix(0.35, 0.65, seatedAmt), 0.9);
         const knee = bend(hip, footTarget,
                           mix(0.43, 0.31, seatedAmt) * R.h, kneePole);
