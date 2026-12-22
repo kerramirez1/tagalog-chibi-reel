@@ -1,0 +1,76 @@
+name: Hugh Glass Proof Frames v14 (20 Jobs)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hugh-glass-proofs.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Chrome (preinstalled on runner)
+        run: which google-chrome || which chromium || which chromium-browser
+      - name: Render proof frames chunk ${{ matrix.chunk }} native 1080x1920
+        working-directory: hugh-glass-preview
+        env:
+          RENDER_BACKEND: cdp
+        run: |
+          mkdir -p proofs
+          TIMES=$(python3 - <<'PY'
+          contacts=[3.20,4.80,6.90,9.50,14.80,18.85,19.90,20.90,22.30,24.62,26.50,30.00,32.40,34.55,36.80,39.20,42.70,44.10,46.60,49.85,53.40,56.50,57.90,59.50,61.80,64.60,68.80,69.16]
+          grid=[round(i*0.30,2) for i in range(232)]  # 0.00..69.30
+          all_t=sorted(set(grid+contacts))
+          n=len(all_t); per=(n+19)//20; c=${{ matrix.chunk }}
+          print(' '.join(f'{t:.2f}' for t in all_t[c*per:(c+1)*per]))
+          PY
+          )
+          echo "chunk ${{ matrix.chunk }} times: $TIMES"
+          python3 tools/render.py stills proofs $TIMES --size 1080x1920
+          ls proofs | wc -l
+          python3 -c "from PIL import Image" 2>/dev/null || pip install -q pillow
+          python3 - <<'PY'
+          import os
+          from PIL import Image
+          for f in sorted(os.listdir('proofs')):
+              im=Image.open(f'proofs/{f}')
+              assert im.size==(1080,1920), (f,im.size)
+          print('all native 1080x1920 OK', len(os.listdir('proofs')))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hugh-proofs-${{ matrix.chunk }}
+          path: hugh-glass-preview/proofs/*.png
+          retention-days: 7
+  collect:
+    needs: proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hugh-proofs-*
+          path: proofs-all
+          merge-multiple: true
+      - name: Count + zip
+        run: |
+          ls proofs-all | wc -l
+          ls proofs-all | head -5; ls proofs-all | tail -5
+          cd proofs-all && zip -q ../hugh-glass-proofs-030.zip *.png && cd ..
+          ls -lh hugh-glass-proofs-030.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hugh-glass-proofs-030
+          path: hugh-glass-proofs-030.zip
+          retention-days: 14
