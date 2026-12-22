@@ -1,11 +1,6 @@
 name: Hugh Glass Full Preview (20 Chunks)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'hugh-glass-preview/**'
-      - '.github/workflows/hugh-glass-preview.yml'
-  workflow_dispatch:
+  workflow_dispatch:  # push trigger removed: full preview MP4 cancelled per v14
 permissions:
   contents: read
 jobs:
