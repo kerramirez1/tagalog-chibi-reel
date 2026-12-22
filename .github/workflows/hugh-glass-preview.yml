@@ -41,18 +41,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install ffmpeg + Playwright Chromium
+      - name: Check ffmpeg + Chrome (preinstalled on runner)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          pip install playwright
-          playwright install --with-deps chromium
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          which google-chrome || which chromium || which chromium-browser
+          ffmpeg -version | head -1
       - name: Render chunk ${{ matrix.chunk }} preview 540x960/30fps
         working-directory: hugh-glass-preview
         env:
           FPS: "30"
           FRAME_STEP: "2"
-          RENDER_BACKEND: playwright
+          RENDER_BACKEND: cdp
         run: |
           mkdir -p out
           python3 tools/render.py video out/chunk-${{ matrix.chunk }}.mp4 ${{ matrix.start }} ${{ matrix.end }} --size 540x960
@@ -68,8 +67,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Check ffmpeg
+        run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - uses: actions/download-artifact@v4
         with:
           pattern: hugh-chunk-*
