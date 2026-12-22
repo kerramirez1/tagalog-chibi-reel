@@ -218,7 +218,15 @@ const Cast = (() => {
     const body = bundle(root, 0, 0, 0, 'body');
     const headRoot = bundle(root, 0, 0, 0.04, 'head');
     const face = faceLayer();
-    const coat = layer(body, hughCoatTexture(), 0.60, 0.82, 0, 0.30, 0, 1);
+    const coatMap = hughCoatTexture();
+    const coat = layer(body, coatMap, 0.60, 0.82, 0, 0.30, 0, 1);
+    // Seat skirt: the same painted coat, squashed wide and short
+    // behind the legs, faded in only while seated. Its fringe hem
+    // rests ON the dirt (centre y 0.165, hem fringe at y ~0.02), so
+    // the seat visibly contacts the ground around the hips instead
+    // of the torso hovering in a squat over bent legs.
+    const seatSkirt = layer(root, coatMap, 0.94, 0.44, 0, 0.165, -0.035, 0.9);
+    seatSkirt.visible = false;
     const headCard = layer(headRoot, hughHeadTexture(), 0.80, 0.80, 0, 0, 0, 3);
     layer(headRoot, face.map, 0.66, 0.47, 0, -0.045, 0.016, 4, false);
     const bootMap = bootTexture();
@@ -274,15 +282,23 @@ const Cast = (() => {
       // Coat squash: seated, the jacket compresses, spreads at the hem
       // and sinks so the hem rests on the ground instead of floating
       // above splayed legs; mid-rise it dips, at overshoot it stretches.
-      // Seated sink is deep enough that the coat hem/fringe rests on
-      // the dirt at seated hip heights (hem ~= hipY - 0.21), instead
-      // of hovering above the legs; crawl lays the coat along the
-      // hip->shoulder line (centre ~(0.26, hipY + 0.04), pitched
-      // -1.25 rad (18 deg above horizontal) so the collar end leads).
+      // At the seated hip heights choreographed in beats-b (~0.14)
+      // the sink puts the coat fringe at the dirt (fringe ~=
+      // hipY - 0.15) and the seat skirt (below) spreads on the
+      // ground around the hips — butt visibly down, not a hovering
+      // squat; crawl lays the coat along the hip->shoulder line
+      // (centre ~(0.26, hipY + 0.04), pitched -1.25 rad (18 deg
+      // above horizontal) so the collar end leads).
       body.position.set(
         mix(lean * 0.5, 0.0, crawl),
-        mix(hipY - 0.13 * seatAmt, hipY - 0.045, crawl),
+        mix(hipY - 0.165 * seatAmt, hipY - 0.045, crawl),
         mix(0.05 * rise, 0.02, crawl));
+      seatSkirt.visible = seatAmt > 0.03;
+      seatSkirt.position.set(lean * 0.5, mix(0.10, 0.165, seatAmt),
+                             -0.035);
+      seatSkirt.scale.set(mix(0.55, 1, seatAmt),
+                          mix(0.6, 1, seatAmt), 1);
+      seatSkirt.rotation.z = lean * 0.2;
       body.rotation.z = mix(-clamp(p.torsoTilt ?? 0, -0.06, 0.06),
                             -1.25, crawl);
       body.scale.set(
@@ -297,7 +313,7 @@ const Cast = (() => {
       const headPos = V(
         mix(lean + clamp(p.headX ?? 0, -0.08, 0.08),
             0.66 + clamp(p.headX ?? 0, -0.08, 0.08), crawl),
-        mix(hipY + mix(0.88, 0.66, seatAmt) - 0.04 * rise +
+        mix(hipY + mix(0.88, 0.625, seatAmt) - 0.04 * rise +
               0.03 * stretch,
             Math.max(hipY + 0.42, 0.56), crawl) + breath,
         mix(0.04 + 0.03 * rise, 0.07, crawl));
@@ -331,12 +347,12 @@ const Cast = (() => {
       sides.forEach(({ s, arm, leg, hand, boot }, i) => {
         /* Seated target remap (pose-side, so choreography tracks keep
            their wide defensive targets standing): planted hands land
-           beside the hips, not at full arm extension, and feet come
-           in from a wide split to legs extended forward toward camera
-           with a slight left/right asymmetry. Targets only ever move
-           inward, and only as seatedAmt rises, so standing, rifle-grip
-           and bite-contact beats are untouched. */
-        const handSeatX = s * (i === 0 ? 0.34 : 0.37);
+           beside the hips, not at full arm extension, and feet settle
+           to legs extended forward on the dirt with a slight
+           left/right asymmetry. The remap only acts as seatedAmt
+           rises, so standing, rifle-grip and bite-contact beats are
+           untouched. */
+        const handSeatX = s * (i === 0 ? 0.38 : 0.40);
         const seatHandX = s * Math.min(Math.abs(hands[i][0]),
           mix(Math.abs(hands[i][0]), Math.abs(handSeatX), seatAmt));
         // Crawl hands are NOT sign-clamped: both plant ahead of the
@@ -346,7 +362,7 @@ const Cast = (() => {
         const shoulder = V(
           mix(s * mix(0.215, 0.20, seatAmt) + lean * 0.7,
               i === 0 ? 0.42 : 0.58, crawl),
-          mix(hipY + mix(0.44, 0.40, seatAmt) - 0.03 * rise,
+          mix(hipY + mix(0.44, 0.365, seatAmt) - 0.03 * rise,
               hipY + (i === 0 ? 0.17 : 0.15), crawl),
           mix(0.01, i === 0 ? -0.03 : 0.20, crawl));
         const handTarget = V(handX, hands[i][1],
@@ -384,25 +400,19 @@ const Cast = (() => {
           mix(s * 0.11 + lean * 0.5, i === 0 ? -0.04 : 0.06, crawl),
           hipY + 0.02,
           mix(0, i === 0 ? 0.0 : 0.16, crawl));
-        const footSeatX = s * (i === 0 ? 0.23 : 0.17);
-        const seatFootX = s * Math.min(Math.abs(feet[i][0]),
-          mix(Math.abs(feet[i][0]), Math.abs(footSeatX), seatAmt));
+        const footSeatX = s * (i === 0 ? 0.30 : 0.26);
+        // Seated feet move OUT to the seat targets (not only inward):
+        // legs extended forward on the dirt, spread either side of
+        // the seat skirt, broken right leg a touch closer in.
+        const seatFootX = s * mix(Math.abs(feet[i][0]),
+          Math.abs(footSeatX), seatAmt);
         // Crawl feet trail BEHIND the hips (never toward camera):
         // left boot behind its ground knee, broken right boot
         // dragging straight behind on the near side.
         const footX = mix(seatFootX, feet[i][0], crawl);
         const footTarget = V(footX, Math.max(feet[i][1], 0.045),
-          mix(mix(0.03, i === 0 ? 0.47 : 0.41, seatAmt),
+          mix(mix(0.03, i === 0 ? 0.50 : 0.44, seatAmt),
               i === 0 ? 0.02 : 0.22, crawl));
-        // Knees point up-forward seated (bent legs stretched out front),
-        // never down-out into an A-frame; shorter segment length keeps
-        // the knee lift modest so thighs/shins foreshorten naturally
-        // instead of bowing far toward camera. Foot y is preserved, so
-        // the seated kick beats still read.
-        // Crawl knees are driven DOWN to the dirt (short segment +
-        // downward pole): left knee bears weight under/behind the
-        // hip with the shin trailing to the boot; the broken right
-        // shin drags along the ground behind him.
         const kneePole = V(
           mix(s * mix(0.55, 0.22, seatAmt), 0.25, crawl),
           mix(mix(0.35, 0.65, seatAmt), -1, crawl),
@@ -410,6 +420,26 @@ const Cast = (() => {
         const knee = bend(hip, footTarget,
           mix(mix(0.43, 0.31, seatAmt), i === 0 ? 0.26 : 0.37, crawl),
           kneePole);
+        // Seated knees sit LOW on the dirt, halfway out to the boots:
+        // thigh slopes down-forward from the grounded seat, shin
+        // lies along the ground — legs extended/bent on the dirt,
+        // never knees-up in a squat. A raised boot (seated kick)
+        // lifts its knee partway with it.
+        if (seatAmt > 0.01) {
+          knee.lerp(V(s * (i === 0 ? 0.28 : 0.24) + lean * 0.5,
+                      Math.max(0.075, footTarget.y * 0.5),
+                      i === 0 ? 0.30 : 0.26), seatAmt);
+        }
+        // Crawl knees are explicit targets from the choreography
+        // (p.knees = [[x, y, z], [x, y, z]]): the good knee plants
+        // on the dirt UNDER the hip and drives/swings alternately
+        // with the hands, the broken knee drags low behind — a
+        // hands-and-knees crawl, not a belly-drag with straight
+        // legs solved by the IK pole.
+        if (crawl > 0.01 && p.knees && p.knees[i]) {
+          knee.lerp(V(p.knees[i][0], p.knees[i][1],
+                      p.knees[i][2] ?? knee.z), crawl);
+        }
         if (crawl > 0.5) knee.y = Math.max(knee.y, 0.045);
         kneeWorld[i].copy(knee).add(root.position);
         leg(hip, knee, footTarget.clone().add(V(0, 0.035, 0)));
@@ -480,6 +510,16 @@ const Cast = (() => {
       const x = 250 + i * 76, y = 128 - Math.abs(i - 2.5) * 13;
       path(`M${x} ${y} L${x + 52} ${y - 6} L${x + 14} ${y - 34} Z`, o.dark);
     }
+    return map;
+  }
+  /* Painted X eye for the carcass pose (polish pass 3): cream halo
+     under an ink X so it reads on brown fur at reel size. Laid over
+     the dimensional eye as a canvas panel — painted-canvas lock. */
+  function deadEyeTexture() {
+    const { ctx: c, map } = sheet(256);
+    const { line } = artist(c);
+    line('M54 54 L202 202 M202 54 L54 202', '#f3ead2', 40);
+    line('M54 54 L202 202 M202 54 L54 202', INK, 22);
     return map;
   }
   function makeBear(o = {}) {
@@ -579,8 +619,13 @@ const Cast = (() => {
     }
     const eye = ball(head, new THREE.MeshBasicMaterial({ color: 0x1c1008 }),
                      -0.16, 0.08, 0.235, 0.04, 0.047, 0.03);
-    ball(head, new THREE.MeshBasicMaterial({ color: 0xffffff }),
-         -0.175, 0.098, 0.262, 0.013, 0.015, 0.01);
+    const eyeGlint = ball(head,
+      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      -0.175, 0.098, 0.262, 0.013, 0.015, 0.01);
+    // X eye panel, faded in by pose({dead}) as the open eye closes.
+    const deadEye = layer(head, deadEyeTexture(), 0.18, 0.18,
+                          -0.16, 0.08, 0.275, 4, false);
+    deadEye.visible = false;
     const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.13, 3, 8),
       darkMat);
     brow.position.set(-0.16, 0.17, 0.24);
@@ -602,44 +647,92 @@ const Cast = (() => {
     }
 
     function pose(p = {}) {
-      const rear = clamp(p.rear ?? 0);
-      const run = clamp(p.run ?? 0);
+      /* Polish pass 3 carcass pose: dead 0..1 collapses the bear in
+         place — body squashes to a low mound (top ~0.63 local vs
+         ~1.40 alive), head drops cheek-to-ground with the snout
+         down, legs fold flat along the dirt, open eye closes and
+         the painted X eye fades in. No standing legs, no head-up
+         profile, nothing moves once dead reaches 1. Callers drive
+         it with the shot's drop ease (rescue) or hold it at 1 for
+         the whole beat (hook); the bear never translates. */
+      const dead = clamp(p.dead ?? 0);
+      const rear = clamp(p.rear ?? 0) * (1 - dead);
+      const run = clamp(p.run ?? 0) * (1 - dead);
       const g = p.gallop ?? 0;
       rig.rotation.z = -rear * 0.60;
-      b.position.y = (p.bob ?? 0) + Math.abs(Math.sin(g)) * 0.07 * run;
-      bodyG.rotation.z = Math.sin(g) * 0.045 * run - rear * 0.08;
-      head.position.set(-0.84 + (p.headX ?? 0),
-        1.06 + (p.headY ?? 0) + Math.sin(g + 0.6) * 0.03 * run, 0.02);
-      head.rotation.z = (p.headTilt ?? 0) + rear * 0.30;
-      const jawOpen = clamp(p.jaw ?? 0.35);
+      b.position.y = ((p.bob ?? 0) +
+        Math.abs(Math.sin(g)) * 0.07 * run) * (1 - dead) - 0.015 * dead;
+      bodyG.scale.set(1 + 0.07 * dead, 1 - 0.48 * dead, 1 + 0.18 * dead);
+      bodyG.position.y = -0.10 * dead;
+      bodyG.rotation.z = Math.sin(g) * 0.045 * run - rear * 0.08 +
+                         0.05 * dead;
+      head.position.set(
+        mix(-0.84 + (p.headX ?? 0), -0.96, dead),
+        mix(1.06 + (p.headY ?? 0) + Math.sin(g + 0.6) * 0.03 * run,
+            0.30, dead),
+        mix(0.02, 0.10, dead));
+      head.scale.set(hs, hs * (1 - 0.12 * dead), hs);
+      head.rotation.set(0.30 * dead, -0.12 * dead,
+        mix((p.headTilt ?? 0) + rear * 0.30, 0.42, dead));
+      eye.scale.y = 0.047 * (1 - 0.88 * dead);
+      eye.visible = dead < 0.85;
+      eyeGlint.visible = dead < 0.35;
+      deadEye.visible = dead > 0.25;
+      deadEye.material.opacity = clamp((dead - 0.25) / 0.5);
+      const jawOpen = mix(clamp(p.jaw ?? 0.35), 0.16, dead);
       jaw.rotation.z = jawOpen * 0.38;
       jaw.position.y = -0.17 - jawOpen * 0.025;
       mouthIn.scale.y = 0.03 + jawOpen * 0.075;
+      brow.rotation.z = mix(1.15, 1.45, dead);   // brow droops shut
+      brow.position.y = mix(0.17, 0.13, dead);
       const plant = (leg, paw, hx, hy, fx, fy) => {
         leg.userData.set(hx, hy, fx, fy + 0.05);
         paw.position.set(fx - 0.03, Math.max(fy, 0.075), paw.position.z);
       };
-      plant(legFarF, pawFarF, -0.38, 0.66,
+      /* Folded carcass legs: hips drop to mound height and paws
+         splay flat along the ground (front pair toward the head,
+         hind pair toward the tail) — no vertical standing leg
+         remains. Near legs come in front of the painted flank
+         (z 0.42 > flank 0.36) so the fold reads instead of hiding
+         behind the mound panel. */
+      const fold = (leg, paw, hx, hy, fx, fy, dhx, dhy, dfx, dfy) =>
+        plant(leg, paw, mix(hx, dhx, dead), mix(hy, dhy, dead),
+              mix(fx, dfx, dead), mix(fy, dfy, dead));
+      fold(legFarF, pawFarF, -0.38, 0.66,
         -0.44 + Math.sin(g + 2.6) * 0.3 * run,
-        0.075 + Math.max(0, Math.cos(g + 2.6)) * 0.16 * run);
-      plant(legFarH, pawFarH, 0.52, 0.68,
+        0.075 + Math.max(0, Math.cos(g + 2.6)) * 0.16 * run,
+        -0.36, 0.30, -0.72, 0.09);
+      fold(legFarH, pawFarH, 0.52, 0.68,
         0.5 + Math.sin(g + 0.8) * 0.3 * run,
-        0.075 + Math.max(0, Math.cos(g + 0.8)) * 0.16 * run);
-      plant(legH, pawH, 0.46, 0.7,
+        0.075 + Math.max(0, Math.cos(g + 0.8)) * 0.16 * run,
+        0.50, 0.30, 0.88, 0.09);
+      legH.position.z = mix(0.16, 0.42, dead);
+      pawH.position.z = mix(0.16, 0.42, dead);
+      fold(legH, pawH, 0.46, 0.7,
         0.44 + Math.sin(g) * 0.32 * run,
-        0.075 + Math.max(0, Math.cos(g)) * 0.18 * run);
-      const swipe = clamp(p.swipe ?? 0);
+        0.075 + Math.max(0, Math.cos(g)) * 0.18 * run,
+        0.44, 0.27, 0.80, 0.10);
+      const swipe = clamp(p.swipe ?? 0) * (1 - dead);
       const pawRaise = Math.max(rear, swipe);
       // Swipe endpoint raised/extended (polish pass 2): the paw now
       // lands at shoulder height, reaching Hugh, instead of dropping
       // to belly height short of him (claw-contact gap).
-      const px = mix(-0.52 + Math.sin(g + 3.4) * 0.3 * run,
-                     -0.72 - swipe * 0.62, pawRaise);
-      const py = mix(0.075 + Math.max(0, Math.cos(g + 3.4)) * 0.18 * run,
-                     1.16 - swipe * 0.48, pawRaise);
-      legF.userData.set(0, 0, px + 0.46, py - 0.74);
-      pawF.position.set(px + 0.46, py - 0.74, 0.01);
-      pawF.rotation.z = -swipe * 0.7 - rear * 0.2;
+      // Near front leg folds flat toward the head when dead: the
+      // shoulder itself drops to mound height and comes in front of
+      // the flank, so the leg lies along the dirt, never propping
+      // the body up. Alive endpoints are unchanged.
+      armF.position.set(mix(-0.46, -0.40, dead),
+                        mix(0.74, 0.30, dead),
+                        mix(0.17, 0.44, dead));
+      const px = mix(mix(-0.52 + Math.sin(g + 3.4) * 0.3 * run,
+                         -0.72 - swipe * 0.62, pawRaise),
+                     -0.88, dead);
+      const py = mix(mix(0.075 + Math.max(0, Math.cos(g + 3.4)) * 0.18 * run,
+                         1.16 - swipe * 0.48, pawRaise),
+                     0.10, dead);
+      legF.userData.set(0, 0, px - armF.position.x, py - armF.position.y);
+      pawF.position.set(px - armF.position.x, py - armF.position.y, 0.01);
+      pawF.rotation.z = mix(-swipe * 0.7 - rear * 0.2, 0.55, dead);
       shadow(0.05, 0, 1);
       return {};
     }

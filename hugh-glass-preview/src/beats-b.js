@@ -665,17 +665,20 @@ const BeatsB = (() => {
       const hx = keys(t, 31.52, -0.08, 33.0, -0.10, 34.61, -0.12,
                       35.6, -0.30, 38.09, -0.36);
       const breathe = Math.sin(t * 2.1) * 0.006 * (0.4 + vast);
-      // Seated hip height is butt-on-dirt height: with the cast
-      // seated sink the coat hem/fringe rests on the ground and the
-      // planted hands brace beside the hips (no floating sit).
-      const hipY = keys(t, 31.52, 0.20, 32.05, 0.21, 32.65, 0.25,
-                        33.73, 0.255, 34.61, 0.25, 35.4, 0.225,
-                        37.53, 0.215, 38.09, 0.215) + breathe;
+      // Seated hip height is butt-on-dirt height (~0.14): with the
+      // cast seated sink + seat skirt the coat fringe and skirt hem
+      // rest on the ground around the hips, legs extended on the
+      // dirt, planted hands bracing beside the seat (no hovering
+      // squat). Sitting up lifts the hips only a touch; the slump
+      // settles back down onto the seat.
+      const hipY = keys(t, 31.52, 0.115, 32.05, 0.125, 32.65, 0.15,
+                        33.73, 0.155, 34.61, 0.15, 35.4, 0.135,
+                        37.53, 0.13, 38.09, 0.13) + breathe;
       // Left hand braces on the ground almost throughout.
       const handL = [
         keys(t, 31.52, -0.38, 33.7, -0.38, 33.95, -0.44, 34.3, -0.44,
              34.61, -0.40, 35.07, -0.39, 38.09, -0.39),
-        keys(t, 31.52, 0.062, 33.7, 0.062, 33.95, 0.74, 34.25, 0.74,
+        keys(t, 31.52, 0.062, 33.7, 0.062, 33.95, 0.62, 34.25, 0.62,
              34.61, 0.10, 35.07, 0.062, 38.09, 0.062),
       ];
       // Right hand does the searching: ground pats, belt pat, empty
@@ -686,8 +689,8 @@ const BeatsB = (() => {
              33.73, 0.20, 33.95, 0.44, 34.25, 0.44, 34.45, 0.21,
              34.61, 0.52, 34.85, 0.44, 35.07, 0.39, 38.09, 0.39),
         keys(t, 31.52, 0.062, 33.04, 0.062, 33.14, 0.20, 33.28, 0.07,
-             33.42, 0.20, 33.56, 0.07, 33.73, 0.42, 33.95, 0.74,
-             34.25, 0.74, 34.45, 0.42, 34.61, 0.16, 34.85, 0.66,
+             33.42, 0.20, 33.56, 0.07, 33.73, 0.20, 33.95, 0.62,
+             34.25, 0.62, 34.45, 0.20, 34.61, 0.16, 34.85, 0.56,
              35.07, 0.062, 38.09, 0.062),
       ];
       const plant = keys(t, 31.52, 1, 32.95, 1, 33.08, 0, 34.95, 0,
@@ -743,12 +746,12 @@ const BeatsB = (() => {
       const camPos = V(
         keys(t, 31.52, 0.0, 33.0, 0.04, 34.61, 0.08, 36.2, 0.30,
              38.09, 0.32),
-        keys(t, 31.52, 1.12, 34.61, 1.10, 36.2, 1.84, 38.09, 1.88),
+        keys(t, 31.52, 1.02, 34.61, 1.00, 36.2, 1.84, 38.09, 1.88),
         keys(t, 31.52, 4.55, 32.65, 4.35, 34.61, 4.50, 36.2, 7.50,
              38.09, 7.70));
       const camAt = V(
         keys(t, 31.52, -0.02, 34.61, 0.02, 36.2, 0.22, 38.09, 0.24),
-        keys(t, 31.52, 0.94, 34.61, 0.94, 36.2, 1.28, 38.09, 1.30),
+        keys(t, 31.52, 0.84, 34.61, 0.84, 36.2, 1.28, 38.09, 1.30),
         0);
       frameCamera(camera, camAt, camPos, mix(44, 46, vast));
 
@@ -863,13 +866,16 @@ const BeatsB = (() => {
     const dirtPatch = bundle(root, -0.02, 0, 0.30, 'dirt-patch');
     mkPanel(groundPatchTexture('dirt', 4501), 2.7, 1.35, dirtPatch,
             0, 0.016, 0, -1.45, { flat: true });
-    // Rock cluster under his reaching hand, not parked behind him.
-    const rocks = bundle(root, 0.42, ground(0.42, -0.05), -0.05, 'rocks');
+    // Rock cluster off to his right and behind the crawl line,
+    // under the reaching hand's plant — shrunk and shifted right/
+    // back so the painted mass no longer fills the frame behind
+    // his torso (49.2-50.4) or swallows his silhouette.
+    const rocks = bundle(root, 0.85, ground(0.85, -0.30), -0.30, 'rocks');
     const rockMap = rockClusterTexture(4601);
-    mkPanel(rockMap, 1.72, 1.07, rocks, 0, 0.46, 0, 0, { shadow: true });
-    const fgRock = mkPanel(rockMap, 0.62, 0.39, root, 1.2, 0.13, 0.78,
+    mkPanel(rockMap, 1.35, 0.84, rocks, 0, 0.34, 0, 0, { shadow: true });
+    const fgRock = mkPanel(rockMap, 0.50, 0.31, root, 1.35, 0.10, 0.78,
                            0.4, { tint: 0xcfd6da });
-    blobShadow(root, ground, 2.0, 0.85, 0.45)(0.42, 0.02);
+    blobShadow(root, ground, 1.6, 0.7, 0.45)(0.85, -0.22);
     const mudPatch = bundle(root, 0.12, 0, 0.32, 'mud-patch');
     mkPanel(groundPatchTexture('mud', 4701), 2.9, 1.45, mudPatch,
             0, 0.016, 0, -1.45, { flat: true });
@@ -1026,15 +1032,18 @@ const BeatsB = (() => {
       // drop ~0.065 while the crutch grip stays put, arm bending.
       const limpBob = Math.abs(Math.sin(limpPh)) * 0.02 * limpAmt
         - Math.pow(Math.max(0, Math.sin(limpPh)), 1.5) * 0.085 * limpAmt;
-      // Crawl hips stay low (0.17, hem/knee on the dirt, torso
-      // pitched near-horizontal by cast crawl mode); seated stops
-      // are butt-on-dirt height (~0.24); the rock scramble crests
-      // at 0.36 and the splint test push-up at 0.44.
-      const hipY = keys(t, 38.09, 0.22, 38.6, 0.17, 41.72, 0.17,
-                        42.16, 0.24, 43.32, 0.24, 45.6, 0.23,
-                        47.3, 0.26, 47.64, 0.44, 48.09, 0.17,
-                        49.35, 0.19, 49.85, 0.36, 50.4, 0.18,
-                        51.22, 0.17, 51.67, 0.24, 52.1, 0.50,
+      // Crawl hips ride at hands-and-knees height (0.235: belly
+      // clear of the dirt, weight on the planting hands and the
+      // good knee under the hip, torso pitched near-horizontal by
+      // cast crawl mode — not a belly-drag); seated stops drop to
+      // butt-on-dirt height (~0.145, seat skirt on the ground);
+      // the rock scramble crests at 0.36 and the splint test
+      // push-up at 0.44.
+      const hipY = keys(t, 38.09, 0.16, 38.6, 0.235, 41.72, 0.235,
+                        42.16, 0.145, 43.32, 0.145, 45.6, 0.14,
+                        47.3, 0.16, 47.64, 0.44, 48.09, 0.235,
+                        49.35, 0.25, 49.85, 0.36, 50.4, 0.24,
+                        51.22, 0.23, 51.67, 0.24, 52.1, 0.50,
                         52.55, 0.72, 54.93, 0.735) + bob + limpBob;
       // Action hands (stops): berries pick/eat, meat tear/eat,
       // splint tying loops, test push-up. Left braces or helps.
@@ -1061,7 +1070,7 @@ const BeatsB = (() => {
              47.64, 0.062, 54.93, 0.062) + tieL[1],
       ];
       const actR = [
-        // pick berries in the bush, hand to mouth (0.12, 0.70 is
+        // pick berries in the bush, hand to mouth (0.12, 0.58 is
         // the mouth at seated hip height), chew; reach meat, tear
         // a piece with the left hand holding, lift, bite, chew;
         // pick stick B, position, hold, tie; grip the cane
@@ -1074,9 +1083,9 @@ const BeatsB = (() => {
              47.64, 0.40, 48.09, 0.39, 51.67, 0.32, 52.02, 0.29,
              52.35, 0.40, 54.93, 0.39) + tieR[0],
         keys(t, 38.09, 0.062, 42.16, 0.30, 42.42, 0.52, 42.60, 0.50,
-             42.78, 0.70, 43.02, 0.70, 43.20, 0.38, 43.50, 0.24,
+             42.78, 0.58, 43.02, 0.58, 43.20, 0.38, 43.50, 0.24,
              43.72, 0.20, 43.95, 0.30, 44.20, 0.38, 44.48, 0.52,
-             44.72, 0.70, 45.02, 0.70, 45.26, 0.18, 45.45, 0.062,
+             44.72, 0.58, 45.02, 0.58, 45.26, 0.18, 45.45, 0.062,
              45.60, 0.14, 45.85, 0.34, 46.08, 0.24, 46.45, 0.24,
              46.55, 0.12, 46.75, 0.26, 46.95, 0.38, 47.15, 0.46,
              47.35, 0.062, 47.64, 0.062, 48.09, 0.062, 51.67, 0.20,
@@ -1096,9 +1105,9 @@ const BeatsB = (() => {
       // planted dwell, alternating plants, both hands ahead of the
       // low hips under the near-horizontal torso.
       const crawlL = [0.50 - 0.22 * reach,
-                      0.062 + liftL * 0.16 + rockLift * (1 - liftL)];
+                      0.062 + liftL * 0.12 + rockLift * (1 - liftL)];
       const crawlR = [0.58 + 0.22 * reach,
-                      0.062 + liftR * 0.16 + rockLift * (1 - liftR)];
+                      0.062 + liftR * 0.12 + rockLift * (1 - liftR)];
       // Limp hands: left swings, right grips the cane at wrap
       // height so the cane tip stays planted on the ground.
       const limpL = [-0.40, 0.58 + Math.sin(limpPh) * 0.09];
@@ -1126,10 +1135,22 @@ const BeatsB = (() => {
       const actFL = [-0.24, 0.05];
       const actFR = [keys(t, 38.09, 0.29, 45.6, 0.26, 47.64, 0.24,
                           54.93, 0.24), 0.05];
-      // Left boot trails behind its ground knee, driving opposite
-      // the right hand; the broken right leg drags straight behind
-      // him on the near side, boot turned out, toe scraping.
-      const crawlFL = [-0.42 + 0.10 * reach, 0.05 + liftR * 0.03];
+      // Knees (explicit cast targets): the good left knee plants
+      // on the dirt UNDER the hip (x -0.15..0.11 around hip x
+      // -0.04), drives back while planted, then lifts and swings
+      // forward again — contralateral with the hands (knee swings
+      // while the right hand reaches). The broken right knee
+      // drags low behind the hip, shin trailing along the ground
+      // to the turned-out boot: bent and trailing, never a
+      // straight belly-drag leg.
+      const crawlKnees = [
+        [-0.02 + 0.13 * reach, 0.05 + liftR * 0.08, 0.02],
+        [-0.30 + 0.04 * Math.sin(crawlPh), 0.05, 0.20],
+      ];
+      // Left boot trails behind its ground knee, toe scraping as
+      // the knee drives; the broken right boot drags behind its
+      // low knee on the near side.
+      const crawlFL = [-0.48 + 0.10 * reach, 0.05 + liftR * 0.04];
       const crawlFR = [-0.64 + 0.03 * Math.sin(crawlPh), 0.045];
       const limpFL = [-0.22 + Math.sin(limpPh) * 0.13,
                       0.05 + Math.max(0, Math.cos(limpPh)) * 0.11];
@@ -1169,6 +1190,7 @@ const BeatsB = (() => {
         hands: [handL, handR],
         feet: [blendFoot(actFL, crawlFL, limpFL),
                blendFoot(actFR, crawlFR, limpFR)],
+        knees: crawlKnees,
         bootTilt: [0.45 * crawlAmt,
                    keys(t, 38.09, 0.3, 47.64, 0.22, 52.25, 0.12,
                         54.93, 0.12) + 0.55 * crawlAmt],
@@ -1246,13 +1268,13 @@ const BeatsB = (() => {
            riding them); wrap bands tie on bottom-to-top
            (46.52/46.68/46.84/47.00) as the hands loop the shin. */
         const bound = V(
-          hx + keys(t, 45.6, 0.17, 47.64, 0.17, 48.09, -0.42,
-                    51.22, -0.42, 51.67, 0.17, 52.55, 0.19, 54.93, 0.19),
-          keys(t, 45.6, 0.22, 47.64, 0.22, 48.09, 0.10, 49.85, 0.17,
-               50.4, 0.10, 51.22, 0.10, 51.67, 0.22, 52.55, 0.30,
+          hx + keys(t, 45.6, 0.23, 47.64, 0.23, 48.09, -0.42,
+                    51.22, -0.42, 51.67, 0.23, 52.55, 0.19, 54.93, 0.19),
+          keys(t, 45.6, 0.20, 47.64, 0.20, 48.09, 0.10, 49.85, 0.17,
+               50.4, 0.10, 51.22, 0.10, 51.67, 0.20, 52.55, 0.30,
                54.93, 0.30),
-          keys(t, 45.6, 0.45, 47.64, 0.45, 48.09, 0.26, 51.22, 0.26,
-               51.67, 0.45, 52.55, 0.10, 54.93, 0.10));
+          keys(t, 45.6, 0.40, 47.64, 0.40, 48.09, 0.26, 51.22, 0.26,
+               51.67, 0.40, 52.55, 0.10, 54.93, 0.10));
         const boundRot = keys(t, 45.6, 0.18, 47.64, 0.18, 48.09, 1.30,
                               51.22, 1.30, 51.67, 0.18, 52.55, 0.10,
                               54.93, 0.10)
@@ -1322,8 +1344,8 @@ const BeatsB = (() => {
         keys(t, 38.09, -0.18, 41.72, 0.32, 42.16, 0.0, 43.32, 0.06,
              45.6, 0.02, 47.64, 0.02, 48.09, -0.14, 51.22, 0.30,
              52.25, 0.16, 54.93, 0.34),
-        keys(t, 38.09, 1.02, 41.72, 1.02, 42.16, 1.08, 43.32, 1.10,
-             45.6, 1.06, 47.64, 1.10, 48.09, 1.02, 51.22, 1.02,
+        keys(t, 38.09, 0.96, 41.72, 0.96, 42.16, 1.00, 43.32, 1.02,
+             45.6, 0.98, 47.64, 1.02, 48.09, 0.96, 51.22, 0.96,
              52.25, 1.40, 54.93, 1.48),
         keys(t, 38.09, 4.45, 41.72, 4.45, 42.16, 4.55, 43.32, 4.70,
              45.6, 4.35, 47.64, 4.50, 48.09, 4.45, 51.22, 4.45,
@@ -1331,8 +1353,8 @@ const BeatsB = (() => {
       const camAt = V(
         keys(t, 38.09, -0.20, 41.72, 0.30, 42.16, -0.02, 43.32, 0.04,
              45.6, 0.0, 48.09, -0.16, 51.22, 0.28, 54.93, 0.32),
-        keys(t, 38.09, 1.0, 41.72, 1.0, 42.16, 1.04, 43.32, 1.04,
-             45.6, 1.0, 47.64, 1.04, 48.09, 1.0, 51.22, 1.0,
+        keys(t, 38.09, 0.92, 41.72, 0.92, 42.16, 0.94, 43.32, 0.94,
+             45.6, 0.92, 47.64, 0.96, 48.09, 0.92, 51.22, 0.92,
              52.25, 1.14, 54.93, 1.18),
         0);
       frameCamera(camera, camAt, camPos,

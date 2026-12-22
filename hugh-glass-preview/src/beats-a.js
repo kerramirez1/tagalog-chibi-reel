@@ -236,12 +236,16 @@ const BeatsA = (() => {
   /* ================= hook: T1 injuries, 0.00-11.35 ================= */
   function buildHook(scene) {
     const W = shell(scene, 'hook', 0.835,
-      ['hugh-injured', 'bear-departing', 'companion-0', 'companion-1',
+      ['hugh-injured', 'dead-bear', 'companion-0', 'companion-1',
        'torn-collar', 'torn-back-panel']);
     const hugh = Cast.makeHugh();
     const inj = injuryPanels(hugh);
-    const bear = Cast.makeBear({ scale: 0.84, name: 'bear-departing',
-                                 facing: -1, headScale: 1.12 });
+    // Polish pass 3: the hook bear is the same carcass as the rescue
+    // end (same spot, head toward Hugh), collapsed dead for the
+    // whole beat. It no longer gallops off at 1.80-2.70 like a
+    // corpse disappearing.
+    const bear = Cast.makeBear({ scale: 0.84, name: 'dead-bear',
+                                 headScale: 1.12 });
     const c0 = Companions.makeCompanion(0);
     const c1 = Companions.makeCompanion(1);
     W.root.add(hugh.root, bear.root, c0.root, c1.root);
@@ -284,7 +288,7 @@ const BeatsA = (() => {
       hugh.root.visible = true;
       c0.root.visible = t < 10.75;
       c1.root.visible = t < 10.75;
-      bear.root.visible = t < 2.75;
+      bear.root.visible = true;   // carcass stays the whole hook
       inj.collar.visible = true;
       inj.back.visible = true;
       W.set.update(t, camera);
@@ -297,7 +301,7 @@ const BeatsA = (() => {
                         pulse(t, 8.55, 9.20, 10.30));
       const tremble = Math.sin(t * 27) * 0.005 * (1 - ease(8.4, 10.6, t));
       const state = hugh.pose({
-        t, x: -0.18 + tremble, hipY: 0.20,
+        t, x: -0.30 + tremble, hipY: 0.20,
         lean: -0.03 - 0.05 * ribPulse,
         torsoTilt: 0.05 * ribPulse,
         headTilt: 0.05 * throatPulse + Math.sin(t * 1.7) * 0.02,
@@ -327,36 +331,42 @@ const BeatsA = (() => {
       inj.back.scale.set(bs, bs, 1);
       inj.back.rotation.z = 0.10 + 0.10 * ribPulse;
 
-      /* Bear departing right, gone before "broken". Polish pass 2:
-         starts left enough (bx 0.32, z -1.65) that the whole head
-         clears c0 and the closer camera, and the exit now runs to
-         bx 3.05 by 2.70 — fully off-frame before the 2.75 hide, so
-         the departure no longer truncates mid-body. */
-      if (bear.root.visible) {
-        const bx = keys(t, 0, 0.32, 1.15, 0.92, 2.05, 1.95, 2.70, 3.05);
-        bear.root.position.set(bx, ground(bx, -1.65), -1.65);
-        bear.pose({ run: 0.55, gallop: t * 9.5, jaw: 0.30,
-                    headY: -0.06, bob: Math.sin(t * 3.1) * 0.012 });
-        bearShadow(bx, -1.65, 0.7);
-      }
+      /* Dead bear collapsed in place behind/right of Hugh for the
+         entire hook (polish pass 3): low mound, head down on the
+         ground toward Hugh, legs folded, X eye — every term
+         constant, no exit, no bob. Same bx/bz as the rescue
+         carcass so the flash-forward and the kill agree. The tall
+         companion stands left of its head in a foreground lane
+         (x ~0.50, z -0.58 vs bear z -2.30) and exits toward the
+         camera-right, so he is never astride the body. */
+      const bx = 0.98, bz = -2.30;
+      bear.root.position.set(bx, ground(bx, bz), bz);
+      bear.root.rotation.z = 0;
+      bear.pose({ dead: 1, run: 0, gallop: 0, jaw: 0.16, bob: 0 });
+      bearShadow(bx + 0.05, bz, 0.85);
 
       /* Companions look, recoil, shake heads, walk out opposite.
-         Pulled inward and back (was x +0.86..0.96 / -0.98..-1.05 at
-         z -0.85/-0.80, hands cropped at both edges): through
-         sentences 1-4 (to 7.95) the widest hand edge projects to
-         |NDC x| <= 0.83, and they only cross an edge during the
-         sentence-5 exit walk (from 8.90). */
+         Polish pass 3 staging vs the carcass: tall c0 shifted left
+         and into a foreground lane (x ~0.50, z -0.58; bear head at
+         x ~0.19, z -2.30) so his legs never straddle the mound,
+         and his exit steps toward camera (z 0.45 by 9.70) before
+         crossing the body's x-span — he passes in front of the low
+         carcass with his feet well below its base line. c1 nudged
+         right to balance the wider camera. Hands stay inside
+         |NDC x| <= ~0.83 through sentence 4; only the exit walks
+         cross an edge. */
       const walkAmp = ease(8.85, 9.20, t) * (1 - ease(10.35, 10.70, t));
       const shake = Math.sin((t - 8.15) * 7.2) * 0.30 *
                     pulse(t, 8.15, 8.65, 9.35);
       const comp = [
         { c: c0, hands: C0_HANDS, stand: 0.83, dir: 1,
-          x: keys(t, 0, 0.74, 2.35, 0.78, 3.80, 0.68, 5.85, 0.76,
-                  7.95, 0.80, 8.90, 0.80, 10.60, 2.35, 11.35, 2.35),
-          z: -1.02, gazeIn: -0.85 },
+          x: keys(t, 0, 0.50, 2.35, 0.54, 3.80, 0.46, 5.85, 0.52,
+                  7.95, 0.56, 8.90, 0.56, 10.60, 2.35, 11.35, 2.35),
+          z: keys(t, 0, -0.58, 8.90, -0.58, 9.70, 0.45, 11.35, 0.45),
+          gazeIn: -0.85 },
         { c: c1, hands: C1_HANDS, stand: 0.69, dir: -1,
-          x: keys(t, 0, -0.80, 2.35, -0.85, 3.80, -0.75, 5.85, -0.82,
-                  7.95, -0.86, 8.90, -0.86, 10.60, -2.35, 11.35, -2.35),
+          x: keys(t, 0, -0.74, 2.35, -0.79, 3.80, -0.69, 5.85, -0.76,
+                  7.95, -0.80, 8.90, -0.80, 10.60, -2.35, 11.35, -2.35),
           z: -0.98, gazeIn: 0.85 },
       ];
       for (const k of comp) {
@@ -384,18 +394,21 @@ const BeatsA = (() => {
         }, camera);
       }
 
-      /* Wider, lower, pitched up (was cam y 1.30->1.17, z 6.15->5.38,
-         target below the camera): the push-in stays gentle while the
-         companions are on screen so nobody drifts to an edge, then
-         closes on Hugh alone after they leave. Small reframes still
-         land on each injury line. */
+      /* Wider, lower, pitched up: the push-in stays gentle while
+         the companions are on screen so nobody drifts to an edge,
+         then closes on Hugh alone after they leave. Polish pass 3:
+         target/cam shifted right and the end push softened
+         (z 6.40 -> 6.15, was 6.25 -> 5.35) so the carcass tail
+         stays in frame beside Hugh to 11.35 instead of cropping
+         away during the close-in. Small reframes still land on
+         each injury line. */
       frame(camera,
-        keys(t, 0, -0.02, 8.30, -0.04, 11.35, -0.14) + 0.06 * ribPulse,
+        keys(t, 0, 0.08, 8.30, 0.06, 11.35, 0.04) + 0.06 * ribPulse,
         keys(t, 0, 1.42, 8.30, 1.38, 11.35, 1.22)
           - 0.06 * legPulse + 0.04 * throatPulse,
-        keys(t, 0, 0.02, 8.30, -0.02, 11.35, -0.10),
+        keys(t, 0, 0.08, 8.30, 0.06, 11.35, 0.02),
         keys(t, 0, 0.72, 8.30, 0.70, 11.35, 0.72),
-        keys(t, 0, 6.25, 4.00, 6.15, 8.30, 6.05, 11.35, 5.35)
+        keys(t, 0, 6.40, 4.00, 6.32, 8.30, 6.25, 11.35, 6.15)
           - 0.10 * throatPulse - 0.06 * legPulse);
       W.finish(state, plant);
       return W.captionY;
@@ -574,53 +587,58 @@ const BeatsA = (() => {
         plant,
       }, camera);
 
-      /* Bear: looming, shot, drops beside Hugh (never on him),
-         then dead still. Pulled left/back (was x 0.72, z -1.18, tail
-         cropped at the right edge) so nose-to-tail stays in frame
-         at the shot and through the breath-check. After the drop
-         settles (~25.17) every term is constant — no bob, jaw shut,
-         head down, body slumped — so the corpse reads clearly still
-         while the companions check Hugh. Cubs are gone (T2b only). */
-      // Proof defect at 24.62: bear head hidden behind Hugh's head,
-      // snout at his ear, pale flank oval dominating centre frame.
-      // Shifted right/back so the head reads between Hugh and the
-      // shooter and the flank sits partly behind the shooter.
-      // Polish pass 2 dead-bear read: shallower sink/tilt and a
-      // higher head rest, shifted right/closer, so head, ears, snout
-      // and legs stay visible beside Hugh instead of a headless
-      // flank mound sunk into the grass.
-      const bx = 0.86, bz = -1.30;
-      bear.root.position.set(bx, ground(bx, bz) - 0.05 * drop, bz);
-      bear.root.rotation.z = -0.12 * drop;
+      /* Bear: looming, shot, collapses beside Hugh (never on him),
+         then dead still. Polish pass 3 (blocking defect: the dead
+         bear stood alive in profile, head up, eye open, worst at
+         30.90-31.50 beside Hugh): the shot's drop ease now drives
+         Cast's carcass pose — body squashes to a low mound, head
+         drops cheek-to-ground toward Hugh, legs fold flat, eye
+         closes to a painted X. The bear never translates: same
+         bx/bz alive, collapsing, and dead, and the same spot as
+         the hook carcass. Pushed back to z -2.30 so nose-to-tail
+         stays in frame and the tall companion's foreground lane
+         (z >= -0.15) is clearly apart from the body — he is never
+         astride it, at the shot, kneeling, or exiting. After the
+         drop settles (~25.17) every term is constant. Cubs are
+         gone (T2b only). */
+      const bx = 0.98, bz = -2.30;
+      bear.root.position.set(bx, ground(bx, bz), bz);
+      bear.root.rotation.z = 0;
       bear.pose({
+        dead: drop,
         run: 0, gallop: 0,
         rear: 0.28 * (1 - drop),
-        jaw: mix(0.72, 0.05, drop),
-        headY: -0.05 - 0.16 * drop,
+        jaw: mix(0.72, 0.16, drop),
+        headY: -0.05 * (1 - drop),
         headX: -0.10 * (1 - drop),
         bob: Math.sin(t * 2.4) * 0.012 * (1 - drop),
       });
-      bearShadow(bx + 0.05, bz, 0.75);
+      bearShadow(bx + 0.05, bz, 0.85);
 
       /* Companions rush in, kneel/check, step back, take rifle+gear,
-         walk out opposite sides. Recomposed tighter (was shooter
-         x 1.36 and c1 x -1.28 at the shot, both cropped, bear
-         squeezed between them): at the shot/kill and through the
+         walk out opposite sides. At the shot/kill and through the
          breath-check every actor — Hugh, dead bear, both companions
          — projects inside |NDC x| <= ~0.87. Only the rush-in entry
-         and the final exit cross an edge. */
+         and the final exit cross an edge.
+         Polish pass 3: tall c0 shifted left and into a foreground
+         lane (shot x 0.92 z -0.15, kneel x 0.34 z 0.05; carcass
+         head x ~0.19, body z -2.30) so he never stands astride the
+         mound, and his exit steps toward camera (z 0.50 by 30.85)
+         before crossing the body's x-span — at 30.90-31.50 he
+         passes in front of the low carcass, feet below its base
+         line, while the mound + X-eye head stay readable beside
+         Hugh. Both arrive fully in frame by ~24.05, kneel clear of
+         Hugh's head, and exit to |x| 2.60 so they are fully out
+         before the 31.40 hide. */
       const rushAmp = ease(23.20, 23.50, t) * (1 - ease(24.00, 24.35, t));
       const exitAmp = ease(30.15, 30.50, t);
       const walkAmp = Math.max(rushAmp, exitAmp);
-      // Polish pass 2 staging: both arrive fully in frame by ~24.05
-      // (no hat/hand crop through the shot), kneel clear of Hugh's
-      // head, and exit to |x| 2.60 so they are fully out before the
-      // 31.40 hide instead of cropping/truncating at 31.20.
-      const c0x = keys(t, 23.20, 1.62, 24.05, 0.98, 25.55, 0.78,
-                       26.05, 0.40, 27.35, 0.40, 28.05, 0.62,
-                       29.60, 0.58, 30.20, 0.72, 31.52, 2.60);
-      const c0z = keys(t, 23.20, -0.55, 25.55, -0.30, 26.05, 0.02,
-                       30.20, -0.05, 31.52, -0.12);
+      const c0x = keys(t, 23.20, 1.62, 24.05, 0.92, 25.55, 0.72,
+                       26.05, 0.34, 27.35, 0.34, 28.05, 0.56,
+                       29.60, 0.52, 30.20, 0.66, 31.52, 2.60);
+      const c0z = keys(t, 23.20, -0.35, 24.05, -0.15, 25.55, -0.10,
+                       26.05, 0.05, 30.20, 0.05, 30.85, 0.50,
+                       31.52, 0.50);
       const c0hip = keys(t, 23.20, 0.83, 25.75, 0.83, 26.15, 0.46,
                          27.35, 0.46, 28.05, 0.83, 29.30, 0.83,
                          29.70, 0.62, 30.15, 0.83, 31.52, 0.83);
@@ -676,7 +694,9 @@ const BeatsA = (() => {
       const slingU = ease(29.55, 30.05, t);
       const grip0 = V(c0x + compHands[0][1][0], compHands[0][1][1],
                       c0z + 0.09);
-      const aim = mix(-0.42, 1.62, aimU) + 0.10 * flinch;
+      // Aim angled down at the bear's head (was 1.62, near-level,
+      // passing over the head now that the bear sits further back).
+      const aim = mix(-0.42, 1.85, aimU) + 0.10 * flinch;
       const perp0 = V(Math.cos(aim), Math.sin(aim), 0);
       const held0 = grip0.clone().addScaledVector(perp0, 0.088);
       shooterRifle.position.set(
@@ -702,14 +722,14 @@ const BeatsA = (() => {
       }
       const smokeDt = t - shot;
       if (smokeDt >= 0 && smokeDt < 1.7) {
-        // Frozen at the shot-time muzzle (-0.05, 1.36): the smoke
+        // Frozen at the shot-time muzzle (-0.12, 0.98): the smoke
         // hangs where the shot was fired while the rifle lowers.
         for (const s of smoke) {
           const u = smokeDt / 1.7;
           s.m.visible = true;
           const d = smokeDt * 0.55 * s.v;
-          s.m.position.set(-0.05 + Math.cos(s.a) * d - 0.22 * u,
-            1.36 + s.up * smokeDt * 0.42 - 0.10 * smokeDt * smokeDt,
+          s.m.position.set(-0.12 + Math.cos(s.a) * d - 0.22 * u,
+            0.98 + s.up * smokeDt * 0.42 - 0.10 * smokeDt * smokeDt,
             0.10 + Math.sin(s.a) * d * 0.35);
           const sc = 0.20 * s.sz * (0.6 + u * 2.6);
           s.m.scale.set(sc, sc, 1);
@@ -747,16 +767,19 @@ const BeatsA = (() => {
 
       /* Reframe per beat: wide enough at the shot and breath-check
          for Hugh + bear + both companions with margin, low and
-         pitched up against the grass band (polish pass), wide
-         alone end. */
+         pitched up against the grass band. Polish pass 3 end: the
+         camera eases back/right as the companions leave (target
+         x -0.02, z 7.05 at 31.52, was -0.28 / 6.70) so the whole
+         carcass — head, mound, tail — stays in frame beside Hugh
+         through 30.90-31.50 instead of cropping at the right. */
       frame(camera,
         keys(t, 23.20, -0.02, 24.62, 0.00, 26.40, -0.12, 28.40, -0.08,
-             31.52, -0.28),
+             31.52, -0.02),
         keys(t, 23.20, 1.46, 26.40, 1.38, 31.52, 1.32),
-        keys(t, 23.20, 0.02, 24.62, 0.04, 26.40, -0.06, 31.52, -0.16),
+        keys(t, 23.20, 0.02, 24.62, 0.04, 26.40, -0.06, 31.52, 0.00),
         keys(t, 23.20, 0.94, 26.40, 0.88, 31.52, 0.94),
         keys(t, 23.20, 7.20, 24.62, 7.05, 26.40, 6.70, 28.40, 6.75,
-             31.52, 6.70));
+             31.52, 7.05));
       W.finish(state, plant);
       return W.captionY;
     }

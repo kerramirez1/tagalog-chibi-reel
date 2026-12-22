@@ -15,7 +15,7 @@ const Worlds = (() => {
 
   const registry = {
     hook:       { captionY: 0.72, built: true,
-                  props: ['companions', 'departing-bear', 'injury-panels'] },
+                  props: ['companions', 'dead-bear', 'injury-panels'] },
     hunt:       { captionY: 0.70, built: true, props: ['rifle'] },
     attack:     { captionY: 0.835, built: true,   // aligned with beats-a
                   props: ['rifle', 'mother-grizzly', 'cub-light', 'cub-dark'] },
@@ -50,15 +50,16 @@ const Worlds = (() => {
     // (incl. rearing tail swing) fits the frame with margin and both
     // cub heads fit left of Hugh; painted fur/flank detail is cast.js.
     const bear = Cast.makeBear({ scale: 0.84, name: 'mother-grizzly' });
+    // Polish pass 3: wider light/dark split so the second cub reads
+    // as its own animal, not a shadow of the first — pale honey cub
+    // in front, near-black-brown cub rearing behind/above it.
     const cubLight = Cast.makeBear({
       scale: 0.44, name: 'cub-light', headScale: 1.18, seed: 2101,
-      body: '#a9763e', dark: '#7d5527', light: '#cfa15f', muzzle: '#e6c48c',
+      body: '#b98548', dark: '#8a5f2c', light: '#dcb273', muzzle: '#eccd96',
     });
     const cubDark = Cast.makeBear({
-      scale: 0.40, name: 'cub-dark', headScale: 1.18, seed: 2202,
-      // lifted a step so the dark cub reads against rock/grass shade,
-      // still clearly darker than the light cub
-      body: '#7d5026', dark: '#54341a', light: '#b0824c', muzzle: '#d3ab76',
+      scale: 0.44, name: 'cub-dark', headScale: 1.18, seed: 2202,
+      body: '#54341a', dark: '#38220e', light: '#7d5527', muzzle: '#b0824c',
     });
     const rifle = Cast.makeRifle();
     root.add(hugh.root, bear.root, cubLight.root, cubDark.root, rifle);
@@ -302,43 +303,40 @@ const Worlds = (() => {
       });
       bearShadow(bx + 0.05, bz, 0.75);
 
-      /* ---- cubs: ON THE GROUND left-behind Hugh, in front of the
-              left-back rock (z > -2.25) so neither is rock-occluded,
-              heads left of Hugh's torso/head at every beat incl. seated.
-              Light cub quadruped in front (z ~-1.3); dark cub behind
-              (z ~-2.15) rearing startled, head stacked above the light
-              cub's — the two read distinct light/dark throughout, never
-              on the mother's back, never occluding Hugh/mother (both
-              behind Hugh's plane). They retreat a step left as Hugh
-              falls toward them. ---- */
-      // Polish pass 2: both cubs grounded and separated in depth and
-      // height, heads clear left of Hugh (never behind him), noses
-      // inside the closer camera. Light cub front (z -0.82) rears a
-      // little; dark cub back-left (z -1.95) rears higher so its head
-      // stacks above/behind the light cub's — two readable cubs.
+      /* ---- cubs: ON THE GROUND left-behind Hugh, heads left of
+              Hugh's torso/head at every beat incl. seated, never on
+              the mother's back, never occluding Hugh/mother. They
+              retreat a step left as Hugh falls toward them. ---- */
+      // Polish pass 3 (second cub was hidden behind the light cub /
+      // rock, only a snout showing): light cub low and quadruped in
+      // front (x -0.80, z -0.78, rear <= 0.25); dark cub offset
+      // left/back (x -1.02, z -1.72) at the same scale, rearing
+      // high (0.72-0.90) so its whole head + chest stack clearly
+      // above/behind the light cub's head, in near-black brown
+      // against the pale cub — two distinct cubs at reel size.
       const cubRun = 0.45 * pulse(t, 1.3, 1.7, 2.6);
-      const cubAX = keys(t, 0, -0.88, 1.3, -0.90, 2.6, -0.93, 4.45, -0.94,
-                         7, -0.95);
-      const cubAZ = keys(t, 0, -0.86, 2.6, -0.82, 7, -0.80);
+      const cubAX = keys(t, 0, -0.80, 1.3, -0.82, 2.6, -0.85, 4.45, -0.86,
+                         7, -0.87);
+      const cubAZ = keys(t, 0, -0.78, 2.6, -0.76, 7, -0.74);
       cubLight.root.position.set(cubAX,
         ground(cubAX, cubAZ)
           + Math.abs(Math.sin(t * 6.2)) * 0.03 * cubRun, cubAZ);
       cubLight.pose({ run: cubRun, gallop: t * 9 + 2,
         jaw: 0.45 + 0.3 * Math.sin(t * 5),
         headY: 0.05 * Math.sin(t * 6.2),
-        rear: keys(t, 0, 0.22, 1.3, 0.34, 2.6, 0.40, 4.45, 0.36,
-                   5.6, 0.44, 7, 0.40) });
-      const cubBX = keys(t, 0, -1.08, 1.3, -1.10, 2.6, -1.13, 4.45, -1.14,
-                         7, -1.15);
-      const cubBZ = keys(t, 0, -2.00, 2.6, -1.95, 7, -1.92);
+        rear: keys(t, 0, 0.12, 1.3, 0.18, 2.6, 0.22, 4.45, 0.20,
+                   5.6, 0.25, 7, 0.22) });
+      const cubBX = keys(t, 0, -1.02, 1.3, -1.04, 2.6, -1.07, 4.45, -1.08,
+                         7, -1.09);
+      const cubBZ = keys(t, 0, -1.72, 2.6, -1.69, 7, -1.66);
       cubDark.root.position.set(cubBX,
         ground(cubBX, cubBZ)
           + Math.abs(Math.sin(t * 7.1 + 1.4)) * 0.03 * cubRun, cubBZ);
       cubDark.pose({ run: cubRun, gallop: t * 10 + 5,
         jaw: 0.4 + 0.3 * Math.cos(t * 4.4),
-        headY: 0.05 * Math.cos(t * 7.1),
-        rear: keys(t, 0, 0.42, 1.3, 0.56, 2.6, 0.64, 3.9, 0.58,
-                   5.05, 0.62, 7, 0.60) });
+        headY: 0.06 + 0.05 * Math.cos(t * 7.1),
+        rear: keys(t, 0, 0.72, 1.3, 0.84, 2.6, 0.90, 3.9, 0.84,
+                   5.05, 0.88, 7, 0.86) });
 
       /* ---- fx: analytic dust arcs, slash, sweat ---- */
       for (const s of sprites) {
