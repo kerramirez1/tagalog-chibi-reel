@@ -267,14 +267,14 @@ const Companions = (() => {
     const face = Cast.faceLayer();
     const coat = layer(body, coatTexture(R), 0.57 * R.w, 0.82 * R.h,
                        0, 0.30 * R.h, 0, 1);
-    // Head card enlarged vs the first pass (0.80): at reel size the
-    // felt-hat companion's face read small under his brim and narrower
-    // than his coat. Face layer scales with the card so features stay
-    // registered; head still wider than the torso, front/three-quarter.
+    // Head card 0.82 (polish pass 2, was 0.87): still wider than the
+    // coat and readable under the brim, but the arrival/exit staging
+    // no longer crops a hat edge or overlaps Hugh's head. Face layer
+    // scales with the card so features stay registered.
     const headCard = layer(headRoot, headTexture(R),
-                           0.87 * R.head, 0.87 * R.head, 0, 0, 0, 3);
+                           0.82 * R.head, 0.82 * R.head, 0, 0, 0, 3);
     void headCard;
-    layer(headRoot, face.map, 0.715 * R.head, 0.51 * R.head,
+    layer(headRoot, face.map, 0.674 * R.head, 0.481 * R.head,
           0, -0.05 * R.h, 0.016, 4, false);
     const bootMap = bootTexture(R);
     const handR = 0.06;

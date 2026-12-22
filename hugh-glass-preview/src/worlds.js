@@ -17,7 +17,7 @@ const Worlds = (() => {
     hook:       { captionY: 0.72, built: true,
                   props: ['companions', 'departing-bear', 'injury-panels'] },
     hunt:       { captionY: 0.70, built: true, props: ['rifle'] },
-    attack:     { captionY: 0.70, built: true,
+    attack:     { captionY: 0.835, built: true,   // aligned with beats-a
                   props: ['rifle', 'mother-grizzly', 'cub-light', 'cub-dark'] },
     rescue:     { captionY: 0.72, built: true,
                   props: ['companions', 'dead-bear', 'rifle', 'gear-bundle'] },
@@ -51,11 +51,11 @@ const Worlds = (() => {
     // cub heads fit left of Hugh; painted fur/flank detail is cast.js.
     const bear = Cast.makeBear({ scale: 0.84, name: 'mother-grizzly' });
     const cubLight = Cast.makeBear({
-      scale: 0.48, name: 'cub-light', headScale: 1.18, seed: 2101,
+      scale: 0.44, name: 'cub-light', headScale: 1.18, seed: 2101,
       body: '#a9763e', dark: '#7d5527', light: '#cfa15f', muzzle: '#e6c48c',
     });
     const cubDark = Cast.makeBear({
-      scale: 0.44, name: 'cub-dark', headScale: 1.18, seed: 2202,
+      scale: 0.40, name: 'cub-dark', headScale: 1.18, seed: 2202,
       // lifted a step so the dark cub reads against rock/grass shade,
       // still clearly darker than the light cub
       body: '#7d5026', dark: '#54341a', light: '#b0824c', muzzle: '#d3ab76',
@@ -81,6 +81,7 @@ const Worlds = (() => {
       { t0: 1.70, x: 1.00, z: -1.35, n: 12, col: 0xcbb083, sp: 0.8, up: 1.5, life: 0.6, size: 0.24 },
       { t0: 2.05, x: 0.75, z: -1.15, n: 12, col: 0xcbb083, sp: 0.8, up: 1.5, life: 0.6, size: 0.24 },
       { t0: 5.05, x: 0.15, z: -0.9, n: 14, col: 0xd8b57e, sp: 0.9, up: 1.7, life: 0.7, size: 0.26 },
+      { t0: 6.02, x: -0.64, z: 0.18, n: 26, col: 0xd8b57e, sp: 1.2, up: 2.1, life: 0.85, size: 0.32 },
     ];
     const sprites = [];
     const sr = random(4242);
@@ -99,7 +100,7 @@ const Worlds = (() => {
     }
     /* Claw slash arcs beside Hugh's right shoulder/arm — never over his
        face/torso. Start high at the raised paw, sweep down-left with it. */
-    const slash = bundle(root, -0.20, 0.94, 0.20, 'claw-slash');
+    const slash = bundle(root, -0.34, 0.88, 0.20, 'claw-slash');
     const slashMats = [];
     for (let i = 0; i < 3; i++) {
       const pts = [];
@@ -143,7 +144,10 @@ const Worlds = (() => {
       [3.05, [[-0.50, 0.09], [0.50, 0.09]]], [3.55, [[-0.40, 0.5], [0.38, 0.46]]],
       [3.95, [[-0.44, 1.28], [0.40, 1.24]]], [4.38, [[-0.46, 1.42], [0.42, 1.36]]],
       [4.72, [[-0.50, 0.10], [0.50, 0.10]]], [5.30, [[-0.52, 0.09], [0.52, 0.09]]],
-      [6.10, [[-0.50, 0.10], [0.50, 0.10]]], [7.0, [[-0.50, 0.10], [0.50, 0.10]]],
+      // repeated knockdown acted: push up off planted hands, throw
+      // them up as the second swipe lands, plant again on the fall
+      [5.72, [[-0.44, 0.42], [0.42, 0.38]]], [5.95, [[-0.48, 1.18], [0.44, 1.12]]],
+      [6.18, [[-0.50, 0.10], [0.50, 0.10]]], [7.0, [[-0.50, 0.10], [0.50, 0.10]]],
     ];
     const FEET = [
       [0.0, [[-0.24, 0.05], [0.16, 0.05]]], [0.55, [[-0.10, 0.05], [0.26, 0.10]]],
@@ -152,7 +156,9 @@ const Worlds = (() => {
       [3.10, [[-0.42, 0.06], [0.40, 0.06]]], [3.60, [[-0.28, 0.05], [0.24, 0.05]]],
       [3.95, [[-0.28, 0.05], [0.26, 0.05]]], [4.45, [[-0.26, 0.12], [0.24, 0.05]]],
       [4.75, [[-0.42, 0.06], [0.40, 0.06]]], [5.25, [[-0.44, 0.30], [0.38, 0.08]]],
-      [5.65, [[-0.40, 0.08], [0.42, 0.34]]], [6.10, [[-0.42, 0.06], [0.40, 0.06]]],
+      [5.65, [[-0.30, 0.05], [0.28, 0.05]]], [5.95, [[-0.26, 0.14], [0.30, 0.05]]],
+      [6.18, [[-0.44, 0.32], [0.40, 0.08]]], [6.50, [[-0.42, 0.06], [0.42, 0.30]]],
+      [6.85, [[-0.42, 0.06], [0.40, 0.06]]],
       [7.0, [[-0.42, 0.06], [0.40, 0.06]]],
     ];
     function trackPts(t, track) {
@@ -204,28 +210,34 @@ const Worlds = (() => {
       // up between them; seated facing camera, head above torso line.
       const hipY = keys(t, 0, 0.78, 1.15, 0.76, 2.25, 0.82, 2.58, 0.20,
                         2.78, 0.30, 2.95, 0.21, 3.55, 0.48, 3.95, 0.77,
-                        4.42, 0.81, 4.75, 0.19, 4.95, 0.29, 5.15, 0.20, 7, 0.20);
+                        4.42, 0.81, 4.75, 0.19, 4.95, 0.29, 5.15, 0.20,
+                        5.72, 0.46, 5.95, 0.52, 6.18, 0.19, 6.38, 0.27,
+                        6.60, 0.20, 7, 0.20);
       const walkBob = t < 1.15 ? Math.abs(Math.sin(t * 7.5)) * 0.035 : 0;
       const tremble = t > 1.3 ? Math.sin(t * 31) * 0.006 : 0;
       const hands = trackPts(t, HANDS);
       const feet = trackPts(t, FEET);
       const fear = keys(t, 0, 0.22, 0.8, 0.45, 1.3, 0.85, 1.7, 1, 7, 1);
       const plant = Math.max(ease(2.45, 2.62, t) * (1 - ease(3.3, 3.6, t)),
-                             ease(4.6, 4.78, t));
+                             ease(4.6, 4.78, t) * (1 - ease(5.35, 5.62, t))
+                             + ease(5.98, 6.18, t));
       const hughState = hugh.pose({
         t, x: hx + tremble, hipY: hipY + walkBob,
         lean: keys(t, 0, 0, 1.9, -0.04, 2.3, -0.10, 2.7, -0.05,
                    3.95, -0.03, 4.5, -0.09, 5, -0.05, 7, -0.04)
               - 0.13 * pulse(t, 2.42, 2.58, 2.95)
               - 0.13 * pulse(t, 4.55, 4.72, 5.1)
-              + recoil(t, 2.55, 0.035) + recoil(t, 4.7, 0.035),
+              - 0.13 * pulse(t, 5.82, 6.02, 6.45)
+              + recoil(t, 2.55, 0.035) + recoil(t, 4.7, 0.035)
+              + recoil(t, 6.05, 0.035),
         headTilt: Math.sin(t * 2.2) * 0.03
           + (t > 1.3 ? Math.sin(t * 17) * 0.018 : 0),
         headX: keys(t, 0, 0.02, 1.2, 0.05, 2.4, -0.03, 7, -0.02),
         hands, feet, fear, plant,
         gaze: keys(t, 0, 0.25, 0.9, 0.8, 1.4, 1, 7, 0.9),
         mouth: clamp(fear * (0.82 + 0.3 * pulse(t, 2.25, 2.5, 2.9)
-                             + 0.3 * pulse(t, 4.4, 4.65, 5.05))),
+                             + 0.3 * pulse(t, 4.4, 4.65, 5.05)
+                             + 0.3 * pulse(t, 5.75, 5.98, 6.4))),
         blink: blink(t, 0.92, 3.08, 5.95) * (1 - fear * 0.55),
       }, camera);
 
@@ -252,26 +264,34 @@ const Worlds = (() => {
               covering his face/torso/legs. Projected rear/tail stays
               inside ~0.90 NDC at every beat under the current camera,
               setup included; bite nose lands at his torso's right edge. */
-      const bx = keys(t, 0, 1.20, 1.15, 1.06, 1.75, 0.95, 2.28, 0.90,
-                      2.52, 0.87, 2.95, 0.92, 3.9, 0.62, 4.45, 0.65,
-                      5.05, 0.76, 7, 0.78);
-      const bz = keys(t, 0, -2.50, 1.15, -2.00, 1.75, -1.42, 2.28, -1.02,
-                      2.95, -1.12, 3.9, -1.58, 4.45, -1.48, 5.05, -1.32,
-                      7, -1.26);
+      // Polish pass 2 contact staging: bite closes to bz -0.70 /
+      // bx 0.72 so the snout reaches Hugh's shoulder (was a visible
+      // gap at bz -1.02); claw rears at bz -1.08 so the raised paw
+      // lands on him; a second lunge (5.95) acts the repeated
+      // knockdown instead of a static seated hold.
+      const bx = keys(t, 0, 1.12, 1.15, 1.00, 1.75, 0.88, 2.28, 0.76,
+                      2.52, 0.72, 2.95, 0.82, 3.9, 0.56, 4.45, 0.58,
+                      5.05, 0.72, 5.72, 0.68, 5.95, 0.56, 6.40, 0.74,
+                      7, 0.76);
+      const bz = keys(t, 0, -2.35, 1.15, -1.90, 1.75, -1.28, 2.28, -0.78,
+                      2.95, -0.92, 3.9, -1.18, 4.45, -1.08, 5.05, -1.16,
+                      5.72, -1.10, 5.95, -0.98, 6.40, -1.18, 7, -1.14);
       const running = pulse(t, 1.15, 1.45, 2.35);
       bear.root.position.set(bx, ground(bx, bz), bz);
       bear.pose({
         run: running, gallop: t * 11.5,
         // recoil kicks sync with Hugh's falls (bite 2.55, claw 4.70)
         bob: Math.sin(t * 2.6) * 0.012 + recoil(t, 2.54, 0.03)
-             + recoil(t, 4.68, 0.025),
+             + recoil(t, 4.68, 0.025) + recoil(t, 6.0, 0.025),
         rear: keys(t, 0, 0, 3.15, 0, 3.85, 0.92, 4.30, 1, 4.72, 0.18,
-                   5.1, 0, 7, 0),
-        // swipe peaks 4.64, as the rear collapses and Hugh goes down
-        swipe: keys(t, 0, 0, 4.36, 0, 4.64, 1, 4.98, 0.25, 5.3, 0, 7, 0),
-        headX: -0.16 * pulse(t, 2.28, 2.48, 2.9)
+                   5.1, 0, 5.55, 0, 5.85, 0.55, 6.08, 0.12, 6.4, 0, 7, 0),
+        // swipes peak 4.64 and again 5.98 (repeated knockdown), as
+        // the rear collapses and Hugh goes down each time
+        swipe: keys(t, 0, 0, 4.36, 0, 4.64, 1, 4.98, 0.25, 5.3, 0,
+                    5.72, 0, 5.98, 1, 6.28, 0.2, 6.55, 0, 7, 0),
+        headX: -0.24 * pulse(t, 2.28, 2.48, 2.9)
                - 0.07 * pulse(t, 4.85, 5.15, 5.7) - 0.07 * running,
-        headY: -0.20 * pulse(t, 2.28, 2.48, 2.9)
+        headY: -0.26 * pulse(t, 2.28, 2.48, 2.9)
                + 0.06 * pulse(t, 5.6, 6.0, 6.6),
         headTilt: 0.18 * pulse(t, 2.28, 2.46, 2.85),
         // jaw gapes on approach, snaps shut across the bite contact
@@ -291,28 +311,34 @@ const Worlds = (() => {
               on the mother's back, never occluding Hugh/mother (both
               behind Hugh's plane). They retreat a step left as Hugh
               falls toward them. ---- */
+      // Polish pass 2: both cubs grounded and separated in depth and
+      // height, heads clear left of Hugh (never behind him), noses
+      // inside the closer camera. Light cub front (z -0.82) rears a
+      // little; dark cub back-left (z -1.95) rears higher so its head
+      // stacks above/behind the light cub's — two readable cubs.
       const cubRun = 0.45 * pulse(t, 1.3, 1.7, 2.6);
-      const cubAX = keys(t, 0, -0.72, 1.3, -0.76, 2.6, -0.80, 4.45, -0.81,
-                         7, -0.82);
-      const cubAZ = keys(t, 0, -1.42, 2.6, -1.30, 7, -1.28);
+      const cubAX = keys(t, 0, -0.88, 1.3, -0.90, 2.6, -0.93, 4.45, -0.94,
+                         7, -0.95);
+      const cubAZ = keys(t, 0, -0.86, 2.6, -0.82, 7, -0.80);
       cubLight.root.position.set(cubAX,
         ground(cubAX, cubAZ)
           + Math.abs(Math.sin(t * 6.2)) * 0.03 * cubRun, cubAZ);
       cubLight.pose({ run: cubRun, gallop: t * 9 + 2,
         jaw: 0.45 + 0.3 * Math.sin(t * 5),
         headY: 0.05 * Math.sin(t * 6.2),
-        rear: 0.18 * pulse(t, 4.6, 5.0, 5.6) });
-      const cubBX = keys(t, 0, -1.14, 1.3, -1.18, 2.6, -1.21, 4.45, -1.23,
-                         7, -1.24);
-      const cubBZ = keys(t, 0, -2.22, 2.6, -2.14, 7, -2.12);
+        rear: keys(t, 0, 0.22, 1.3, 0.34, 2.6, 0.40, 4.45, 0.36,
+                   5.6, 0.44, 7, 0.40) });
+      const cubBX = keys(t, 0, -1.08, 1.3, -1.10, 2.6, -1.13, 4.45, -1.14,
+                         7, -1.15);
+      const cubBZ = keys(t, 0, -2.00, 2.6, -1.95, 7, -1.92);
       cubDark.root.position.set(cubBX,
         ground(cubBX, cubBZ)
           + Math.abs(Math.sin(t * 7.1 + 1.4)) * 0.03 * cubRun, cubBZ);
       cubDark.pose({ run: cubRun, gallop: t * 10 + 5,
         jaw: 0.4 + 0.3 * Math.cos(t * 4.4),
         headY: 0.05 * Math.cos(t * 7.1),
-        rear: keys(t, 0, 0.30, 1.3, 0.46, 2.6, 0.56, 3.9, 0.48,
-                   5.05, 0.52, 7, 0.50) });
+        rear: keys(t, 0, 0.42, 1.3, 0.56, 2.6, 0.64, 3.9, 0.58,
+                   5.05, 0.62, 7, 0.60) });
 
       /* ---- fx: analytic dust arcs, slash, sweat ---- */
       for (const s of sprites) {
@@ -333,16 +359,18 @@ const Worlds = (() => {
       // Slash peaks with the paw contact (swipe peak 4.64), holds
       // through the knockdown, arcs near-full opacity so they read
       // against the grass; sweep follows the paw down-left.
-      const slashU = pulse(t, 4.38, 4.62, 4.94);
+      const slashU = Math.max(pulse(t, 4.38, 4.62, 4.94),
+                              pulse(t, 5.72, 5.96, 6.26));
       if (slashU > 0.01) {
         slash.visible = true;
         slashMats.forEach((mat, i) => {
           mat.opacity = slashU * (1.0 - i * 0.08);
         });
-        const sweep = ease(4.38, 4.66, t);
+        const sweep = t < 5.3 ? ease(4.38, 4.66, t)
+                              : ease(5.72, 6.0, t);
         slash.rotation.z = -0.55 * sweep;
-        slash.position.x = -0.20 - 0.16 * sweep;
-        slash.position.y = 0.94 - 0.22 * sweep;
+        slash.position.x = -0.34 - 0.18 * sweep;
+        slash.position.y = 0.88 - 0.20 * sweep;
       }
       if (t > 1.35) {
         for (const s of sweat) {
@@ -357,15 +385,21 @@ const Worlds = (() => {
       /* ---- camera: one continuous smooth dolly (slow start, soft
               stop), target derived from Hugh's head, gentle contact
               push-ins + exp-decay shake at the knockdowns ---- */
+      // Polish pass 2: closer and much lower with the target raised
+      // (pitch up) so the foreground grass band drops out of the
+      // lower third, the action reads bigger, and feet land near
+      // 80% of frame height; cub noses and bear tail stay in frame.
       const cu = ease(0, 7.7, rawT);
-      const push = pulse(t, 2.30, 2.55, 3.10) * 0.12
-                 + pulse(t, 4.45, 4.70, 5.30) * 0.12;
-      const shake = recoil(t, 2.55, 0.012) + recoil(t, 4.72, 0.012);
-      const camPos = V(mix(0.30, 0.24, cu),
-                       mix(1.30, 1.20, cu) + shake,
-                       mix(6.40, 6.02, cu) - push);
+      const push = pulse(t, 2.30, 2.55, 3.10) * 0.10
+                 + pulse(t, 4.45, 4.70, 5.30) * 0.10
+                 + pulse(t, 5.80, 6.02, 6.45) * 0.08;
+      const shake = recoil(t, 2.55, 0.012) + recoil(t, 4.72, 0.012)
+                  + recoil(t, 6.05, 0.012);
+      const camPos = V(mix(0.12, 0.08, cu),
+                       mix(0.70, 0.66, cu) + shake,
+                       mix(6.18, 5.92, cu) - push);
       const head = hughState.headWorld;
-      const camAt = V(head.x * 0.30 + 0.34, mix(1.12, 1.05, cu), 0);
+      const camAt = V(head.x * 0.25 + 0.02, mix(1.46, 1.42, cu), 0);
       frameCamera(camera, camAt, camPos, 46);
 
       lastCheck = {

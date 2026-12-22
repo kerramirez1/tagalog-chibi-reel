@@ -7,8 +7,10 @@
    inside the real 3D Wilderness set; no modelled detail, no style or
    engine switch, no borrowed assets or story. Hugh keeps black circle
    hands and a front/three-quarter face in every frame — crawling is
-   hands-and-knees / seated drag with the face up and readable, never
-   prone, never a back view, never cropped. Era 1823 only: no rifle or
+   a true hands-and-knees / prone drag (torso near-horizontal, hips
+   low, hands planting alternately ahead, knee down, broken leg
+   trailing) with the face lifted front/three-quarter and readable,
+   never a back view, never cropped. Era 1823 only: no rifle or
    gear after the abandonment (only the empty spot where it lay),
    splint from the splint beat on, crutch only for the limp.
    pose(beat, camera) is a pure function of beat.t (global seconds):
@@ -561,9 +563,11 @@ const BeatsB = (() => {
       const last = getLast();
       const face = last.face.clone().project(camera);
       const hands = last.hands.map(h => h.clone().project(camera));
+      const knees = (last.knees || []).map(k => k.clone().project(camera));
       return {
         face: { x: face.x, y: face.y, z: face.z },
         hands: hands.map(h => ({ x: h.x, y: h.y, z: h.z })),
+        knees: knees.map(k => ({ x: k.x, y: k.y, z: k.z })),
         contactError: last.contactError,
         plant: last.plant,
       };
@@ -604,9 +608,13 @@ const BeatsB = (() => {
     // Vast-landscape backdrop: painted ranges + tiny fort, faded in
     // as the treeline hazes out on the pull-back.
     const mountains = mkPanel(mountainsTexture(), 36, 11.4, root,
-                              0, 3.75, -18.5, -6, { opacity: 0 });
-    const fort = mkPanel(fortTexture(), 3.4, 1.9, root,
-                         2.45, 2.38, -12.5, -1, { opacity: 0 });
+                              0, 3.4, -18.5, -6, { opacity: 0 });
+    // Fort base sits ON the far ground (centre = ground + half
+    // height), its painted ridge and lower palisade sinking behind
+    // the treeline cards — grounded, not floating over the trees.
+    const fort = mkPanel(fortTexture(), 3.8, 2.13, root,
+                         2.35, ground(2.35, -12.5) + 0.92, -12.5, -1,
+                         { opacity: 0 });
     // Costume wear carried over from the attack (dirt, torn days).
     const dirt = mkPanel(dirtOverlayTexture(), 0.58, 0.74, root,
                          0, 0.5, 0.075, 1.25, { opacity: 0.34 });
@@ -657,9 +665,12 @@ const BeatsB = (() => {
       const hx = keys(t, 31.52, -0.08, 33.0, -0.10, 34.61, -0.12,
                       35.6, -0.30, 38.09, -0.36);
       const breathe = Math.sin(t * 2.1) * 0.006 * (0.4 + vast);
-      const hipY = keys(t, 31.52, 0.20, 32.05, 0.215, 32.65, 0.34,
-                        33.73, 0.355, 34.61, 0.35, 35.4, 0.30,
-                        37.53, 0.285, 38.09, 0.285) + breathe;
+      // Seated hip height is butt-on-dirt height: with the cast
+      // seated sink the coat hem/fringe rests on the ground and the
+      // planted hands brace beside the hips (no floating sit).
+      const hipY = keys(t, 31.52, 0.20, 32.05, 0.21, 32.65, 0.25,
+                        33.73, 0.255, 34.61, 0.25, 35.4, 0.225,
+                        37.53, 0.215, 38.09, 0.215) + breathe;
       // Left hand braces on the ground almost throughout.
       const handL = [
         keys(t, 31.52, -0.38, 33.7, -0.38, 33.95, -0.44, 34.3, -0.44,
@@ -708,7 +719,8 @@ const BeatsB = (() => {
         blink: Math.max(wakeBlink,
                         blink(t, 33.6, 34.9, 36.6, 37.8) * 0.85),
       }, camera);
-      dirt.position.set(hx, hipY + 0.26, 0.075);
+      dirt.position.set(hx, hipY + 0.19, 0.075);
+      dirt.scale.set(1.05, 0.78, 1);
       dirt.rotation.z = keys(t, 31.52, -0.02, 38.09, -0.02);
       dust.update(t);
       if (vast > 0.05) {
@@ -724,17 +736,19 @@ const BeatsB = (() => {
         }
       }
 
-      /* ---- camera: push-in waking, hold for the pats, pull-back
-              to the vast landscape; fov stays 44-46 ---- */
+      /* ---- camera: low and close for the waking/pats so the
+              foreground grass band falls out of the bottom of frame
+              (feet ~3/4 down, caption below them on the dirt), then
+              pull-back to the vast landscape; fov stays 44-46 ---- */
       const camPos = V(
-        keys(t, 31.52, 0.02, 33.0, 0.06, 34.61, 0.10, 36.2, 0.34,
-             38.09, 0.36),
-        keys(t, 31.52, 1.34, 34.61, 1.28, 36.2, 1.90, 38.09, 1.94),
-        keys(t, 31.52, 5.72, 32.65, 5.38, 34.61, 5.52, 36.2, 8.42,
-             38.09, 8.62));
+        keys(t, 31.52, 0.0, 33.0, 0.04, 34.61, 0.08, 36.2, 0.30,
+             38.09, 0.32),
+        keys(t, 31.52, 1.12, 34.61, 1.10, 36.2, 1.84, 38.09, 1.88),
+        keys(t, 31.52, 4.55, 32.65, 4.35, 34.61, 4.50, 36.2, 7.50,
+             38.09, 7.70));
       const camAt = V(
-        keys(t, 31.52, -0.04, 34.61, 0.02, 36.2, 0.26, 38.09, 0.28),
-        keys(t, 31.52, 0.72, 34.61, 0.70, 36.2, 0.94, 38.09, 0.96),
+        keys(t, 31.52, -0.02, 34.61, 0.02, 36.2, 0.22, 38.09, 0.24),
+        keys(t, 31.52, 0.94, 34.61, 0.94, 36.2, 1.28, 38.09, 1.30),
         0);
       frameCamera(camera, camAt, camPos, mix(44, 46, vast));
 
@@ -742,6 +756,7 @@ const BeatsB = (() => {
       last = {
         face: st.headWorld.clone(),
         hands: st.handWorld.map(h => h.clone()),
+        knees: st.kneeWorld.map(k => k.clone()),
         contactError: contactOf(st.handWorld, planted,
                                 h => ground(h.x, h.z)),
         plant: plant > 0.02 ? plant : (planted.some(Boolean) ? 0.5 : 0),
@@ -774,53 +789,78 @@ const BeatsB = (() => {
     // Drag trail under him for the whole journey; texture scrolls
     // with travel so the ground passes while he stays framed.
     const trailMap = trailTexture();
-    const trail = bundle(root, 0, 0, 0.34, 'trail');
+    const trail = bundle(root, 0, 0, 0.20, 'trail');
     mkPanel(trailMap, 8.5, 1.9, trail, 0, 0.014, 0, -1.6, { flat: true });
 
     // Berry bush (crossed painted cards) big and close at his right
     // hand, fully inside the frame: the picking hand lands inside its
     // silhouette instead of reaching toward a cropped edge bush.
-    const bush = bundle(root, 0.58, ground(0.58, -0.18), -0.18, 'berry-bush');
+    const bush = bundle(root, 0.46, ground(0.46, -0.22), -0.22, 'berry-bush');
     const bushMap = berryBushTexture(4301);
-    mkPanel(bushMap, 1.38, 1.22, bush, 0, 0.58, 0, 0, { shadow: true });
-    mkPanel(bushMap, 1.38, 1.22, bush, 0, 0.58, 0, 0,
+    mkPanel(bushMap, 1.15, 1.04, bush, 0, 0.52, 0, 0, { shadow: true });
+    mkPanel(bushMap, 1.15, 1.04, bush, 0, 0.52, 0, 0,
             { ry: Math.PI / 2.6, tint: 0xdfe8d8 });
-    blobShadow(root, ground, 1.7, 0.8, 0.45)(0.58, -0.1);
-    const berryInHand = mkPanel(berryClusterTexture(), 0.27, 0.27,
-                                root, 0, -2, 0.12, 1.75);
+    blobShadow(root, ground, 1.45, 0.7, 0.45)(0.46, -0.14);
+    // Cluster rides ABOVE the black circle hand (order 2.6) and is
+    // big enough that pick -> mouth -> chew reads at reel size.
+    const berryInHand = mkPanel(berryClusterTexture(), 0.34, 0.34,
+                                root, 0, -2, 0.12, 2.6);
     const stain = mkPanel(stainTexture(), 0.21, 0.21, root, 0, -2, 0.12, 2.5);
     const mouthStain = mkPanel(stainTexture(), 0.16, 0.16, root,
                                0, -2, 0.12, 4.5);
 
-    // Wolves: distant silhouettes departing at the right edge.
+    // Wolves: painted silhouettes departing across the clearing
+    // behind the meat. They used to sit at z -4.6/-5.5 where the
+    // pine cards' depth hid them entirely; now they cross at
+    // z -2.35/-3.0, large, with depthTest off and renderOrder 0.35
+    // so they read over the treeline cards but stay behind Hugh's
+    // coat (1) and never cover him.
     const wolves = bundle(root, 0, 0, 0, 'wolves');
-    // Render order 0.35: silhouettes read over the pine cards but
-    // stay behind Hugh's coat (1), so they never cover him.
-    const wolfA = mkPanel(wolfTexture(4401), 1.48, 0.83, wolves,
-                          0.95, 0.38, -4.6, 0.35);
-    const wolfB = mkPanel(wolfTexture(4402), 1.18, 0.66, wolves,
-                          1.62, 0.34, -5.5, 0.35, { tint: 0xb4c4d8 });
+    const wolfA = mkPanel(wolfTexture(4401), 1.65, 0.93, wolves,
+                          0.45, 0.38, -2.35, 0.35);
+    const wolfB = mkPanel(wolfTexture(4402), 1.30, 0.73, wolves,
+                          1.05, 0.32, -3.0, 0.35, { tint: 0xb4c4d8 });
+    wolfA.material.depthTest = false;
+    wolfB.material.depthTest = false;
     // Leftover meat on the ground + the piece he tears off.
     // Meat within arm's reach of the seated Hugh, clear of the
     // foreground band, so the tearing hand actually lands on it.
     const meat = mkPanel(meatTexture(), 0.64, 0.51, root,
-                         0.36, 0.23, 0.30, 0.5, { rz: -0.12, shadow: true });
-    blobShadow(root, ground, 0.85, 0.45, 0.45)(0.36, 0.34);
-    const meatInHand = mkPanel(meatTexture(), 0.39, 0.31, root,
-                               0, -2, 0.12, 1.75);
+                         0.28, 0.20, 0.30, 0.5, { rz: -0.12, shadow: true });
+    blobShadow(root, ground, 0.85, 0.45, 0.45)(0.28, 0.34);
+    const meatInHand = mkPanel(meatTexture(), 0.44, 0.35, root,
+                               0, -2, 0.12, 2.6);
 
-    // Splint: sticks first, cloth wraps fade in as he ties them;
-    // stays on the broken leg through the drag and the limp.
+    // Splint, acted piece by piece: the two sticks are separate
+    // panels (UV halves of the sticks sheet) lying on the dirt
+    // either side of the broken leg; he picks each up, bends over
+    // the shin and positions it, then four cloth wrap bands (UV
+    // quarters of the wraps sheet) are tied on one at a time,
+    // bottom to top. Bound, it stays on the leg through the drag
+    // and the limp.
     const splint = bundle(root, 0, -2, 0.2, 'splint');
-    mkPanel(splintSticksTexture(), 0.35, 0.60, splint, 0, 0, 0, 1.7);
-    const wraps = mkPanel(splintWrapsTexture(), 0.35, 0.60, splint,
-                          0, 0, 0.012, 1.78);
+    const sticksMap = splintSticksTexture();
+    const stickPanels = [0, 1].map(i => {
+      const m = sticksMap.clone();
+      m.needsUpdate = true;
+      m.repeat.set(0.5, 1);
+      m.offset.set(i * 0.5, 0);
+      return mkPanel(m, 0.175, 0.60, splint, 0, 0, 0, 1.7);
+    });
+    const wrapsMap = splintWrapsTexture();
+    const wrapBands = [0, 1, 2, 3].map(i => {
+      const m = wrapsMap.clone();
+      m.needsUpdate = true;
+      m.repeat.set(1, 0.25);
+      m.offset.set(0, 1 - (i + 1) * 0.25);
+      return mkPanel(m, 0.35, 0.15, splint, 0, 0, 0.012, 1.78);
+    });
     // Stick crutch, only for the six-weeks limp.
     const crutch = mkPanel(crutchTexture(), 0.15, 0.86, root,
                            0, -2, 0.06, 1.75);
 
     // Drag surfaces: dirt patch, rock cluster, mud patch + splash.
-    const dirtPatch = bundle(root, -0.02, 0, 0.44, 'dirt-patch');
+    const dirtPatch = bundle(root, -0.02, 0, 0.30, 'dirt-patch');
     mkPanel(groundPatchTexture('dirt', 4501), 2.7, 1.35, dirtPatch,
             0, 0.016, 0, -1.45, { flat: true });
     // Rock cluster under his reaching hand, not parked behind him.
@@ -830,11 +870,11 @@ const BeatsB = (() => {
     const fgRock = mkPanel(rockMap, 0.62, 0.39, root, 1.2, 0.13, 0.78,
                            0.4, { tint: 0xcfd6da });
     blobShadow(root, ground, 2.0, 0.85, 0.45)(0.42, 0.02);
-    const mudPatch = bundle(root, 0.12, 0, 0.46, 'mud-patch');
+    const mudPatch = bundle(root, 0.12, 0, 0.32, 'mud-patch');
     mkPanel(groundPatchTexture('mud', 4701), 2.9, 1.45, mudPatch,
             0, 0.016, 0, -1.45, { flat: true });
     const splash = mkPanel(splashTexture(), 1.08, 0.67, root,
-                           0.3, 0.34, 0.56, 6, { opacity: 0 });
+                           0.3, 0.34, 0.42, 6, { opacity: 0 });
 
     const dirt = mkPanel(dirtOverlayTexture(), 0.58, 0.74, root,
                          0, 0.5, 0.075, 1.25, { opacity: 0.4 });
@@ -889,33 +929,39 @@ const BeatsB = (() => {
       const limpAmt = ease(52.0, 52.6, t);
       const berryWin = win(t, 41.95, 43.25);
       const wolfWin = win(t, 43.15, 45.45);
-      const splintWin = ease(45.45, 45.75, t);
+      // Sticks are already lying on the dirt beside the leg before
+      // he reaches for them — no pop-in at the shin.
+      const splintWin = ease(45.25, 45.50, t);
       const dirtWin = win(t, 47.9, 49.35);
       const rockWin = win(t, 49.0, 50.55);
       const mudWin = win(t, 50.05, 51.5);
       if (berryWin > 0.01) { bush.visible = true; setOpacity(bush, berryWin); }
       if (wolfWin > 0.01) {
         wolves.visible = true;
-        const depart = ease(43.32, 45.3, t);
-        const trot = Math.abs(Math.sin(t * 7.5)) * 0.035;
-        const wax = mix(0.95, 2.2, depart);
-        const wbx = mix(1.62, 2.75, depart);
-        wolfA.position.set(wax, ground(wax, -4.6) + 0.37 + trot, -4.6);
-        wolfB.position.set(wbx, ground(wbx, -5.5) + 0.31
-                             + Math.abs(Math.cos(t * 7.5)) * 0.03, -5.5);
-        setOpacity(wolves, wolfWin * (1 - ease(44.85, 45.3, t) * 0.35));
+        // Shown departing, in frame, for the whole meat beat: they
+        // hesitate over the kill (43.3-43.95, trot bob + rock),
+        // then trot right and shrink away through 45.35 while he
+        // tears and bites the meat they left (43.50-45.00).
+        const depart = ease(43.95, 45.35, t);
+        const trot = Math.abs(Math.sin(t * 7.5)) * 0.04;
+        const wax = mix(0.45 + 0.10 * ease(43.32, 43.95, t), 2.15, depart);
+        const wbx = mix(1.05 + 0.10 * ease(43.32, 43.95, t), 2.70, depart);
+        wolfA.position.set(wax, ground(wax, -2.35) + 0.38 + trot, -2.35);
+        wolfB.position.set(wbx, ground(wbx, -3.0) + 0.32
+                             + Math.abs(Math.cos(t * 7.5)) * 0.035, -3.0);
+        wolfA.rotation.z = Math.sin(t * 7.5) * 0.03;
+        wolfB.rotation.z = Math.cos(t * 7.5) * 0.03;
+        const wolfScale = 1 - 0.26 * depart;
+        wolfA.scale.setScalar(wolfScale);
+        wolfB.scale.setScalar(wolfScale);
+        setOpacity(wolves, wolfWin * (1 - ease(44.95, 45.40, t)));
         meat.visible = true;
         meat.material.opacity = wolfWin;
-        const eaten = ease(44.25, 45.26, t);
-        meat.scale.setScalar(1 - 0.22 * eaten);
-        meat.position.y = 0.23 - 0.03 * eaten;
+        const torn = ease(43.95, 44.20, t);
+        meat.scale.setScalar(1 - 0.24 * torn);
+        meat.position.y = 0.20 - 0.03 * torn;
       }
-      if (splintWin > 0.01) {
-        splint.visible = true;
-        setOpacity(splint, splintWin);
-        wraps.material.opacity = splintWin
-          * ease(46.15, 47.05, t);          // wraps appear as he ties
-      }
+      if (splintWin > 0.01) splint.visible = true;
       if (dirtWin > 0.01) { dirtPatch.visible = true; setOpacity(dirtPatch, dirtWin); }
       if (rockWin > 0.01) {
         rocks.visible = true; setOpacity(rocks, rockWin);
@@ -929,8 +975,12 @@ const BeatsB = (() => {
         splash.material.opacity = splashAmt * 0.95;
         splash.position.x = keys(t, 50.45, -0.05, 51.1, 0.42, 51.35, 0.42);
       }
-      crutch.visible = limpAmt > 0.02;
-      if (crutch.visible) crutch.material.opacity = limpAmt;
+      // Cane lies on the trail ahead of him before the limp; he
+      // crawls up to it, grips it and hauls himself up on it
+      // (pickup acted in the props-ride section below).
+      const caneWin = ease(50.90, 51.20, t);
+      crutch.visible = caneWin > 0.02;
+      if (crutch.visible) crutch.material.opacity = caneWin;
       // Six-weeks weather: grey rain band inside the light cycles.
       const rainAmt = pulse(t, 52.95, 53.35, 53.85) * limpAmt;
       if (rainAmt > 0.02) {
@@ -970,83 +1020,117 @@ const BeatsB = (() => {
       // alternating hand plants read instead of a constant hover.
       const liftL = Math.pow(Math.max(0, Math.sin(crawlPh)), 2.6);
       const liftR = Math.pow(Math.max(0, -Math.sin(crawlPh)), 2.6);
-      const bob = (Math.abs(Math.sin(crawlPh)) - 0.5) * 0.035 * crawlAmt;
+      const bob = (Math.abs(Math.sin(crawlPh)) - 0.5) * 0.022 * crawlAmt;
       const limpPh = t * 5.2;
       // Clear weight dip onto the crutch on the bad-leg step: hips
       // drop ~0.065 while the crutch grip stays put, arm bending.
       const limpBob = Math.abs(Math.sin(limpPh)) * 0.02 * limpAmt
         - Math.pow(Math.max(0, Math.sin(limpPh)), 1.5) * 0.085 * limpAmt;
-      // Crawl hips sit at true hands-and-knees height (0.165-0.19,
-      // coat hem on the dirt); only the seated stops rise to ~0.30
-      // and the rock scramble crests at 0.38.
-      const hipY = keys(t, 38.09, 0.24, 38.6, 0.165, 41.72, 0.165,
-                        42.16, 0.30, 43.32, 0.30, 45.6, 0.285,
-                        47.3, 0.33, 47.64, 0.47, 48.09, 0.17,
-                        49.35, 0.19, 49.85, 0.38, 50.4, 0.18,
-                        51.22, 0.17, 51.67, 0.30, 52.1, 0.52,
+      // Crawl hips stay low (0.17, hem/knee on the dirt, torso
+      // pitched near-horizontal by cast crawl mode); seated stops
+      // are butt-on-dirt height (~0.24); the rock scramble crests
+      // at 0.36 and the splint test push-up at 0.44.
+      const hipY = keys(t, 38.09, 0.22, 38.6, 0.17, 41.72, 0.17,
+                        42.16, 0.24, 43.32, 0.24, 45.6, 0.23,
+                        47.3, 0.26, 47.64, 0.44, 48.09, 0.17,
+                        49.35, 0.19, 49.85, 0.36, 50.4, 0.18,
+                        51.22, 0.17, 51.67, 0.24, 52.1, 0.50,
                         52.55, 0.72, 54.93, 0.735) + bob + limpBob;
       // Action hands (stops): berries pick/eat, meat tear/eat,
       // splint tying loops, test push-up. Left braces or helps.
-      const tieAmt = pulse(t, 45.95, 46.5, 47.25);
-      const tieL = [Math.sin(t * 9) * 0.035 * tieAmt,
-                    Math.cos(t * 9) * 0.045 * tieAmt];
-      const tieR = [Math.cos(t * 9 + 1.2) * 0.06 * tieAmt,
-                    Math.sin(t * 9 + 1.2) * 0.055 * tieAmt];
+      // Tying loops: both hands circle the shin at each wrap band's
+      // height in turn (band heights step up 46.55 -> 47.15).
+      const tieAmt = pulse(t, 46.45, 46.80, 47.20);
+      const tieL = [Math.sin(t * 9) * 0.030 * tieAmt,
+                    Math.cos(t * 9) * 0.035 * tieAmt];
+      const tieR = [Math.cos(t * 9 + 1.2) * 0.035 * tieAmt,
+                    Math.sin(t * 9 + 1.2) * 0.035 * tieAmt];
       const actL = [
-        keys(t, 38.09, -0.39, 42.16, -0.38, 43.32, -0.38, 44.0, -0.06,
-             44.35, -0.02, 44.7, -0.08, 45.26, -0.38, 45.6, -0.03,
-             47.25, -0.02, 47.64, -0.40, 48.09, -0.39, 54.93, -0.39)
+        // brace; hold meat while right tears; pick stick A off the
+        // dirt, position it on the shin; tie wraps; plant push-up
+        keys(t, 38.09, -0.39, 42.16, -0.38, 43.32, -0.38, 43.72, 0.02,
+             44.05, 0.08, 44.35, 0.04, 44.60, -0.30, 45.26, -0.38,
+             45.60, -0.34, 46.12, -0.30, 46.30, -0.08, 46.45, 0.10,
+             46.55, 0.06, 46.75, 0.12, 46.95, 0.06, 47.15, 0.10,
+             47.35, -0.36, 47.64, -0.40, 48.09, -0.39, 54.93, -0.39)
           + tieL[0],
-        keys(t, 38.09, 0.062, 43.32, 0.062, 44.0, 0.32, 44.35, 0.44,
-             44.7, 0.40, 45.26, 0.062, 45.6, 0.28, 47.25, 0.27,
-             47.64, 0.062, 48.09, 0.062, 54.93, 0.062) + tieL[1],
+        keys(t, 38.09, 0.062, 43.32, 0.062, 43.72, 0.24, 44.05, 0.34,
+             44.35, 0.36, 44.60, 0.18, 45.26, 0.062, 45.60, 0.062,
+             46.12, 0.14, 46.30, 0.36, 46.45, 0.24, 46.55, 0.10,
+             46.75, 0.24, 46.95, 0.36, 47.15, 0.44, 47.35, 0.062,
+             47.64, 0.062, 54.93, 0.062) + tieL[1],
       ];
       const actR = [
-        keys(t, 38.09, 0.39, 42.16, 0.32, 42.42, 0.54, 42.62, 0.50,
-             42.82, 0.20, 43.04, 0.36, 43.32, 0.30, 43.7, 0.46,
-             44.05, 0.42, 44.35, 0.28, 44.7, 0.32, 44.95, 0.20,
-             45.26, 0.38, 45.6, 0.27, 47.25, 0.26, 47.64, 0.40,
-             48.09, 0.39, 54.93, 0.39) + tieR[0],
-        keys(t, 38.09, 0.062, 42.16, 0.36, 42.42, 0.58, 42.62, 0.52,
-             42.82, 0.85, 43.04, 0.46, 43.32, 0.30, 43.7, 0.22,
-             44.05, 0.36, 44.35, 0.48, 44.7, 0.46, 44.95, 0.85,
-             45.26, 0.20, 45.6, 0.31, 47.25, 0.30, 47.64, 0.062,
-             48.09, 0.062, 54.93, 0.062) + tieR[1],
+        // pick berries in the bush, hand to mouth (0.12, 0.70 is
+        // the mouth at seated hip height), chew; reach meat, tear
+        // a piece with the left hand holding, lift, bite, chew;
+        // pick stick B, position, hold, tie; grip the cane
+        keys(t, 38.09, 0.39, 42.16, 0.30, 42.42, 0.37, 42.60, 0.34,
+             42.78, 0.14, 43.02, 0.12, 43.20, 0.30, 43.50, 0.36,
+             43.72, 0.37, 43.95, 0.34, 44.20, 0.30, 44.48, 0.22,
+             44.72, 0.13, 45.02, 0.12, 45.26, 0.34, 45.60, 0.34,
+             45.85, 0.34, 46.08, 0.28, 46.45, 0.30, 46.55, 0.34,
+             46.75, 0.28, 46.95, 0.34, 47.15, 0.30, 47.35, 0.38,
+             47.64, 0.40, 48.09, 0.39, 51.67, 0.32, 52.02, 0.29,
+             52.35, 0.40, 54.93, 0.39) + tieR[0],
+        keys(t, 38.09, 0.062, 42.16, 0.30, 42.42, 0.52, 42.60, 0.50,
+             42.78, 0.70, 43.02, 0.70, 43.20, 0.38, 43.50, 0.24,
+             43.72, 0.20, 43.95, 0.30, 44.20, 0.38, 44.48, 0.52,
+             44.72, 0.70, 45.02, 0.70, 45.26, 0.18, 45.45, 0.062,
+             45.60, 0.14, 45.85, 0.34, 46.08, 0.24, 46.45, 0.24,
+             46.55, 0.12, 46.75, 0.26, 46.95, 0.38, 47.15, 0.46,
+             47.35, 0.062, 47.64, 0.062, 48.09, 0.062, 51.67, 0.20,
+             52.02, 0.16, 52.35, 0.48, 54.93, 0.062) + tieR[1],
       ];
       // Crawl hands: each hand reaches FORWARD (travel direction,
       // +x) while it lifts, plants ahead of the hip, then pushes
       // back along the ground — alternating plants, low lift so the
       // reaching hand stays near the dirt. Over the rocks the
       // planted hand rises onto the rock shoulder.
-      const rockLift = 0.38 * pulse(t, 49.35, 49.85, 50.4);
+      const rockLift = 0.34 * pulse(t, 49.35, 49.85, 50.4);
       const reach = Math.cos(crawlPh);
-      // Bases sit under the forward-pitched shoulders (both shifted
-      // toward travel, +x) and inside the seated hand clamp, so the
-      // reach/plant/push-back travel of each hand survives instead
-      // of being capped into a symmetric widen-narrow.
-      const crawlL = [-0.04 - 0.13 * reach,
-                      0.062 + liftL * 0.19 + rockLift * (1 - liftL)];
-      const crawlR = [0.28 + 0.09 * reach,
-                      0.062 + liftR * 0.19 + rockLift * (1 - liftR)];
-      // Limp hands: left swings, right grips the crutch.
-      const limpL = [-0.40, 0.60 + Math.sin(limpPh) * 0.09];
-      const limpR = [0.43, 0.79 + Math.max(0, -Math.sin(limpPh)) * 0.05];
+      // True hands-and-knees cycle: each hand swings FORWARD while
+      // lifted (x rises exactly while its lift is up), plants on
+      // the dirt ahead of the hips (x 0.72 / 0.80), then pushes
+      // back along the ground while the other hand reaches — long
+      // planted dwell, alternating plants, both hands ahead of the
+      // low hips under the near-horizontal torso.
+      const crawlL = [0.50 - 0.22 * reach,
+                      0.062 + liftL * 0.16 + rockLift * (1 - liftL)];
+      const crawlR = [0.58 + 0.22 * reach,
+                      0.062 + liftR * 0.16 + rockLift * (1 - liftR)];
+      // Limp hands: left swings, right grips the cane at wrap
+      // height so the cane tip stays planted on the ground.
+      const limpL = [-0.40, 0.58 + Math.sin(limpPh) * 0.09];
+      const limpR = [0.43, 0.66 + Math.max(0, -Math.sin(limpPh)) * 0.04];
       const blendHand = (act, crawl, limp) => [
         mix(mix(act[0], crawl[0], crawlAmt), limp[0], limpAmt),
         mix(mix(act[1], crawl[1], crawlAmt), limp[1], limpAmt),
       ];
       const handL = blendHand(actL, crawlL, limpL);
-      const handR = blendHand(actR, crawlR, limpR);
+      let handR = blendHand(actR, crawlR, limpR);
+      // Cane grip takes over the right hand as he reaches for the
+      // lying cane and hauls up on it, landing exactly on the limp
+      // grip so there is no snap into the six-weeks walk.
+      const caneGrip = ease(51.85, 52.02, t);
+      if (caneGrip > 0) {
+        const grip = [keys(t, 51.85, 0.34, 52.02, 0.29, 52.35, 0.40,
+                           52.60, 0.43, 54.93, 0.43),
+                      keys(t, 51.85, 0.22, 52.02, 0.16, 52.35, 0.48,
+                           52.60, 0.66, 54.93, 0.66)];
+        handR = [mix(handR[0], grip[0], caneGrip),
+                 mix(handR[1], grip[1], caneGrip)];
+      }
       // Feet: seated extended at stops; left knee drives the crawl
       // while the broken right leg trails; limp steps drag the right.
       const actFL = [-0.24, 0.05];
       const actFR = [keys(t, 38.09, 0.29, 45.6, 0.26, 47.64, 0.24,
                           54.93, 0.24), 0.05];
-      // Left knee tucked under the hip, driving opposite the right
-      // hand; broken right leg trails in at the centreline, boot
-      // turned out and dragging, never splayed like a seated foot.
-      const crawlFL = [-0.10 + 0.09 * reach, 0.05 + liftR * 0.04];
-      const crawlFR = [0.06, 0.045];         // broken leg dragged
+      // Left boot trails behind its ground knee, driving opposite
+      // the right hand; the broken right leg drags straight behind
+      // him on the near side, boot turned out, toe scraping.
+      const crawlFL = [-0.42 + 0.10 * reach, 0.05 + liftR * 0.03];
+      const crawlFR = [-0.64 + 0.03 * Math.sin(crawlPh), 0.045];
       const limpFL = [-0.22 + Math.sin(limpPh) * 0.13,
                       0.05 + Math.max(0, Math.cos(limpPh)) * 0.11];
       const limpFR = [0.24 - Math.sin(limpPh) * 0.05,
@@ -1061,33 +1145,31 @@ const BeatsB = (() => {
                         42.82, 0.1, 43.32, 0.8, 44.35, 0.3, 44.95, 0.1,
                         45.6, 0.45, 47.25, 0.4, 47.64, 0.55,
                         51.22, 0.6, 54.93, 0.65);
-      const chew = Math.max(pulse(t, 42.75, 42.95, 43.2),
-                            pulse(t, 44.9, 45.15, 45.45));
+      const chew = Math.max(pulse(t, 42.72, 42.92, 43.18),
+                            pulse(t, 44.65, 44.88, 45.18));
       const fear = keys(t, 38.09, 0.5, 41.72, 0.55, 42.82, 0.34,
                         43.32, 0.5, 44.95, 0.36, 45.6, 0.48,
                         47.64, 0.42, 51.22, 0.55, 52.25, 0.4, 54.93, 0.36);
-      // Forward pitch while crawling (shoulders/head ahead of the
-      // hips, toward travel) plus a limp sway onto the crutch.
+      // Bend over the shin while splinting; limp sway onto the
+      // cane. (Crawl torso pitch itself is cast crawl mode.)
       const leanAmt = keys(t, 38.09, 0.03, 41.72, 0.05, 42.16, 0.02,
                    45.6, 0.03, 47.64, 0.0, 51.22, 0.05, 52.25, -0.02,
                    54.93, -0.01)
-          + 0.30 * crawlAmt
-          + Math.sin(crawlPh) * 0.03 * crawlAmt
+          + 0.10 * pulse(t, 45.6, 46.3, 47.25)
           + Math.sin(limpPh) * 0.045 * limpAmt;
       const st = hugh.pose({
-        t, x: hx, hipY,
+        t, x: hx, hipY, crawl: crawlAmt,
         lean: leanAmt,
-        torsoTilt: 0.06 * crawlAmt + Math.sin(limpPh) * 0.03 * limpAmt,
+        torsoTilt: Math.sin(limpPh) * 0.03 * limpAmt,
         headTilt: Math.sin(t * 1.9) * 0.02
           + Math.sin(crawlPh) * 0.015 * crawlAmt
           + Math.sin(limpPh) * 0.03 * limpAmt,
-        headX: keys(t, 38.09, 0.02, 42.42, 0.05, 45.6, 0.03, 54.93, 0.02)
-          + 0.08 * crawlAmt,
-        yaw: clamp(gaze, -1, 1) * 0.3 - 0.08 * crawlAmt,
+        headX: keys(t, 38.09, 0.02, 42.42, 0.05, 45.6, 0.03, 54.93, 0.02),
+        yaw: clamp(gaze, -1, 1) * 0.3 - 0.05 * crawlAmt,
         hands: [handL, handR],
         feet: [blendFoot(actFL, crawlFL, limpFL),
                blendFoot(actFR, crawlFR, limpFR)],
-        bootTilt: [0.1 * crawlAmt,
+        bootTilt: [0.45 * crawlAmt,
                    keys(t, 38.09, 0.3, 47.64, 0.22, 52.25, 0.12,
                         54.93, 0.12) + 0.55 * crawlAmt],
         fear, plant, gaze,
@@ -1096,7 +1178,7 @@ const BeatsB = (() => {
         down: keys(t, 38.09, 0.35, 41.72, 0.3, 42.42, 0.45, 42.82, 0.15,
                    43.7, 0.8, 44.35, 0.5, 45.6, 0.9, 47.25, 0.85,
                    47.64, 0.3, 51.22, 0.4, 54.93, 0.12)
-          - 0.26 * crawlAmt,
+          - 0.35 * crawlAmt,
         mouth: clamp(0.16 + chew * (0.3 + 0.22 * Math.sin(t * 15))
                      + 0.3 * pulse(t, 47.3, 47.64, 48.0)
                      + 0.2 * crawlAmt * (0.5 + 0.5 * Math.sin(crawlPh))),
@@ -1105,80 +1187,153 @@ const BeatsB = (() => {
       }, camera);
 
       /* ---- props that ride Hugh ---- */
-      dirt.position.set(hx + leanAmt * 0.5,
-                        hipY + 0.26 - 0.09 * crawlAmt, 0.075);
-      dirt.rotation.z = -0.13 * crawlAmt;
+      // Dirt wear follows the coat: upright seated, laid along the
+      // near-horizontal torso while crawling.
+      dirt.position.set(hx + mix(leanAmt * 0.5, 0.26, crawlAmt),
+                        mix(hipY + 0.19, hipY + 0.04, crawlAmt), 0.075);
+      dirt.rotation.z = -1.25 * crawlAmt;
+      dirt.scale.set(mix(1.05, 0.80, crawlAmt),
+                     mix(0.78, 0.92, crawlAmt), 1);
       dirt.material.opacity = keys(t, 38.09, 0.42, 41.72, 0.5,
                                    48.6, 0.62, 49.85, 0.74, 50.9, 0.95,
                                    51.67, 0.92, 54.93, 0.88);
       const handRW = st.handWorld[1];
-      const berryHeld = pulse(t, 42.48, 42.68, 42.96);
+      // Berries: cluster in the picking hand all the way to the
+      // mouth, shrinking as he eats it during the chew hold.
+      const berryHeld = pulse(t, 42.45, 42.62, 43.05);
       if (berryHeld > 0.02 && berryWin > 0.01) {
         berryInHand.visible = true;
         berryInHand.material.opacity = berryHeld;
-        berryInHand.position.set(handRW.x + 0.04, handRW.y + 0.05, 0.12);
+        berryInHand.position.set(handRW.x + 0.02, handRW.y + 0.03, 0.12);
+        berryInHand.scale.setScalar(1 - 0.45 * ease(42.78, 43.02, t));
       }
-      const stained = ease(42.8, 43.04, t);
-      if (stained > 0.02) {
+      // Berry stain appears with the eating, then FADES after it:
+      // mouth stain gone by ~44.15, hand stain by ~44.7 — it does
+      // not ride his face through the splint and limp beats.
+      const stained = ease(42.78, 43.0, t);
+      const mouthStainAmt = stained * (1 - ease(43.35, 44.15, t));
+      const handStainAmt = stained * (1 - ease(43.80, 44.70, t));
+      if (handStainAmt > 0.02) {
         stain.visible = true;
-        stain.material.opacity = stained * 0.9;
+        stain.material.opacity = handStainAmt * 0.9;
         stain.position.set(handRW.x + 0.03, handRW.y + 0.03, 0.13);
-        mouthStain.visible = true;
-        mouthStain.material.opacity = stained * 0.85;
-        mouthStain.position.set(st.headWorld.x + 0.10,
-                                st.headWorld.y - 0.19, 0.12);
       }
-      const meatHeld = pulse(t, 44.25, 44.55, 45.18);
+      if (mouthStainAmt > 0.02) {
+        mouthStain.visible = true;
+        mouthStain.material.opacity = mouthStainAmt * 0.85;
+        mouthStain.position.set(st.headWorld.x + 0.07,
+                                st.headWorld.y - 0.20, 0.12);
+      }
+      // Meat: torn piece in the right hand from the tear (43.95)
+      // through the bite hold at the mouth (44.72-45.02), shrinking
+      // as he bites it.
+      const meatHeld = pulse(t, 43.90, 44.10, 45.08);
       if (meatHeld > 0.02 && wolfWin > 0.01) {
         meatInHand.visible = true;
         meatInHand.material.opacity = meatHeld;
-        meatInHand.position.set(handRW.x + 0.08, handRW.y + 0.04, 0.12);
-        meatInHand.rotation.z = -0.4 + 0.3 * ease(44.55, 44.95, t);
+        meatInHand.position.set(handRW.x + 0.05, handRW.y + 0.02, 0.12);
+        meatInHand.rotation.z = -0.4 + 0.3 * ease(44.48, 44.72, t);
+        meatInHand.scale.setScalar(1 - 0.30 * ease(44.72, 45.02, t));
       }
       if (splint.visible) {
-        // Beside the leg while tying, bound on it after; diagonal
-        // drag through dirt/rocks/mud, upright shin in the limp.
-        splint.position.set(
-          hx + keys(t, 45.6, 0.28, 46.4, 0.20, 47.64, 0.19,
-                    48.09, 0.16, 51.22, 0.16, 52.25, 0.18, 54.93, 0.18),
-          keys(t, 45.6, 0.20, 47.64, 0.24, 48.09, 0.16, 49.85, 0.30,
-               51.22, 0.16, 52.25, 0.28, 54.93, 0.28),
-          keys(t, 45.6, 0.40, 47.64, 0.44, 48.09, 0.44, 51.22, 0.44,
-               52.25, 0.08, 54.93, 0.08));
-        splint.rotation.z = keys(t, 45.6, 0.32, 47.64, 0.24,
-                                 48.09, 0.95, 51.22, 0.95, 52.25, 0.12,
-                                 54.93, 0.12)
+        /* Acted application, then bound for the journey. Bound
+           transform: on the seated shin while tying, swung round
+           with the dragging leg as he turns prone (47.64-48.09),
+           along the trailing shin through dirt/rocks/mud, upright
+           on the shin for the limp. Sticks start lying on the dirt
+           either side of the leg and are picked up one at a time
+           (right stick 45.72-46.08, left stick 46.12-46.45, hands
+           riding them); wrap bands tie on bottom-to-top
+           (46.52/46.68/46.84/47.00) as the hands loop the shin. */
+        const bound = V(
+          hx + keys(t, 45.6, 0.17, 47.64, 0.17, 48.09, -0.42,
+                    51.22, -0.42, 51.67, 0.17, 52.55, 0.19, 54.93, 0.19),
+          keys(t, 45.6, 0.22, 47.64, 0.22, 48.09, 0.10, 49.85, 0.17,
+               50.4, 0.10, 51.22, 0.10, 51.67, 0.22, 52.55, 0.30,
+               54.93, 0.30),
+          keys(t, 45.6, 0.45, 47.64, 0.45, 48.09, 0.26, 51.22, 0.26,
+               51.67, 0.45, 52.55, 0.10, 54.93, 0.10));
+        const boundRot = keys(t, 45.6, 0.18, 47.64, 0.18, 48.09, 1.30,
+                              51.22, 1.30, 51.67, 0.18, 52.55, 0.10,
+                              54.93, 0.10)
           + Math.sin(limpPh) * 0.05 * limpAmt;
+        const cosR = Math.cos(boundRot), sinR = Math.sin(boundRot);
+        const boundLocal = (lx, ly, lz = 0) => V(
+          bound.x + lx * cosR - ly * sinR,
+          bound.y + lx * sinR + ly * cosR, bound.z + lz);
+        splint.position.set(0, 0, 0);
+        splint.rotation.z = 0;
+        const pickups = [
+          { u: ease(46.12, 46.45, t), ground: [hx - 0.30, 0.10, 0.46],
+            lx: -0.0875, lying: 1.25 },
+          { u: ease(45.72, 46.08, t), ground: [hx + 0.34, 0.10, 0.50],
+            lx: 0.0875, lying: 1.35 },
+        ];
+        stickPanels.forEach((panel, i) => {
+          const pk = pickups[i];
+          const target = boundLocal(pk.lx, 0);
+          panel.position.set(
+            mix(pk.ground[0], target.x, pk.u),
+            mix(pk.ground[1], target.y, pk.u)
+              + Math.sin(pk.u * Math.PI) * 0.16,
+            mix(pk.ground[2], target.z, pk.u));
+          panel.rotation.z = mix(pk.lying, boundRot, pk.u);
+          panel.material.opacity = splintWin;
+        });
+        const tieTimes = [47.00, 46.84, 46.68, 46.52];  // bottom first
+        wrapBands.forEach((band, i) => {
+          const tied = ease(tieTimes[i], tieTimes[i] + 0.14, t);
+          band.visible = tied > 0.02;
+          if (!band.visible) return;
+          band.position.copy(boundLocal(0, 0.225 - i * 0.15, 0.012));
+          band.rotation.z = boundRot;
+          band.scale.set(0.55 + 0.45 * tied, 1, 1);
+          band.material.opacity = tied;
+        });
       }
       if (crutch.visible) {
-        const ang = Math.sin(limpPh) * 0.13 * limpAmt
-          + 0.05 * (1 - limpAmt);
-        const grip = V(hx + handR[0], handR[1] + 0.02, 0.06);
+        // Lying on the trail (fork toward him) until his hand grips
+        // the wrap at 52.02, then lifted with the rising hand,
+        // rotating from lying to planted as he hauls himself up;
+        // tip stays on the ground through the limp.
+        const liftU = ease(52.02, 52.55, t);
+        const ang = mix(1.28,
+                        Math.sin(limpPh) * 0.13 * limpAmt
+                          + 0.05 * (1 - limpAmt), liftU);
+        const grip = V(hx + handR[0], handR[1], 0.10);
         const up = V(-Math.sin(ang), Math.cos(ang), 0);
-        crutch.position.copy(grip).addScaledVector(up, -0.40);
+        const held = grip.clone().addScaledVector(up, -0.20);
+        // Before the grip the cane rests fixed on the trail; it
+        // only starts moving when his hand closes on it.
+        crutch.position.set(
+          mix(hx + 0.48, held.x, caneGrip),
+          mix(0.10, held.y, caneGrip),
+          mix(0.30, held.z, caneGrip));
         crutch.rotation.z = ang;
       }
       dust.update(t);
 
-      /* ---- camera: low tracking beside the crawl, reframes at the
-              stops (splint closest, face still in), pull-back for
-              the six-weeks limp; fov 43-46, smooth throughout ---- */
+      /* ---- camera: low and close, tracking the prone crawl so
+              the foreground grass band drops out of the bottom of
+              frame (ground contact ~3/4 down, caption below it);
+              reframes at the stops (splint closest, wolves/meat
+              wide enough to read), pull-back for the limp ---- */
       const camPos = V(
-        keys(t, 38.09, 0.12, 41.72, 0.30, 42.16, 0.16, 43.32, 0.20,
-             45.6, 0.12, 47.64, 0.10, 48.09, 0.14, 51.22, 0.28,
-             52.25, 0.30, 54.93, 0.38),
-        keys(t, 38.09, 1.16, 41.72, 1.16, 42.16, 1.22, 43.32, 1.24,
-             45.6, 1.14, 47.64, 1.20, 48.09, 1.12, 51.22, 1.14,
-             52.25, 1.58, 54.93, 1.72),
-        keys(t, 38.09, 5.95, 41.72, 5.95, 42.16, 5.65, 43.32, 5.95,
-             45.6, 5.25, 47.64, 5.55, 48.09, 5.85, 51.22, 5.85,
-             52.25, 7.35, 54.93, 7.75));
+        keys(t, 38.09, -0.18, 41.72, 0.32, 42.16, 0.0, 43.32, 0.06,
+             45.6, 0.02, 47.64, 0.02, 48.09, -0.14, 51.22, 0.30,
+             52.25, 0.16, 54.93, 0.34),
+        keys(t, 38.09, 1.02, 41.72, 1.02, 42.16, 1.08, 43.32, 1.10,
+             45.6, 1.06, 47.64, 1.10, 48.09, 1.02, 51.22, 1.02,
+             52.25, 1.40, 54.93, 1.48),
+        keys(t, 38.09, 4.45, 41.72, 4.45, 42.16, 4.55, 43.32, 4.70,
+             45.6, 4.35, 47.64, 4.50, 48.09, 4.45, 51.22, 4.45,
+             52.25, 5.90, 54.93, 6.10));
       const camAt = V(
-        keys(t, 38.09, -0.10, 41.72, 0.18, 42.16, 0.02, 43.32, 0.04,
-             45.6, -0.02, 48.09, -0.08, 51.22, 0.16, 54.93, 0.24),
-        keys(t, 38.09, 0.66, 41.72, 0.66, 42.16, 0.72, 43.32, 0.72,
-             45.6, 0.64, 47.64, 0.70, 48.09, 0.62, 51.22, 0.62,
-             52.25, 0.86, 54.93, 0.90),
+        keys(t, 38.09, -0.20, 41.72, 0.30, 42.16, -0.02, 43.32, 0.04,
+             45.6, 0.0, 48.09, -0.16, 51.22, 0.28, 54.93, 0.32),
+        keys(t, 38.09, 1.0, 41.72, 1.0, 42.16, 1.04, 43.32, 1.04,
+             45.6, 1.0, 47.64, 1.04, 48.09, 1.0, 51.22, 1.0,
+             52.25, 1.14, 54.93, 1.18),
         0);
       frameCamera(camera, camAt, camPos,
                   keys(t, 38.09, 44, 45.6, 43, 47.64, 44, 54.93, 46));
@@ -1195,6 +1350,7 @@ const BeatsB = (() => {
       last = {
         face: st.headWorld.clone(),
         hands: st.handWorld.map(h => h.clone()),
+        knees: st.kneeWorld.map(k => k.clone()),
         contactError: contactOf(st.handWorld, planted, (h, i) =>
           ground(h.x, h.z) + (rockWin > 0.5 && crawlAmt > 0.5
             ? rockLift : 0)),
