@@ -2451,7 +2451,7 @@ const markerBody = cyl(mapPlaneMarker, 0.09, 0.13, 0.95, 10, 0, 0, 0, MAT(0x232a
 const markerWing = box(mapPlaneMarker, 0.30, 1.15, 0.05, 0.02, 0, 0, MAT(0x2e3a4e, { roughness: 0.55, metalness: 0.35 }), { cast: false, recv: false });
 const markerTail = box(mapPlaneMarker, 0.22, 0.55, 0.05, -0.46, 0, 0, MAT(0x2e3a4e, { roughness: 0.55, metalness: 0.35 }), { cast: false, recv: false });
 const markerGlow = envGlow(mapPlaneMarker, 0, 0, 0.15, 1.5, 0xffc98a, 0.55, { renderOrder: 6 });
-const mapCompass = grp(mapGroup, 5.9, 1.55, -8.85, 'mapCompass');
+const mapCompass = grp(mapGroup, 5.9, 1.55, -8.85, 'mapCompass'); mapCompass.visible = false; // removed: collage clutter
 const compassRing = tor(mapCompass, 0.72, 0.05, 0, 0, 0, MATS.brass, { cast: false, recv: false });
 for (let k = 0; k < 8; k++) {
   const a = k / 8 * TAU;
@@ -2459,8 +2459,8 @@ for (let k = 0; k < 8; k++) {
   spike.renderOrder = 4;
 }
 const compassN = label(mapGroup, 'N', 5.9, 2.75, -8.6, 0.55, { fg: '#f4c95d', bg: 'rgba(20,24,44,0.85)' });
-const mapTitle = label(mapGroup, 'GERMANY — MARSO 1944', -1.6, 13.15, -8.8, 1.05, { fg: '#ffffff', bg: 'rgba(16,20,40,0.88)', border: '#f4c95d' });
-const calendarGroup = grp(mapGroup, 6.9, 5.0, -8.55, 'calendar');
+const mapTitle = label(mapGroup, 'GERMANY — MARSO 1944', -1.6, 13.15, -8.8, 1.05, { fg: '#ffffff', bg: 'rgba(16,20,40,0.88)', border: '#f4c95d' }); compassN.visible = false;
+const calendarGroup = grp(mapGroup, 10.9, 5.2, -8.55, 'calendar'); // beside board, no overlap
 calendarGroup.rotation.z = -0.045;
 const calendarBack = box(calendarGroup, 4.85, 6.05, 0.16, 0, 0, -0.12, MATS.paper, { cast: false, recv: false, ink: true });
 const calendarFace = pln(calendarGroup, 4.65, 5.85, 0, 0, 0.02, MATS.calendar, { cast: false, recv: false });
@@ -4481,7 +4481,7 @@ const L_debrisFireSeed = [];
 const L_debrisFireRng = rng(8642);
 for (let i = 0; i < 160; i++) L_debrisFireSeed.push([L_debrisFireRng(), L_debrisFireRng(), L_debrisFireRng(), L_debrisFireRng()]);
 // Distant formation at MAP stage: five simpler Lancasters in a V.
-const L_formation = grp(scene, STAGE.MAP, 0, 0, 'formation');
+const L_formation = grp(scene, STAGE.MAP, 0, 0, 'formation'); L_formation.visible = false; // removed: planes overlapped map/calendar
 const L_minis = [];
 function L_mini(x, y, z, s, phase) {
 const g = grp(L_formation, x, y, z, 'miniLancaster');
@@ -4741,7 +4741,7 @@ onFrame((t) => {
 const hookPhase = t < 12;
 const mainPhase = t >= 12.6 && t < 51;
 L_plane.visible = hookPhase || mainPhase;
-vis(L_formation, t, 12.6, 16.4);
+L_formation.visible = false; // planes removed from map scene
 const shudder = L_key(t, L_kShudder);
 const hitShake = shakeAt(t, 21.5, 0.7, 0.14);
 const boomShake = shakeAt(t, 44.8, 0.8, 0.18);
@@ -13403,7 +13403,7 @@ onFrame((t) => {
     propCert.ribbonR.rotation.z = -0.2 + osc(t, 2.4, 2.1) * 0.05;
     propCert.pen.rotation.z = osc(t, 1.2) * 0.02;
   }
-  const payoffShown = vis(propCertPayoff.root, t, 80.1, 85.32);
+  const payoffShown = vis(propCertPayoff.root, t, -1, -0.5); // certificate only in office scene, never forest
   propCertPayoffGlow.visible = payoffShown;
   for (let i = 0; i < propCertSparkles.length; i++) propCertSparkles[i].visible = payoffShown;
   if (!payoffShown) return;
@@ -13614,7 +13614,7 @@ const SHOTS = [
 [5.50, 8.40, [4.2, 7.4, 8.2], [0, 6.5, 0], [6.8, 9.2, 13.5], [0, 6.8, 0], 56],
 [8.40, 10.20, [-2.2, 6.6, 5.2], [0, 6.0, 0], [-1.8, 6.4, 4.4], [0, 5.9, 0], 48],
 [10.20, 12.50, [2.9, 5.2, 6.4], [0, 5.7, 0], [2.4, 5.4, 5.6], [0, 5.8, 0], 50],
-[12.50, 14.60, [297.4, 0.85, 6.6], [300, 2.95, 0], [298.0, 1.0, 5.9], [300, 2.9, 0], 50],
+[12.50, 14.60, [298.6, 2.7, 11.2], [300.8, 3.6, -4], [303.4, 2.9, 10.6], [306.8, 3.7, -4], 50],
 [14.60, 16.40, [-9.5, 11.5, 13.0], [0, 9.2, 0], [-8.0, 11.0, 11.4], [0, 9.2, 0], 52],
 [16.40, 18.60, [55.0, 1.45, 4.6], [55.4, 1.1, 0], [55.3, 1.4, 4.0], [55.4, 1.08, 0], 50],
 [18.60, 20.90, [57.4, 1.95, 4.4], [55.9, 1.15, 0], [57.0, 1.88, 3.9], [55.9, 1.12, 0], 50],
