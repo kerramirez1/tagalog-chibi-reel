@@ -30,10 +30,9 @@ jobs:
         run: |
           # 224 proof frames at 0.30s grid (t = i/3.3333, i=0..223 -> 0..66.9s)
           TOTAL=224
-          PER=$(( (TOTAL + 19) / 20 ))
-          START=$(( ${{ matrix.chunk }} * PER ))
-          END=$(( START + PER ))
-          if [ "$END" -gt "$TOTAL" ]; then END=$TOTAL; fi
+          BASE=$(( TOTAL / 20 )); REM=$(( TOTAL % 20 )); C=${{ matrix.chunk }}
+          if [ "$C" -lt "$REM" ]; then START=$(( C * (BASE + 1) )); END=$(( START + BASE + 1 ));
+          else START=$(( REM * (BASE + 1) + (C - REM) * BASE )); END=$(( START + BASE )); fi
           echo "chunk ${{ matrix.chunk }} proof frames [$START,$END) of $TOTAL"
           node capture.mjs --fps 3.333333 --duration 67.2 --start "$START" --end "$END" \
             --format jpeg --quality 92 --out proofs
