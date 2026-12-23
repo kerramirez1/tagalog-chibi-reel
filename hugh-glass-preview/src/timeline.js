@@ -93,14 +93,21 @@ const Timeline = (() => {
       crawl: ['wolves', 'birds'], river: ['fish', 'beaver'],
       fort: ['horse', 'birds'],
     };
+    // Lazy: building all 8 worlds' flora/fx/wildlife up front made
+    // page load time out in headless render; build a world's layer
+    // on its first pose instead (still frame-pure thereafter).
     const layers = {};
-    for (const [name, world] of Object.entries(worlds)) {
-      layers[name] = {
-        flora: Flora.build(world.root, name),
-        fx: Fx.build(world.root, name),
-        wildlife: (WILDLIFE[name] || []).map(
-          kind => Wildlife.build(world.root, kind)),
-      };
+    function layerFor(name) {
+      if (!layers[name]) {
+        const world = worlds[name];
+        layers[name] = {
+          flora: Flora.build(world.root, name),
+          fx: Fx.build(world.root, name),
+          wildlife: (WILDLIFE[name] || []).map(
+            kind => Wildlife.build(world.root, kind)),
+        };
+      }
+      return layers[name];
     }
     let current = null;
     function update(globalT) {
@@ -115,7 +122,7 @@ const Timeline = (() => {
       scene.fog = new THREE.Fog(dl.fogColor, 9.5, 31);
       current = worlds[beat.world];
       const captionY = current.pose(beat, camera);
-      const layer = layers[beat.world];
+      const layer = layerFor(beat.world);
       layer.flora.update(beat.t, beat);
       layer.fx.update(beat.t, beat);
       for (const w of layer.wildlife) w.update(beat.t);

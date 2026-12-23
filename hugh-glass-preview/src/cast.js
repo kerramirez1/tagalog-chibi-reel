@@ -1004,7 +1004,6 @@ const Cast = (() => {
         mix((p.headTilt ?? 0) + rear * 0.30, 0.42, dead));
       eye.scale.y = 0.049 * (1 - 0.88 * dead);
       eye.visible = dead < 0.85;
-      eyeGlint.visible = dead < 0.35;
       deadEye.visible = dead > 0.25;
       deadEye.material.opacity = clamp((dead - 0.25) / 0.5);
       const jawOpen = mix(clamp(p.jaw ?? 0.35), 0.16, dead);
