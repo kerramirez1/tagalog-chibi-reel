@@ -290,9 +290,12 @@ async function main() {
     }
   } finally {
     try { cdp.ws.close(); } catch {}
-    chrome.kill('SIGKILL');
+    try { chrome.kill('SIGKILL'); } catch {}
     server?.close();
-    rmSync(profile, { recursive: true, force: true });
+    // Chrome may still be flushing its profile dir after SIGKILL; cleanup
+    // failure must never fail a completed render (ENOTEMPTY on CI runners).
+    await new Promise((r) => setTimeout(r, 800));
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch {}
   }
   const el = (Date.now() - t0) / 1000;
   const loopEl = (Date.now() - loopStart) / 1000;
