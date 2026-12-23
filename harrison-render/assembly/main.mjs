@@ -37,8 +37,11 @@ const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const seg = (t, a, b) => smooth((t - a) / (b - a)); // eased 0..1 across a..b
 const pulse = (t, a, b, c, d) => seg(t, a, b) * (1 - seg(t, c, d));
 
-// Perf A/B switches (query params; defaults = production look). Used by
-// the render-speed profiling runs; harmless in the final render pack.
+// Perf A/B switches (query params; defaults = production look, measured
+// 2026-12-23: aa=0 saves ~20% raster but steps diagonal rigging edges, so
+// AA stays ON for the GitHub 20-chunk render; shadow=1024 is pixel-equal
+// to 2048 at this ortho span, so 1024 is the default; grainSin=0 weakens
+// the grain, do not use). E.g. /assembly/index.html?aa=0&shadow=512
 const PERF = new URLSearchParams(location.search);
 const perfNum = (k, d) => (PERF.has(k) ? Number(PERF.get(k)) : d);
 
@@ -49,7 +52,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
 });
 renderer.setSize(W, H);
-const SHADOW_SIZE = perfNum('shadow', 2048);
+const SHADOW_SIZE = perfNum('shadow', 1024);
 renderer.shadowMap.enabled = SHADOW_SIZE > 0;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -73,6 +76,12 @@ const interior = buildInterior();
 const seabed = buildSeabed();
 scene.add(surface.group, interior.group, seabed.group);
 const skySea = surface.group.children.filter((c) => ['sky', 'sea', 'foregroundRail'].includes(c.name));
+const seabedParts = {};
+for (const c of seabed.group.children) seabedParts[c.name] = c;
+function setSeabedFloor(on) {
+  for (const n of ['wreck', 'seabed-floor', 'panel-and-anchor'])
+    if (seabedParts[n]) seabedParts[n].visible = on;
+}
 
 // Pivots so ship/bathroom/pocket can roll around their own centres
 // (world modules build in absolute stacked coordinates).
@@ -184,7 +193,9 @@ const kit1 = diverGear(diver1);
 const kit2 = diverGear(diver2, 0xe86a17);
 
 const countReadout = makeReadout(2);           // 12 crew
+box(countReadout, 0.14, 2.6, 0.14, std(0x2c343c), 0, -2.0, -0.18, 'counterPole');
 const bodyReadout = makeReadout(1, 0x2c2430);  // 1-2-3-4 recovered
+box(bodyReadout, 0.14, 2.4, 0.14, std(0x2c343c), 0, -1.9, -0.18, 'counterPole');
 const depthReadout = makeReadout(3);           // 100 -> 0
 const unitTile = makeUnitTile();
 const dayTiles = makeDayTiles();
@@ -206,6 +217,11 @@ const spotTorch = new THREE.SpotLight(0xffe9b0, 0, 26, 0.46, 0.55, 1.1);
 const spotSearch = new THREE.SpotLight(0xfff6d8, 0, 60, 0.3, 0.6, 1.0);
 if (perfNum('spots', 1) !== 0)
   scene.add(spotTorch, spotTorch.target, spotSearch, spotSearch.target);
+// Spotlights cost fragment time on every pixel even at intensity 0, so
+// they stay invisible (out of the shader) except in beats that use them.
+// Pixel-identical when off; program variant compiles once per chunk.
+spotTorch.visible = false;
+spotSearch.visible = false;
 
 // Assembly set dressing: cutaway hull-plate frame, door post, gauge marks,
 // bathroom flood water + rail, rescue bench.
@@ -265,6 +281,7 @@ const bathRail = new THREE.Group(); dressing.add(bathRail);
     post.rotation.x = Math.PI / 2;
   }
 }
+const bathRailPivot = pivotize(bathRail, 0, 20, 0);
 const rescueBench = new THREE.Group(); dressing.add(rescueBench);
 {
   const wood = std(0xa8661e, { roughness: 0.85 });
@@ -273,6 +290,30 @@ const rescueBench = new THREE.Group(); dressing.add(rescueBench);
   box(rescueBench, 2.4, 0.5, 0.12, wood, 0.2, 32.35, 0.42, 'rescueBenchBack');
 }
 
+// Explicit hand + clasp at the grip meet point so the payoff reads at
+// proof-frame size: Harrison's black-circle hand resting in the dark,
+// then the diver's hand closing over it (squeeze = scale pulse).
+const handProp = new THREE.Group(); dressing.add(handProp);
+{
+  const skin = std(0x2a2320, { roughness: 0.7 });
+  ball(handProp, 0.14, skin, 0, 0, 0, 'handBall');
+  for (let i = 0; i < 3; i++) {
+    const f = cyl(handProp, 0.035, 0.04, 0.2, skin, -0.07 + i * 0.07, 0.13, 0.03, 'handFinger', 10);
+    f.rotation.z = -0.25 + i * 0.22;
+  }
+  const thumb = cyl(handProp, 0.035, 0.04, 0.16, skin, 0.14, 0.02, 0.04, 'handThumb', 10);
+  thumb.rotation.z = -0.9;
+}
+const claspProp = new THREE.Group(); dressing.add(claspProp);
+{
+  const diverSkin = std(0xf2c49b, { roughness: 0.75 });
+  const palm = ball(claspProp, 0.15, diverSkin, 0.05, 0.06, 0.05, 'claspPalm');
+  palm.scale.set(1.1, 0.85, 0.8);
+  for (let i = 0; i < 3; i++) {
+    const f = cyl(claspProp, 0.034, 0.038, 0.19, diverSkin, -0.06 + i * 0.07, -0.1, 0.09, 'claspFinger', 10);
+    f.rotation.z = 0.5 - i * 0.18;
+  }
+}
 for (const o of [countReadout, bodyReadout, depthReadout, unitTile, dayTiles,
   soupPot, newspaper, blanket, searchlight, icePatch, breathFog,
   beamSearch, beamTorch1, beamTorch2, beamVent, bubblesLeak, bubblesSea,
@@ -352,6 +393,16 @@ function stylizeWorld() {
 }
 stylizeWorld();
 
+// Tiny meshes (rivets, eyes, flecks) cast no readable shadow at a 1024
+// map over this ortho span; dropping them from the shadow pass cuts
+// shadow draw calls without changing the picture.
+scene.traverse((o) => {
+  if (!o.isMesh || !o.castShadow) return;
+  if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+  const r = o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : 1;
+  if (r < 0.08) o.castShadow = false;
+});
+
 // Animated film grain (user: "add more grain"): crisp shader overlay plane
 // locked to the camera, seeded deterministically by t. DOM caption sits
 // above the WebGL surface, so captions stay clean; no soft blur anywhere.
@@ -361,7 +412,9 @@ const grainMat = new THREE.ShaderMaterial({
   vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `
     uniform float uSeed; uniform float uAmount;
-    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    ${perfNum('grainSin', 1) !== 0
+      ? 'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }'
+      : 'float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }'}
     void main(){
       vec2 cell = floor(gl_FragCoord.xy / 2.0);
       float n = hash(cell + uSeed * 17.31);
@@ -403,63 +456,75 @@ const CAM = [
   [0.0, [-0.7, 11.5, 3.5], [-1.18, 11.2, 0], 44],
   [1.15, [-0.8, 11.55, 3.9], [-1.18, 11.22, 0], 45],
   [2.95, [3.2, 10.6, 20.5], [0, 7.6, 0], 52],
-  [3.45, [-7.6, 34.3, 10.5], [-5.2, 33.2, 1.2], 50],
-  [4.85, [7.9, 34.1, 9.5], [5.9, 33.15, 1.2], 50],
-  [5.3, [0, 35.2, 17.5], [0, 33.0, 0.8], 52],
-  [7.35, [8.7, 34.3, 7.6], [6.45, 33.3, 1.2], 48],
+  [2.99, [3.2, 10.6, 20.5], [0, 7.6, 0], 52],
+  [3.0, [0, 35.4, 27.5], [0, 33.0, 0.8], 52],           // cut: crew row wide, all faces in frame
+  [4.9, [-0.4, 35.2, 26.5], [-0.2, 33.1, 0.8], 50],
+  [5.3, [0, 35.4, 25.5], [0, 33.0, 0.8], 52],
+  [7.35, [3.2, 34.8, 16.5], [2.0, 33.2, 1.0], 50],      // push toward Harrison, row still framed
   [8.9, [9.5, 36.5, 21], [0, 32.6, 0], 54],
   [9.3, [8.6, 34.9, 7.8], [5.45, 33.55, 0.4], 50],
   [11.25, [5.7, 34.7, 7.0], [5.45, 33.6, 0.4], 50],
-  [11.7, [0.7, 22.7, 8.8], [-1.7, 21.9, 0], 50],
-  [14.35, [-0.55, 22.35, 6.5], [-2.15, 21.85, 0.2], 50],
-  [14.75, [-0.85, 20.95, 6.1], [-2.25, 21.6, 0.2], 50],
-  [15.95, [-1.15, 21.9, 5.3], [-2.3, 22.55, 0.2], 48],
-  [16.4, [11, 18.5, 27], [0, 16.5, 0], 55],
+  [11.49, [5.7, 34.7, 7.0], [5.45, 33.6, 0.4], 50],
+  [11.5, [0.7, 22.7, 8.8], [-1.7, 21.9, 0], 50],        // cut into CR (no hull closeup)
+  [14.35, [-0.55, 22.35, 7.0], [-2.0, 21.85, 0.2], 50],
+  [14.75, [-0.85, 21.6, 6.8], [-2.1, 21.7, 0.2], 50],   // Harrison stays framed through tilt/flood
+  [15.95, [-1.0, 22.0, 6.2], [-2.15, 22.2, 0.2], 48],
+  [16.19, [-1.0, 22.0, 6.2], [-2.15, 22.2, 0.2], 48],
+  [16.2, [11, 18.5, 27], [0, 16.5, 0], 55],              // cut: sinking exterior
   [17.85, [8, 11.5, 26], [0, 6.5, 0], 54],
-  [18.2, [1, 16.5, 40], [1.2, 15.5, 0], 58],
+  [17.99, [8, 11.5, 26], [0, 6.5, 0], 54],
+  [18.0, [1, 16.5, 40], [1.2, 15.5, 0], 58],             // cut: depth ruler
   [20.15, [0, 16.2, 38], [1.0, 15.2, 0], 58],
+  [20.39, [0, 16.2, 38], [1.0, 15.2, 0], 58],
+  [20.4, [1.6, 11.7, 10.8], [-0.6, 10.7, 0], 50],       // cut: pocket, readable size (not tiny)
   [20.65, [1.9, 11.65, 8.8], [-0.8, 10.9, 0], 50],
-  [22.95, [2.7, 11.45, 6.9], [0.3, 10.8, 0], 50],
-  [23.45, [-2.7, 11.2, 5.5], [-1.2, 11.0, 0], 48],
+  [22.95, [1.6, 11.5, 7.6], [-0.5, 10.85, 0], 50],      // Harrison face inside left margin
+  [23.45, [-2.4, 11.2, 5.8], [-1.15, 11.0, 0], 48],
   [25.45, [0.7, 11.25, 5.1], [-0.7, 11.05, 0], 48],
   [25.85, [-0.4, 11.7, 3.5], [-1.3, 11.48, 0], 46],
-  [27.55, [0.5, 11.05, 4.7], [1.0, 10.25, 0], 48],
-  [28.05, [-0.45, 11.65, 3.3], [-1.3, 11.42, 0], 46],
-  [29.75, [-0.45, 11.6, 3.25], [-1.3, 11.4, 0], 46],
-  [30.25, [-0.15, 11.55, 4.3], [-1.0, 11.2, 0.2], 48],
-  [31.25, [-0.05, 11.75, 3.7], [-0.85, 11.4, 0.3], 44],
-  [32.45, [-0.15, 11.55, 4.3], [-1.0, 11.2, 0.2], 48],
+  [27.55, [0.2, 11.3, 5.4], [-0.55, 10.95, 0], 48],     // crates right, Harrison never leaves frame
+  [27.9, [-0.45, 11.65, 3.6], [-1.3, 11.42, 0], 46],
+  [29.75, [-0.45, 11.6, 3.55], [-1.3, 11.4, 0], 46],
+  [30.25, [0.1, 11.55, 4.6], [-0.95, 11.2, 0.2], 48],
+  [31.25, [0.35, 11.75, 4.1], [-0.8, 11.4, 0.3], 44],   // sip macro, face not cropped
+  [32.45, [0.1, 11.55, 4.6], [-0.95, 11.2, 0.2], 48],
   [32.95, [1.7, 11.85, 9.4], [-0.6, 10.8, 0], 50],
   [34.35, [1.7, 11.85, 9.4], [-0.6, 10.8, 0], 50],
   [34.75, [1.25, 11.65, 8.0], [-0.7, 10.85, 0], 50],
   [35.75, [1.25, 11.65, 8.0], [-0.7, 10.85, 0], 50],
   [36.15, [-0.7, 11.5, 3.5], [-1.18, 11.18, 0], 44],
-  [38.55, [-0.75, 11.48, 3.4], [-1.18, 11.16, 0], 44],
-  [38.7, [7.5, 35.6, 17.5], [0, 32.0, 0], 52], // dissolve midpoint swap
+  [38.24, [-0.75, 11.48, 3.4], [-1.18, 11.16, 0], 44],
+  [38.25, [7.5, 35.6, 17.5], [0, 32.0, 0], 52],         // cut under brief foam flash, scene visible
   [40.55, [4.7, 34.3, 9.6], [1.8, 32.9, 0.9], 50],
   [40.95, [3.4, 34.1, 8.2], [1.9, 33.1, 0.8], 48],
   [42.7, [3.4, 34.1, 8.2], [1.9, 33.1, 0.8], 48],
-  [43.15, [7.2, 30.5, 15.5], [5.4, 27.5, 3], 54],
+  [42.99, [3.4, 34.1, 8.2], [1.9, 33.1, 0.8], 48],
+  [43.0, [7.2, 30.5, 15.5], [5.4, 27.5, 3], 54],        // cut: descent
   [44.95, [7.6, 19.5, 16.5], [5.2, 15.5, 2.5], 54],
-  [45.45, [-4.6, 34.7, 11.2], [-1.2, 32.25, 0.7], 50],
+  [45.29, [7.6, 19.5, 16.5], [5.2, 15.5, 2.5], 54],
+  [45.3, [-4.6, 34.7, 11.2], [-1.2, 32.25, 0.7], 50],   // cut: recovered counter
   [47.25, [4.3, 34.9, 10.6], [1.2, 32.45, 0.6], 50],
-  [47.75, [-1.9, 16.35, 8.9], [0.8, 15.7, 0], 50],
+  [47.59, [4.3, 34.9, 10.6], [1.2, 32.45, 0.6], 50],
+  [47.6, [-1.9, 16.35, 8.9], [0.8, 15.7, 0], 50],       // cut: corridor
   [49.95, [-2.7, 16.15, 7.7], [1.3, 15.6, 0], 50],
-  [50.35, [0.3, 11.5, 5.8], [-0.3, 11.0, 0.4], 46],
-  [51.95, [0.25, 11.42, 5.2], [-0.25, 10.98, 0.45], 44],
-  [52.45, [2.0, 11.75, 3.7], [0.68, 11.18, 0.5], 46],
-  [54.35, [2.0, 11.75, 3.7], [0.68, 11.18, 0.5], 46],
-  [54.85, [0.1, 11.5, 5.7], [-0.15, 11.02, 0.4], 44],
-  [56.45, [0.1, 11.5, 5.7], [-0.15, 11.02, 0.4], 44],
-  [57.45, [0.45, 11.75, 6.5], [-0.2, 11.0, 0.3], 50],
-  [58.75, [0.45, 11.75, 6.5], [-0.2, 11.0, 0.3], 50],
-  [59.15, [-2.0, 11.85, 6.1], [-0.2, 11.05, 0.3], 50],
-  [60.45, [-1.7, 12.15, 6.7], [-0.2, 11.1, 0.3], 50],
-  [60.85, [7.6, 14.5, 17.5], [5.0, 12.5, 3], 54],
+  [50.19, [-2.7, 16.15, 7.7], [1.3, 15.6, 0], 50],
+  [50.2, [0.6, 11.35, 4.9], [-0.25, 11.02, 0.4], 46],   // cut: hand in the dark, hand is subject
+  [51.95, [0.55, 11.3, 4.6], [-0.2, 11.0, 0.45], 44],
+  [52.45, [1.4, 11.7, 6.4], [-0.1, 11.15, 0.5], 46],    // diver reaction, both faces framed
+  [54.35, [1.4, 11.7, 6.4], [-0.1, 11.15, 0.5], 46],
+  [54.85, [0.1, 11.5, 7.0], [-0.15, 11.02, 0.4], 44],   // grip payoff wide enough for both + hands centre
+  [56.45, [0.1, 11.5, 7.0], [-0.15, 11.02, 0.4], 44],
+  [57.45, [0.45, 11.75, 7.4], [-0.2, 11.0, 0.3], 50],
+  [58.75, [0.45, 11.75, 7.4], [-0.2, 11.0, 0.3], 50],
+  [59.15, [-2.0, 11.85, 6.8], [-0.2, 11.05, 0.3], 50],
+  [60.45, [-1.7, 12.15, 7.2], [-0.2, 11.1, 0.3], 50],
+  [60.69, [-1.7, 12.15, 7.2], [-0.2, 11.1, 0.3], 50],
+  [60.7, [7.6, 14.5, 17.5], [5.0, 12.5, 3], 54],        // cut: ascent
   [62.95, [7.6, 29.5, 17.5], [5.0, 27.5, 3], 54],
-  [63.45, [7.5, 35.5, 16.5], [0, 32.1, 0.6], 52],
-  [66.95, [1.2, 34.1, 8.9], [0.1, 33.0, 0.9], 46],
-  [67.16, [1.2, 34.1, 8.9], [0.1, 33.0, 0.9], 46],
+  [63.29, [7.6, 29.5, 17.5], [5.0, 27.5, 3], 54],
+  [63.3, [7.5, 35.5, 16.5], [0, 32.1, 0.6], 52],        // cut: rescue surface
+  [66.95, [0.9, 34.1, 11.9], [0, 33.0, 0.9], 46],    // final push-in, side faces inside margins
+  [67.16, [0.9, 34.1, 11.9], [0, 33.0, 0.9], 46],
 ];
 function camAt(t) {
   let i = 0;
@@ -540,6 +605,7 @@ function aimTorch(beam, a, target, radius, spot) {
   beam.visible = true;
   beam.userData.aim(from, target, radius);
   if (spot) {
+    spot.visible = true;
     spot.position.copy(from);
     spot.target.position.copy(target);
     spot.intensity = 55;
@@ -580,7 +646,7 @@ const HIDEABLE = [countReadout, bodyReadout, depthReadout, unitTile, dayTiles,
   soupPot, newspaper, blanket, searchlight, icePatch, breathFog, beamSearch,
   beamTorch1, beamTorch2, beamVent, bubblesLeak, bubblesSea, bubblesDiver,
   deckBottle, benchCrate, footCrate, pocketFrame, corridorFrame, doorPost,
-  gauge, bathFlood, bathRail, rescueBench, ...coveredForms, ...foldedBags];
+  gauge, bathFlood, bathRailPivot, rescueBench, handProp, claspProp, ...coveredForms, ...foldedBags];
 
 function setTime(rawT) {
   const t = clamp(Number.isFinite(rawT) ? rawT : 0, 0, DUR);
@@ -590,14 +656,20 @@ function setTime(rawT) {
   bottle.visible = ladle.visible = potLid.visible = slate.visible = false;
   regulator.visible = capProp.visible = false;
   spotTorch.intensity = 0; spotSearch.intensity = 0;
+  spotTorch.visible = false; spotSearch.visible = false;
   surface.group.visible = interior.group.visible = seabed.group.visible = false;
   surface.dawnShip.visible = surface.rescueBoat.visible = false;
   interior.bathroom.visible = interior.airPocket.visible = interior.corridor.visible = false;
   for (const c of skySea) c.visible = true;
+  setSeabedFloor(true);
+  if (seabedParts['depth-ruler']) seabedParts['depth-ruler'].visible = true;
+  faceFill.intensity = 14;
+  beamTorch1.material.opacity = 0.17;
   dawnPivot.position.set(0, 32.2, 0); dawnPivot.rotation.set(0, 0, 0);
   rescuePivot.position.set(0, 31.4 + Math.sin(t * 0.9) * 0.05, 0);
   rescuePivot.rotation.set(Math.sin(t * 0.7) * 0.008, 0, Math.sin(t * 0.8) * 0.01);
   bathPivot.rotation.set(0, 0, 0);
+  bathRailPivot.rotation.set(0, 0, 0);
   pocketPivot.rotation.z = -0.035;
   if (bruno.headwear) bruno.headwear.visible = true;
   for (const kit of [kit1, kit2]) {
@@ -607,7 +679,7 @@ function setTime(rawT) {
   dimHarrison(0);
   setBottleLevel(1);
   if (bottleCap) bottleCap.rotation.y = 0;
-  fadeEl.style.opacity = String(pulse(t, 38.25, 38.62, 38.78, 39.15) * 0.96);
+  fadeEl.style.opacity = String(pulse(t, 38.08, 38.24, 38.3, 38.52) * 0.5);
 
   const camPos = camAt(t);
   { // grain plane follows camera; seed is a pure function of t
@@ -623,7 +695,7 @@ function setTime(rawT) {
 
   const showPocket = () => {
     interior.group.visible = true; interior.airPocket.visible = true;
-    pocketFrame.visible = true; doorPost.visible = t >= 49.9; gauge.visible = true;
+    pocketFrame.visible = true; doorPost.visible = t >= 49.9; doorPost.position.x = 0.42; // clear of hand sightline gauge.visible = true;
     footCrate.visible = true;
     footCrate.position.set(-1.35, 9.66, 0.18); footCrate.scale.setScalar(0.9);
   };
@@ -652,11 +724,11 @@ function setTime(rawT) {
     // L2-L3: twelve crew counted on the OPEN dawn deck (user rule: not on
     // the wreck underwater), then dim to silhouettes; searchlight passes.
     showSurface(false);
-    const rowY = 32.2, rowZ = 1.42;
-    const counted = t < 5.2 ? Math.floor(seg(t, 3.45, 4.8) * 12) : 12;
+    const rowY = 32.2, rowZ = 2.08; // deck walkway, in front of cabin
+    const counted = t < 5.2 ? Math.floor(seg(t, 3.05, 4.8) * 12) : 12;
     crew.forEach((a, i) => {
       const x = -6.35 + i * 1.15;
-      const pop = seg(t, 3.45 + i * 0.11, 3.62 + i * 0.11);
+      const pop = seg(t, 3.05 + i * 0.11, 3.22 + i * 0.11);
       if (pop <= 0.01) return;
       const dim = t < 5.2 ? 0.18 : seg(t, 5.35 + i * 0.13, 5.75 + i * 0.13) * 0.92;
       dimCrew(i, dim);
@@ -666,7 +738,7 @@ function setTime(rawT) {
         gripR: [0.62, 1.05, 0.35], gripL: [-0.62, 1.05, 0.35],
       });
     });
-    const hPop = seg(t, 3.45 + 11 * 0.11, 3.62 + 11 * 0.11);
+    const hPop = seg(t, 3.05 + 11 * 0.11, 3.22 + 11 * 0.11);
     if (hPop > 0.01) {
       dimHarrison(t < 5.2 ? 0.1 : 0.22); // Harrison stays faintly lit
       place(harrison, 6.3, rowY, rowZ, 0.84, 0.1, {
@@ -675,7 +747,7 @@ function setTime(rawT) {
       });
     }
     countReadout.visible = true;
-    countReadout.position.set(camPos.x * 0.45 + 0.9, 35.12, 3.4);
+    countReadout.position.set(0, 35.75, 1.15);
     countReadout.scale.setScalar(0.5);
     countReadout.userData.set(Math.max(1, counted));
     if (t >= 5.2) {
@@ -685,6 +757,7 @@ function setTime(rawT) {
       beamSearch.userData.aim(V3(-13, 39.5, 9), V3(tx, 33.1, 1.3), 2.4);
       spotSearch.position.set(-13, 39.5, 9);
       spotSearch.target.position.set(tx, 33.1, 1.3);
+      spotSearch.visible = beamSearch.visible;
       spotSearch.intensity = beamSearch.visible ? 900 : 0;
     }
   } else if (t < 11.5) {
@@ -700,7 +773,7 @@ function setTime(rawT) {
         gripR: [0.6, 1.05, 0.35], gripL: [-0.6, 1.05, 0.35],
       });
     });
-    const hx = lerp(6.3, 5.55, cook), hz = lerp(1.42, 0.55, cook);
+    const hx = lerp(6.3, 5.55, cook), hz = lerp(2.08, 0.55, cook);
     ladle.visible = potLid.visible = t > 8.9;
     soupPot.visible = t > 8.9;
     soupPot.position.set(4.85, 32.2, 1.25); soupPot.scale.setScalar(1.15);
@@ -713,7 +786,8 @@ function setTime(rawT) {
   } else if (t < 16.2) {
     // L6-L7: bathroom, room rolls, flood; Harrison upright, grips rail.
     interior.group.visible = true; interior.bathroom.visible = true;
-    bathRail.visible = true;
+    bathRailPivot.visible = true;
+    bathRailPivot.rotation.z = -seg(t, 13.15, 14.1) * 0.42;
     const tilt = seg(t, 13.15, 14.1) * 0.42;
     bathPivot.rotation.z = -tilt;
     const flood = seg(t, 14.55, 15.7);
@@ -744,6 +818,10 @@ function setTime(rawT) {
     seabed.group.visible = true;
     for (const c of skySea) c.visible = false;
     const sink = seg(t, 16.25, 17.75);
+    const landed = sink > 0.94;
+    setSeabedFloor(landed);            // only ONE ship: wreck appears on landing
+    if (seabedParts['depth-ruler']) seabedParts['depth-ruler'].visible = landed;
+    surface.dawnShip.visible = !landed;
     dawnPivot.position.y = lerp(32.2, 6.1, sink);
     dawnPivot.rotation.z = lerp(0, -0.1, sink);
     dawnPivot.rotation.x = lerp(0, 0.045, sink);
@@ -754,12 +832,12 @@ function setTime(rawT) {
     seabed.group.visible = true;
     const count = Math.round(seg(t, 18.25, 19.8) * 100);
     depthReadout.visible = true;
-    depthReadout.position.set(3.9, 21.6, 3.2);
-    depthReadout.scale.setScalar(1.45);
+    depthReadout.position.set(2.7, 21.8, 13);
+    depthReadout.scale.setScalar(1.25);
     depthReadout.userData.set(count);
     unitTile.visible = true;
-    unitTile.position.set(3.9, 19.85, 3.2);
-    unitTile.scale.setScalar(1.1);
+    unitTile.position.set(2.7, 20.15, 13);
+    unitTile.scale.setScalar(1.25);
     bubblesSea.visible = true;
     bubblesSea.userData.update(t, V3(-2, 1, 4), 16, 12, 0.8);
   } else if (t < 38.25) {
@@ -778,9 +856,12 @@ function setTime(rawT) {
     setBottleLevel(bottleLevel);
     bottle.visible = true;
     dayTiles.visible = t >= 32.8;
-    dayTiles.position.set(1.35, 11.78, -1.28);
-    dayTiles.scale.setScalar(0.52);
+    dayTiles.position.set(-2.35, 12.02, -1.12);   // wall-mounted upper left, clear of crates
+    dayTiles.scale.setScalar(0.62);
+    const curDay = t < 34.6 ? 0 : 1;             // one tile: ARAW 1, then ARAW 2
     dayTiles.userData.tiles.forEach((tile, i) => {
+      tile.visible = i === curDay;
+      tile.position.x = 0;
       const dayStart = [32.95, 34.75, 99][i];
       tile.userData.flip(seg(t, dayStart, dayStart + 0.55), i + 1);
     });
@@ -796,9 +877,13 @@ function setTime(rawT) {
     // breath fog: thicker when cold, faster/shallower as air runs out
     breathFog.visible = true;
     const breathRate = air < 0.25 ? 0.85 : 0.34;
+    if (dark > 0.02) { // Madilim/Malamig beat: gloom, face still readable
+      renderer.toneMappingExposure *= 1 - dark * 0.42;
+      faceFill.intensity = 14 - dark * 8;
+    }
     const pos = pocketHarrison(t, air, {
-      happy: 0, frown: 0.55 + (1 - air) * 0.35,
-      surprise: t < 23 ? 0.4 : 0.2, alert: 0.85,
+      happy: 0, frown: Math.min(1, 0.55 + (1 - air) * 0.35 + dark * 0.45 + cold * 0.2),
+      surprise: t < 23 ? 0.4 : 0.2 + dark * 0.55, alert: 0.85,
       gaze: t > 25.8 && t < 27.5 ? 0.75 : 0.3,
       nod: 0.1 + (1 - air) * 0.14 + (t > 34.6 ? Math.sin(t * 1.4) * 0.05 : 0),
       yaw: 0.1,
@@ -809,8 +894,9 @@ function setTime(rawT) {
         : { R: [0.68, 1.3, 0.5], L: [-0.52, 1.0, 0.44] });
     if (t >= 30.1 && t < 32.8 && bottleCap)
       bottleCap.rotation.y = Math.sin(seg(t, 30.6, 32.0) * Math.PI) * 2.4;
-    if (cold > 0.1) { // shiver, seat contact kept
-      harrison.root.position.x += Math.sin(t * 26) * 0.012 * cold;
+    if (cold > 0.1) { // visible shiver, seat contact kept
+      harrison.root.position.x += Math.sin(t * 26) * 0.03 * cold;
+      harrison.root.position.y += Math.abs(Math.sin(t * 21)) * 0.014 * cold;
     }
     breathFog.position.set(pos.x + 0.05, pos.y + 1.34, 0.85);
     breathFog.userData.update((t * breathRate) % 1, 0.22 + cold * 0.3);
@@ -863,6 +949,7 @@ function setTime(rawT) {
     seabed.group.visible = true;
     const down = seg(t, 43.05, 44.9);
     const y1 = lerp(27.5, 13.5, down), y2 = lerp(28.6, 15.2, down);
+    setSeabedFloor(y1 < 15);   // sand/wreck only near the bottom
     swimPose(diver1, t, 5.1, y1, 3.6, 0.98, -0.12, { frown: 0.4, gaze: 0.1 });
     swimPose(diver2, t + 0.4, 6.5, y2, 3.1, 0.93, -0.18, { frown: 0.4, gaze: 0.1 });
     aimTorch(beamTorch1, diver1, V3(2.2, y1 - 2.6, 1.2), 1.7, spotTorch);
@@ -901,14 +988,15 @@ function setTime(rawT) {
     corridorFrame.visible = true;
     const adv = seg(t, 47.7, 49.9);
     const dx = lerp(2.9, 0.55, adv);
-    swimPose(diver1, t, dx, 14.55, 0.72, 1.0, 0.16, {
+    beamTorch1.material.opacity = 0.3;
+    swimPose(diver1, t, dx, 15.08, 0.3, 1.0, 0.16, {
       frown: 0.35, surprise: 0.3, gaze: 0.55, yaw: 0.22,
       gripR: [0.8, 1.56, 0.55], gripL: [-0.62, 1.22, 0.4],
     });
     const sweepX = 3.4 + Math.sin(t * 1.5) * 1.5;
     aimTorch(beamTorch1, diver1, V3(sweepX, 15.55 + Math.sin(t * 2.1) * 0.35, -1.1), 1.5, spotTorch);
     bubblesDiver.visible = true;
-    bubblesDiver.userData.update(t, V3(dx + 0.2, 16.3, 0.9), 1.6, 0.9, 1.2);
+    bubblesDiver.userData.update(t, V3(dx + 0.2, 16.8, 0.5), 1.6, 0.9, 1.2);
   } else if (t < 60.7) {
     // L24-L28: hand in the dark -> held -> grips back -> alive.
     showPocket();
@@ -920,13 +1008,18 @@ function setTime(rawT) {
     const squeeze = seg(t, 56.5, 57.3);
     const shock = pulse(t, 57.15, 57.45, 58.0, 58.7);
     const alive = seg(t, 59.0, 59.8);
+    if (t < 54.7) { // hand-in-the-dark gloom; torch pool carries the hand
+      renderer.toneMappingExposure *= 0.72;
+      faceFill.intensity = 6;
+      beamTorch1.material.opacity = 0.32;
+    }
     // Harrison: right hand rests on door post, then grips diver's hand.
     pocketHarrison(t, air, {
       happy: alive * 0.75, frown: 0.6 - alive * 0.5,
       surprise: 0.3 + shock * 0.3, alert: 0.9, gaze: 0.55,
       nod: 0.14 - alive * 0.1, yaw: 0.22,
     }, {
-      R: [0.95, 1.74, 0.72],
+      R: [0.85, 1.74, 0.72],
       L: [-0.58, 1.28, 0.5], // bottle stays gripped in the other hand
     });
     harrison.pose({ t, blink: blinkAt(t), happy: alive * 0.75,
@@ -934,25 +1027,33 @@ function setTime(rawT) {
       grip: 0.55 + squeeze * 0.45, bounce: -0.239, lean: 0.05,
       nod: 0.14 - alive * 0.1, yaw: 0.22, gaze: 0.55,
       footL: [-0.34, 0.34, 0.46], footR: [0.34, 0.34, 0.46],
-      gripR: [0.95, 1.74, 0.72], gripL: [-0.58, 1.28, 0.5] });
+      gripR: [0.85, 1.74, 0.72], gripL: [-0.58, 1.28, 0.5] });
     // Diver in the pocket water beside him (interior shot, front-facing).
     const reach = seg(t, 54.7, 55.5);
-    const diverX = lerp(1.55, 0.62, seg(t, 50.2, 54.7)) + shock * 0.22;
+    const diverX = lerp(1.75, 0.62, seg(t, 50.2, 54.7)) + shock * 0.22;
     const thumbsUp = seg(t, 59.05, 59.5);
-    swimPose(diver1, t, diverX, 9.42, 1.08, 0.98, -0.14, {
+    swimPose(diver1, t, diverX, 9.42, 0.62, 0.98, -0.14, {
       happy: alive * 0.8, frown: t < 57.2 ? 0.65 : 0.1,
       surprise: 0.25 + shock * 0.75, alert: 1, gaze: 0.2, yaw: -0.18,
-      gripL: [lerp(-0.55, -0.82, reach), lerp(1.2, 1.52, reach), 0.55],
+      gripL: [lerp(-0.55, -0.85, reach), lerp(1.2, 1.98, reach), 0.65], // meets Harrison's hand at centre
       gripR: thumbsUp > 0.5 ? [0.55, 2.15, 0.45] : [0.76, 1.5, 0.55],
     }, 0.55);
+    handProp.visible = t >= 50.2 && t < 60.4;
+    handProp.position.set(-0.1, 11.22, 0.88);
+    handProp.rotation.z = -0.15 + squeeze * 0.1;
+    claspProp.visible = t >= 55.2 && t < 60.4;
+    claspProp.position.set(-0.08, 11.24, 0.92);
+    const squeezePulse = 1 + Math.sin(seg(t, 56.5, 57.3) * Math.PI) * 0.16;
+    claspProp.scale.setScalar(squeezePulse);
+    handProp.scale.setScalar(2 - squeezePulse);
     slate.visible = t >= 52.3 && t < 60.4;
-    slate.position.set(diverX - 0.92, 10.5, 1.25);
-    slate.rotation.set(-0.08, 0.18, 0.04);
-    slate.scale.setScalar(0.68);
+    slate.position.set(diverX + 1.02, 10.05, 0.95);  // small, beside diver, never blocking grip
+    slate.rotation.set(-0.08, 0.1, 0.04);
+    slate.scale.setScalar(0.4);
     if (t >= 59.0) slate.userData.setCheck(); else slate.userData.setDigit(5);
     const wob = shock * Math.sin(t * 22) * 0.35;
     aimTorch(beamTorch1, diver1,
-      V3(-0.1 + wob, 10.95 + wob * 0.5, 0.55), 0.95 + shock * 0.5, spotTorch);
+      V3(-0.1 + wob, 11.16 + wob * 0.5, 0.6), t < 54.7 ? 0.62 : 0.95 + shock * 0.5, spotTorch);
     bubblesDiver.visible = shock > 0.05 || t > 59;
     bubblesDiver.userData.update(t, V3(diverX, 11.2, 0.8), 1.5, 0.8, 1.8);
     breathFog.visible = alive > 0.2;
@@ -962,9 +1063,9 @@ function setTime(rawT) {
     // L29: ascent in open water beside ruler (clear gap from hull),
     // depth counts down, day tiles flip past.
     seabed.group.visible = true;
-    showSurface(true);
     const up = seg(t, 60.75, 62.9);
     const y = lerp(11.5, 26.8, up);
+    setSeabedFloor(y < 14.5);   // water column + ruler above, sand only at bottom
     regulator.visible = true;
     bottle.visible = true;
     setBottleLevel(0.28);
@@ -982,13 +1083,18 @@ function setTime(rawT) {
     });
     aimTorch(beamTorch1, diver1, V3(7.6, y + 3.4, 1.5), 1.5, spotTorch);
     depthReadout.visible = true;
-    depthReadout.position.set(2.55, y + 3.5, 4.6);
-    depthReadout.scale.setScalar(0.95);
+    depthReadout.position.set(3.35, y + 3.3, 4.6);
+    depthReadout.scale.setScalar(0.9);
     depthReadout.userData.set(Math.round(lerp(100, 0, up)));
     dayTiles.visible = true;
-    dayTiles.position.set(2.35, 16.8, 4.8);
-    dayTiles.scale.setScalar(0.5);
+    dayTiles.scale.setScalar(0.42);
     dayTiles.userData.tiles.forEach((tile, i) => {
+      // Foreground tiles pass downward one at a time as they ascend past
+      // the three days; never a floating row in mid-water.
+      const pass = seg(t, 60.95 + i * 0.62, 61.55 + i * 0.62);
+      tile.visible = pass > 0.02 && pass < 0.98;
+      tile.position.x = 0;
+      dayTiles.position.set(1.7, camPos.y + lerp(3.4, -3.4, pass), 7.2);
       tile.userData.flip(seg(t, 61.15 + i * 0.5, 61.6 + i * 0.5), i + 1);
     });
     bubblesDiver.visible = true;
@@ -1005,11 +1111,11 @@ function setTime(rawT) {
       form.scale.setScalar(0.74);
     });
     deckBottle.visible = true;
-    deckBottle.position.set(1.3, 32.42, 1.05); deckBottle.scale.setScalar(1.8);
+    deckBottle.position.set(0.95, 32.02, 1.58); deckBottle.scale.setScalar(2.3);
     blanket.visible = true;
-    blanket.position.set(0.2, 32.92, 0.78);
-    blanket.rotation.y = Math.PI;
-    blanket.scale.setScalar(0.94);
+    blanket.position.set(0.2, 32.98, 0.8);   // yoke below chin, panels over shoulders
+    blanket.rotation.y = 0;
+    blanket.scale.set(0.82, 0.92, 0.92);
     const smile = seg(t, 64.6, 65.6);
     place(harrison, 0.2, 31.62, 0.9, 0.96, 0.06, {
       t, bounce: -0.21, happy: 0.45 + smile * 0.55, frown: 0,
@@ -1017,20 +1123,20 @@ function setTime(rawT) {
       footL: [-0.32, 0.02, 0.52], footR: [0.32, 0.02, 0.52],
       gripR: [0.62, 1.12, 0.52], gripL: [-0.6, 1.1, 0.52],
     });
-    place(diver1, 1.9, 31.4, 0.85, 0.98, -0.12, {
+    place(diver1, 1.65, 31.4, 0.85, 0.98, -0.12, {
       t, happy: 0.85, frown: 0, alert: 0.6, gaze: 0.5, yaw: -0.14,
       gripR: [0.68, 1.95, 0.45], gripL: [-0.58, 1.15, 0.42],
     });
-    place(diver2, -1.5, 31.4, 1.18, 0.94, 0.12, {
+    place(diver2, -1.25, 31.4, 1.18, 0.94, 0.12, {
       t, happy: 0.85, frown: 0, alert: 0.6, gaze: 0.5,
       gripR: [0.66, 1.8, 0.45], gripL: [-0.56, 1.12, 0.4],
     });
-    place(bruno, -3.05, 31.4, 0.95, 0.98, 0.14, {
+    place(bruno, -2.2, 31.4, 0.95, 0.98, 0.14, {
       t, happy: 0.9, frown: 0, alert: 0.55, gaze: 0.5,
       bounce: Math.abs(Math.sin(t * 2.6)) * 0.035,
       gripR: [0.66, 1.35, 0.45], gripL: [-0.6, 1.18, 0.42],
     });
-    place(vera, 3.4, 31.4, 0.95, 0.96, -0.1, {
+    place(vera, 2.45, 31.4, 0.95, 0.96, -0.1, {
       t, happy: 0.85, frown: 0, alert: 0.6, gaze: 0.5, yaw: -0.1,
       gripR: [0.66, 1.7, 0.45], gripL: [-0.58, 1.14, 0.4],
     });

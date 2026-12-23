@@ -16,6 +16,14 @@
 // Frame range is [start, end). Total frames = round(duration * fps)
 // (= 2015 for 67.16s @ 30fps); frame i is rendered at t = i / fps.
 // Existing non-empty frame files are skipped (resume) unless --force.
+// Perf switches pass through --path, e.g.
+//   --path '/assembly/index.html?aa=0&shadow=512'
+// (defaults in assembly/main.mjs are the production look: AA on,
+// 1024 shadow map, spotlights only in beats that use them).
+// Measured 2026-12-23 (quiet VM): screenshot/composite+JPEG is ~1s of
+// the ~12-15s/frame; SwiftShader raster dominates. optimizeForSpeed and
+// toDataURL capture gave no gain (toDataURL also loses the DOM caption
+// and needs preserveDrawingBuffer), so Page.captureScreenshot stays.
 // --standin: page has no __ready/__setTime (e.g. ../world/index.html?shot=dawn);
 //            waits for document.title starting with "ready:" instead and
 //            captures the static frame. For harness testing only.

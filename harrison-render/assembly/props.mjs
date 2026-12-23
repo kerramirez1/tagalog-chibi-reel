@@ -39,7 +39,7 @@ const SEG_POS = [
 ];
 export function makeDigit(color = 0xffe9a8) {
   const g = new THREE.Group();
-  const on = std(color, { emissive: color, emissiveIntensity: 0.55, roughness: 0.4 });
+  const on = std(color, { emissive: color, emissiveIntensity: 0.95, roughness: 0.4 });
   const off = std(0x24333a, { roughness: 0.8 });
   const segs = SEG_POS.map(([x, y, w, h]) => box(g, w, h, 0.09, off, x, y, 0, 'digitSeg'));
   g.userData.set = (n) => {
@@ -151,25 +151,39 @@ export function makeFoldedBag(color = 0x27313a) {
   return g;
 }
 
-// ---- blanket drape over shoulders (open cone shell + fold ridges) --------
+// ---- blanket drape over shoulders: flat front/back panels + shoulder
+// yoke + side folds, hem below the chin. Reads as cloth over shoulders,
+// never as a cone/dress covering the body.
 export function makeBlanket(color = 0xc94f38) {
   const g = new THREE.Group();
   const mat = std(color, { roughness: 0.95, side: THREE.DoubleSide });
-  const shade = std(new THREE.Color(color).multiplyScalar(0.8), { roughness: 0.95, side: THREE.DoubleSide });
-  const shell = mesh(g, new THREE.CylinderGeometry(0.52, 0.86, 1.15, 22, 1, true, Math.PI * 0.72, Math.PI * 1.56),
-    mat, 0, -0.5, -0.06, 'blanketShell');
-  shell.rotation.y = Math.PI;
-  for (let i = 0; i < 6; i++) {
-    const a = Math.PI * (0.85 + i * 0.26);
-    const fold = box(g, 0.09, 1.05, 0.05, i % 2 ? shade : mat,
-      Math.sin(a) * 0.68, -0.52, Math.cos(a) * 0.68 - 0.06, 'blanketFold');
-    fold.rotation.y = a;
-    fold.rotation.z = Math.sin(a) * 0.18;
+  const shade = std(new THREE.Color(color).multiplyScalar(0.78), { roughness: 0.95, side: THREE.DoubleSide });
+  const trim = std(0xf2d492, { roughness: 0.95 });
+  // Shoulder yoke across the top (below chin height at placement).
+  const yoke = box(g, 1.28, 0.16, 0.78, mat, 0, 0, 0, 'blanketYoke');
+  yoke.rotation.x = 0.06;
+  box(g, 1.34, 0.09, 0.84, trim, 0, 0.09, 0, 'blanketCollar');
+  // Front panel hanging flat over the chest, slight outward tilt at hem.
+  for (const sd of [-1, 1]) {
+    const half = box(g, 0.62, 1.02, 0.09, sd < 0 ? mat : shade, sd * 0.29, -0.56, 0.42, 'blanketFront');
+    half.rotation.set(0.1, sd * -0.22, sd * 0.04);
   }
-  const collar = mesh(g, new THREE.TorusGeometry(0.5, 0.11, 10, 24, Math.PI * 1.5),
-    std(0xf2d492, { roughness: 0.95 }), 0, 0.06, -0.04, 'blanketCollar');
-  collar.rotation.set(Math.PI / 2, 0, Math.PI * 0.75);
-  box(g, 0.95, 0.1, 0.5, shade, 0, -1.06, 0.28, 'blanketHem');
+  const back = box(g, 1.18, 1.06, 0.1, shade, 0, -0.58, -0.42, 'blanketBack');
+  back.rotation.x = -0.08;
+  // Side panels angled from shoulder to hip.
+  for (const sd of [-1, 1]) {
+    const side = box(g, 0.1, 0.92, 0.72, sd < 0 ? shade : mat, sd * 0.62, -0.5, 0, 'blanketSide');
+    side.rotation.z = sd * 0.1;
+  }
+  // Vertical fold ridges on the front panel + hem stripe + fringe.
+  for (let i = 0; i < 5; i++) {
+    const fold = box(g, 0.07, 0.94, 0.05, i % 2 ? shade : mat,
+      -0.44 + i * 0.22, -0.56, 0.47, 'blanketFold');
+    fold.rotation.x = 0.1;
+  }
+  box(g, 1.2, 0.1, 0.12, trim, 0, -1.05, 0.45, 'blanketHem');
+  for (let i = 0; i < 7; i++)
+    box(g, 0.05, 0.14, 0.04, -0.5 + i * 0.17, -1.16, 0.46, trim, 'blanketFringe');
   return g;
 }
 

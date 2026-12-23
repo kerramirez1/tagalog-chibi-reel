@@ -1917,19 +1917,22 @@ function buildRuler(M, rng, anim) {
   // they read in the gloom at the bottom of the column.
   const digitTr = [];
   for (let ft = 0; ft <= 100; ft += 10) {
-    const y = (ft / 100) * TOP;
+    // Depth increases DOWNWARD: 0 at the surface buoy, 100 at the seabed.
+    // Labels sit LEFT of the tape so they stay in frame (camera is left of
+    // the ruler) and read left-to-right, never mirrored/cropped at the edge.
+    const y = TOP - (ft / 100) * TOP;
     const label = String(ft);
-    const startX = RULER_X + 0.78;
+    const startX = RULER_X - 0.95 - (label.length - 1) * 0.56;
     [...label].forEach((ch, di) => {
-      const cx = startX + di * 0.48;
+      const cx = startX + di * 0.56;
       SEGMENTS[ch].forEach((on, si) => {
         if (!on) return;
         const [ox, oy, w, h] = SEG_BOX[si];
-        digitTr.push({ x: cx + ox, y: y + oy, z: RULER_Z + 0.05, sx: w, sy: h, sz: 0.06 });
+        digitTr.push({ x: cx + ox * 1.18, y: y + oy * 1.18, z: RULER_Z + 0.05, sx: w * 1.18, sy: h * 1.18, sz: 0.06 });
       });
     });
     // Leader line from tape to label.
-    digitTr.push({ x: RULER_X + 0.5, y, z: RULER_Z + 0.05, sx: 0.34, sy: 0.045, sz: 0.04 });
+    digitTr.push({ x: RULER_X - 0.52, y, z: RULER_Z + 0.05, sx: 0.4, sy: 0.05, sz: 0.04 });
   }
   const digits = instanced(new THREE.BoxGeometry(1, 1, 1), M.digit, digitTr);
   digits.castShadow = false;

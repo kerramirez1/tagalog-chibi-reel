@@ -1113,90 +1113,30 @@ function buildBathroom() {
       std([0xed6212, 0xfadaa0, 0x12a896][i % 3], 0.98, 0, { tex: 'fabric' }));
   }
 
-  // --- Galley counter edge, foreground left, with pot ----------------------
-  const cg = new THREE.Group();
-  cg.position.set(-2.72, floorY, 0.98);
-  cg.rotation.y = 0.1;
-  g.add(cg);
-  box(cg, 1.45, 0.92, 1.05, 0, 0.46, 0, std(0x399a87, 0.7));
-  box(cg, 1.58, 0.09, 1.18, 0, 0.97, 0, wood);                              // worktop
-  box(cg, 0.6, 0.68, 0.04, -0.36, 0.48, 0.54, std(0x2b8e7a, 0.7));         // cabinet doors
-  box(cg, 0.6, 0.68, 0.04, 0.36, 0.48, 0.54, std(0x2b8e7a, 0.7));
-  sph(cg, 0.04, -0.1, 0.48, 0.58, brass);
-  sph(cg, 0.04, 0.1, 0.48, 0.58, brass);
-  box(cg, 1.3, 0.14, 0.04, 0, 0.84, 0.54, std(0x237b82, 0.65, 0.25, { tex: 'steel', grime: 0.35 })); // drawer
-  // Cabinet-front panel plates and worktop plank grooves (layered detail).
-  box(cg, 0.5, 0.56, 0.02, -0.36, 0.48, 0.565, std(0x1e988f, 0.62, 0.3, { tex: 'steel', grime: 0.35 }));
-  box(cg, 0.5, 0.56, 0.02, 0.36, 0.48, 0.565, std(0x16707c, 0.62, 0.3, { tex: 'steel', grime: 0.4 }));
-  for (let i = 0; i < 4; i++) {
-    box(cg, 1.52, 0.008, 0.025, 0, 1.018, -0.42 + i * 0.28, woodDark);
-  }
-  cyl(cg, 0.025, 0.025, 0.4, 0, 0.84, 0.58, chrome, 0, 0, Math.PI / 2);
-  // Stove rings + big pot with lid and steam.
-  for (const [rx, rz] of [[-0.42, -0.22], [0.35, 0.28]]) {
-    cyl(cg, 0.24, 0.24, 0.03, rx, 1.03, rz, std(0x243d59, 0.6, 0.5), 0, 0, 0, 24);
-    torus(cg, 0.16, 0.02, rx, 1.05, rz, std(0x74593a, 0.5, 0.6), Math.PI / 2);
-  }
-  cyl(cg, 0.3, 0.27, 0.42, -0.42, 1.27, -0.22, steel, 0, 0, 0, 26);         // pot body
-  cyl(cg, 0.32, 0.32, 0.05, -0.42, 1.5, -0.22, std(0xacd1b7, 0.35, 0.85), 0, 0, 0, 26); // lid
-  sph(cg, 0.06, -0.42, 1.56, -0.22, woodDark);
-  torus(cg, 0.09, 0.022, -0.74, 1.38, -0.22, steel, 0, 0, 0.4, Math.PI);
-  torus(cg, 0.09, 0.022, -0.1, 1.38, -0.22, steel, 0, 0, Math.PI - 0.4, Math.PI);
-  // Hard-edged comic steam: near-opaque clustered puffs that write depth.
-  const steamMat = std(0xfff6e8, 1, 0,
-    { tex: 'plain', transparent: true, opacity: 0.9, depthWrite: true });
+  // --- Bathroom-only foreground dressing (user defect rule: no cooking
+  // props in the CR). Low laundry basket with towels, plunger and toilet
+  // brush beside the toilet; nothing blocks Harrison on the toilet lid.
+  const basket = new THREE.Group();
+  basket.position.set(-3.02, floorY, 1.02);
+  basket.rotation.y = 0.18;
+  g.add(basket);
+  cyl(basket, 0.34, 0.27, 0.52, 0, 0.26, 0, std(0x2b8e80, 0.7), 0, 0, 0, 18);
+  torus(basket, 0.34, 0.035, 0, 0.52, 0, std(0x196f75, 0.65), Math.PI / 2);
   for (let i = 0; i < 5; i++) {
-    const px3 = -0.42 + Math.sin(i * 1.7) * 0.09, py3 = 1.66 + i * 0.17;
-    const r3 = 0.07 + i * 0.022;
-    const s = sph(cg, r3, px3, py3, -0.22, steamMat, 1.15, 0.82, 0.9);
-    s.name = `steam-puff-${i}`; s.renderOrder = 3;
-    s.castShadow = false;
-    const lobe = sph(cg, r3 * 0.62, px3 + r3 * 0.85, py3 + r3 * 0.35, -0.2, steamMat, 1.1, 0.8, 0.9);
-    lobe.name = `steam-puff-lobe-${i}`; lobe.renderOrder = 3;
-    lobe.castShadow = false;
+    box(basket, 0.05, 0.44, 0.03, Math.cos(i * 1.26) * 0.31, 0.26, Math.sin(i * 1.26) * 0.31, std(0x1a7a72, 0.7), 0, -i * 1.26);
   }
-  // Kettle on the second ring.
-  sph(cg, 0.2, 0.35, 1.2, 0.28, std(0xb6d8bf, 0.3, 0.9), 1, 0.85, 1);
-  cyl(cg, 0.05, 0.08, 0.2, 0.52, 1.28, 0.28, steel, 0, 0, -0.7);
-  torus(cg, 0.14, 0.025, 0.35, 1.38, 0.28, woodDark, 0, 0, 0, Math.PI);
-  // Chopping board, knife, vegetables, jars.
-  box(cg, 0.55, 0.04, 0.4, 0.38, 1.04, -0.3, std(0xf9961e, 0.85), 0, 0.25);
-  box(cg, 0.3, 0.015, 0.06, 0.42, 1.08, -0.28, chrome, 0, 0.7);
-  box(cg, 0.16, 0.035, 0.05, 0.6, 1.08, -0.18, woodDark, 0, 0.7);
-  for (let i = 0; i < 4; i++) {
-    sph(cg, 0.065, 0.22 + rnd(-0.08, 0.14), 1.1, -0.42 + rnd(-0.06, 0.1),
-      std(pick([0xff311a, 0xff921f, 0x12e114]), 0.55));
-  }
-  [[-0.05, -0.42, 0xf9c36b], [0.12, -0.45, 0xe37315]].forEach(([jx, jz, c]) => {
-    cyl(cg, 0.09, 0.09, 0.26, jx, 1.15, jz, std(c, 0.35, 0, { transparent: true, opacity: 0.85 }));
-    cyl(cg, 0.095, 0.095, 0.04, jx, 1.3, jz, woodDark);
-  });
-  // Hanging utensils on the counter's back rail.
-  cyl(cg, 0.025, 0.025, 1.3, 0, 1.72, -0.5, chrome, 0, 0, Math.PI / 2);
-  for (const ux of [-0.55, 0.55]) cyl(cg, 0.02, 0.02, 0.72, ux, 1.36, -0.5, chrome);
-  [[-0.38, 'ladle'], [-0.12, 'spatula'], [0.16, 'whisk'], [0.42, 'pan']].forEach(([ux, kind]) => {
-    cyl(cg, 0.014, 0.014, 0.34, ux, 1.52, -0.5, steel, 0, 0, 0, 8);
-    if (kind === 'ladle') sph(cg, 0.075, ux, 1.32, -0.5, steel, 1, 0.45, 1);
-    if (kind === 'spatula') box(cg, 0.11, 0.16, 0.02, ux, 1.3, -0.5, wood);
-    if (kind === 'whisk') cone(cg, 0.07, 0.22, ux, 1.28, -0.5, chrome, Math.PI);
-    if (kind === 'pan') cyl(cg, 0.14, 0.12, 0.045, ux, 1.3, -0.5, std(0x32547b, 0.5, 0.7), Math.PI / 2.4);
-  });
-  // Crate of produce beside the counter + bucket and mop.
-  const crate = new THREE.Group();
-  crate.position.set(-1.72, floorY, 1.25);
-  crate.rotation.y = -0.3;
-  g.add(crate);
-  for (let i = 0; i < 3; i++) {
-    box(crate, 0.72, 0.11, 0.04, 0, 0.1 + i * 0.17, 0.26, wood);
-    box(crate, 0.72, 0.11, 0.04, 0, 0.1 + i * 0.17, -0.26, wood);
-    box(crate, 0.04, 0.11, 0.52, -0.36, 0.1 + i * 0.17, 0, woodDark);
-    box(crate, 0.04, 0.11, 0.52, 0.36, 0.1 + i * 0.17, 0, woodDark);
-  }
-  box(crate, 0.72, 0.05, 0.52, 0, 0.03, 0, woodDark);
-  for (let i = 0; i < 7; i++) {
-    sph(crate, 0.1, rnd(-0.24, 0.24), 0.46 + rnd(0, 0.08), rnd(-0.15, 0.15),
-      std(pick([0xff921f, 0xffb634, 0x35d02f]), 0.6));
-  }
+  sph(basket, 0.24, -0.08, 0.56, 0.02, std(0xffe0ab, 0.98, 0, { tex: 'fabric' }), 1.15, 0.55, 1);
+  sph(basket, 0.2, 0.14, 0.58, -0.06, std(0x10ae9e, 0.98, 0, { tex: 'fabric' }), 1.1, 0.5, 1);
+  // Plunger + toilet brush in a holder, right of the pedestal.
+  cyl(g, 0.025, 0.025, 0.62, -1.82, floorY + 0.42, -0.72, wood, 0, 0, 0.1);
+  cone(g, 0.13, 0.16, -1.85, floorY + 0.08, -0.72, red, Math.PI);
+  cyl(g, 0.11, 0.09, 0.3, -1.58, floorY + 0.15, -0.6, teal, 0, 0, 0, 14);
+  cyl(g, 0.02, 0.02, 0.4, -1.58, floorY + 0.48, -0.6, chrome, 0, 0, -0.08);
+  sph(g, 0.07, -1.55, floorY + 0.68, -0.6, std(0xfff0d8, 0.9), 1, 1.25, 1);
+  // Small step stool by the sink (bathroom furniture, low and clear).
+  box(g, 0.52, 0.07, 0.36, -0.35, floorY + 0.3, 0.72, wood);
+  for (const [lx, lz] of [[-0.55, 0.6], [-0.15, 0.6], [-0.55, 0.84], [-0.15, 0.84]])
+    box(g, 0.06, 0.3, 0.06, lx, floorY + 0.15, lz, woodDark);
   cyl(g, 0.24, 0.19, 0.42, 2.45, floorY + 0.21, 0.95, std(0x6ab587, 0.55, 0.6), 0, 0, 0, 20);
   torus(g, 0.23, 0.018, 2.45, floorY + 0.44, 0.95, steel, Math.PI / 2.3);
   tubeBetween(g, 2.62, floorY + 0.1, 0.8, 3.05, floorY + 1.85, -0.5, 0.03, wood); // mop handle
@@ -1484,9 +1424,11 @@ function buildAirPocket() {
   crate(0.35, waterY - 0.12, 0.55, 0.4, 0.07, wood, woodWet);
   ripple(0.35, 0.55, 0.62);
   crate(-0.35, waterY - 0.55, -1.0, -0.15, -0.04, woodWet, std(0x7a5b3d, 0.95));
-  crate(0.42, waterY + 0.62, 0.5, 0.18, 0.02, wood, woodWet); // stacked, holding supplies
+  // Stacked supply crate at back-right: storage, but clear of the
+  // hand/grip sightline at centre frame.
+  crate(1.95, waterY + 0.62, -0.95, 0.18, 0.02, wood, woodWet);
   for (let i = 0; i < 4; i++) {
-    cyl(g, 0.07, 0.07, 0.2, 0.2 + i * 0.16, waterY + 1.06, 0.42 + (i % 2) * 0.16,
+    cyl(g, 0.07, 0.07, 0.2, 1.73 + i * 0.16, waterY + 1.06, -1.03 + (i % 2) * 0.16,
       std(pick([0x85c288, 0xf2a322, 0xa1753c]), 0.55, 0.5), 0, 0, 0, 12);
   }
 
@@ -1509,23 +1451,6 @@ function buildAirPocket() {
     }
     box(g, 0.36, 0.028, 0.02, gx + 0.11, gy, -1.55, tallyMat, 0, 0, -0.62);
   }
-
-  // --- Day-counter flip tiles, upper left -----------------------------------
-  const counter = new THREE.Group();
-  counter.position.set(-2.62, floorY + 4.02, -1.5);
-  g.add(counter);
-  box(counter, 1.15, 0.62, 0.09, 0, 0, 0, trim);
-  box(counter, 1.05, 0.52, 0.03, 0, 0, 0.05, std(0x254348, 0.8));
-  const flipMat = std(0xfadfa8, 0.75);
-  const segMat = std(0x34585a, 0.8);
-  [0, 1, 7].forEach((n, i) => {
-    const fx = -0.34 + i * 0.34;
-    box(counter, 0.29, 0.44, 0.035, fx, 0, 0.075, flipMat);
-    box(counter, 0.29, 0.025, 0.04, fx, 0, 0.078, std(0xcca962, 0.85)); // flip seam
-    digit(counter, n, fx, 0, 0.1, 0.72, segMat);
-  });
-  box(counter, 0.7, 0.07, 0.03, 0, 0.4, 0.03, rust); // label plate, worn blank
-  rivets(counter, -0.5, 0.25, 0.5, 0.25, 0.06, 5, 0.02, steel);
 
   // --- Vent grate with a faint shaft of air / light -------------------------
   const vx = 1.05, vy = floorY + 3.95;
@@ -1660,9 +1585,6 @@ function buildAirPocket() {
   ripple(-2.5, 0.9, 0.34);
   box(g, 0.85, 0.05, 0.24, -0.9, waterY + 0.01, 1.25, woodWet, 0.03, 0.55, 0.02);
   box(g, 0.4, 0.02, 0.3, 1.05, waterY + 0.012, 1.35, std(0xf1c983, 0.95), 0.02, -0.4);
-  sph(g, 0.13, -3.0, waterY + 0.03, -0.2, std(0xe83a1e, 0.6), 1, 0.75, 1); // buoy ball
-  torus(g, 0.13, 0.028, -3.0, waterY + 0.05, -0.2, pale, Math.PI / 2.2);
-  ripple(-3.0, -0.2, 0.26);
   // Shelf of tins above the water, right of the vent.
   box(g, 0.95, 0.06, 0.3, 2.35, floorY + 3.72, -1.42, woodWet);
   for (let i = 0; i < 4; i++) {
@@ -1865,20 +1787,7 @@ function buildCorridor() {
   }
   bunkUnit(-3.45, [0x44a238, 0xdd5e0c], true);
   bunkUnit(-1.5, [0x1c95bc, 0xb13b65], false);
-  // Small table + stool between bunks and lockers.
-  cyl(g, 0.42, 0.42, 0.06, -0.28, floorY + 1.02, -0.55, std(0xa8661e, 0.85), 0, 0, 0, 24);
-  cyl(g, 0.05, 0.07, 1.0, -0.28, floorY + 0.5, -0.55, steel);
-  cyl(g, 0.3, 0.34, 0.06, -0.28, floorY + 0.24, -0.55, trim, 0, 0, 0, 20);
-  cyl(g, 0.24, 0.24, 0.06, 0.32, floorY + 0.68, 0.05, std(0xb56e20, 0.9), 0, 0, 0, 20);
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2;
-    tubeBetween(g, 0.32 + Math.cos(a) * 0.16, floorY + 0.65, 0.05 + Math.sin(a) * 0.16,
-      0.32 + Math.cos(a) * 0.22, floorY + 0.05, 0.05 + Math.sin(a) * 0.22, 0.028, steel);
-  }
-  box(g, 0.4, 0.05, 0.3, -0.32, floorY + 1.08, -0.5, std(0x277798, 0.85), 0, -0.3); // chart book
-  cyl(g, 0.06, 0.055, 0.12, -0.05, floorY + 1.11, -0.72, red, 0, 0, 0, 14);
   ripple(-0.28, -0.55, 0.36);
-
   // --- Locker row, centre-right ----------------------------------------------
   function lockerUnit(x, ajar, tint, doorTint = lockerDark) {
     const unit = new THREE.Group();
@@ -2055,16 +1964,6 @@ function buildCorridor() {
   box(g, 0.8, 0.05, 0.22, 3.3, waterY + 0.012, 0.9, std(0x8f5518, 0.92), -0.02, -0.7);
   ripple(-2.9, 1.15, 0.62);
   ripple(3.3, 0.9, 0.5);
-  const ringG = new THREE.Group(); // life ring adrift
-  ringG.position.set(-0.85, waterY + 0.05, 1.2);
-  ringG.rotation.set(Math.PI / 2 - 0.16, 0, 0.4);
-  g.add(ringG);
-  torus(ringG, 0.34, 0.11, 0, 0, 0, std(0xfbdba5, 0.8));
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.4;
-    torus(ringG, 0.34, 0.115, 0, 0, 0, red, 0, 0, a, 0.62);
-  }
-  ripple(-0.85, 1.2, 0.55);
   const helmet = sph(g, 0.21, 0.55, waterY + 0.05, 1.35, std(0xffa011, 0.55), 1, 0.72, 1);
   helmet.rotation.z = 0.5;
   cyl(g, 0.24, 0.24, 0.035, 0.55, waterY + 0.03, 1.35, std(0xe09c2e, 0.6), 0.12, 0, 0.5, 22);
@@ -2106,11 +2005,6 @@ function buildCorridor() {
   crate(-4.0, floorY + 1.22, 0.8, -0.12, -0.05);
   crate(-3.25, waterY + 0.18, 1.3, 0.7, 0.14);
   ripple(-3.25, 1.3, 0.55);
-  for (let i = 0; i < 5; i++) {
-    sph(g, 0.09, -4.0 + rnd(-0.2, 0.2), floorY + 1.62, 0.8 + rnd(-0.14, 0.14),
-      std(pick([0xff921f, 0x35d02f, 0xffb634]), 0.65));
-  }
-
   // --- Foreground door frames (occlusion layer at z > 0) ----------------------
   function foreFrame(x, flip) {
     const f = new THREE.Group();
