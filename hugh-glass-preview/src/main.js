@@ -43,33 +43,31 @@
   capPlane.renderOrder = 50;
   hudScene.add(capPlane);
 
-  let lastCaption = null;
-  function drawCaption(text, captionYFromTop) {
-    // per-world caption Y (fraction of frame height from the top)
+  let lastCaptionKey = null;
+  function drawCaption(text, captionYFromTop, t) {
+    // Rigs caption system: per-word emphasis pop, safe-area clamp,
+    // alpha fades from the caption's own start/end window.
+    const win = Timeline.CAPTIONS.find(
+      ([a, b, txt]) => txt === text && t >= a && t < b);
+    const key = text + '|' + (win ? win[0] : '') + '|'
+      + Math.round(t * 60);
     capPlane.position.set(540, 1920 * (1 - captionYFromTop), 0);
-    if (text === lastCaption) return;
-    lastCaption = text;
+    if (key === lastCaptionKey) return;
+    lastCaptionKey = key;
     capCtx.clearRect(0, 0, 1080, 340);
     if (text) {
-      capCtx.font = '800 66px Arial, Helvetica, sans-serif';
-      capCtx.textAlign = 'center';
-      capCtx.textBaseline = 'middle';
-      capCtx.lineJoin = 'round';
-      capCtx.shadowColor = 'rgba(0,0,0,.55)';
-      capCtx.shadowBlur = 10; capCtx.shadowOffsetY = 4;
-      capCtx.lineWidth = 15;
-      capCtx.strokeStyle = '#0b0e1a';
-      capCtx.strokeText(text, 540, 170);
-      capCtx.shadowBlur = 0; capCtx.shadowOffsetY = 0;
-      capCtx.fillStyle = '#ffffff';
-      capCtx.fillText(text, 540, 170);
+      const style = Rigs.captionStyle(text, t, captionYFromTop,
+        win ? { start: win[0], end: win[1] } : {});
+      Rigs.drawCaption(capCtx, style, 540, 170);
     }
     capTex.needsUpdate = true;
   }
   function drawAt(t, showText = true) {
     if (!Number.isFinite(t)) throw new Error('drawAt: non-finite time');
-    const { captionY } = world.update(t);
-    drawCaption(showText ? world.captionAt(t) : '', captionY);
+    const { captionY, beat } = world.update(t);
+    renderer.toneMappingExposure =
+      Rigs.lightAt(beat.world, t).exposure;
+    drawCaption(showText ? world.captionAt(t) : '', captionY, t);
     renderer.clear();
     renderer.render(scene, camera);
     renderer.clearDepth();

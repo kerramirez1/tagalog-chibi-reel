@@ -52,6 +52,148 @@ const BeatsA = (() => {
     part.material.depthWrite = false;
     return part;
   }
+
+  /* ---------- attack staging fix: rifle + cubs ----------
+     The attack world itself lives in worlds.js (buildAttack), but
+     its rifle/cub staging is owned here so the hunt carry, the
+     attack drop, and the rescue pickup all agree on one rest
+     pose. Coordinator wiring in worlds.js buildAttack pose():
+       const rp = BeatsA.attackRiflePose(t, hx, hands[1], walkBob);
+       rifle.position.set(rp.x, rp.y, rp.z);
+       rifle.rotation.z = rp.rot;
+       const cubs = BeatsA.attackCubStage(t);
+       cubLight.root.position.set(cubs[0].x, cubs[0].y, cubs[0].z);
+       cubLight.pose(cubs[0].pose);
+       cubDark.root.position.set(cubs[1].x, cubs[1].y, cubs[1].z);
+       cubDark.pose(cubs[1].pose);
+     replacing the old drop mix (which flew the rifle right into
+     the bear's legs, muzzle under her belly, rotation -1.52) and
+     the old cub tracks (left-behind Hugh, one cub hidden behind
+     him/rock with only a snout showing). t is attack-local
+     choreography time (0..7), same clock worlds.js already uses.
+     Poses.rifleDrop/rifleHeld in poses.js are the same math for
+     other beats; this copy stays loader-order independent. */
+  const RIFLE_REST = { x: -0.12, z: 0.42, rot: 1.50 };
+  const rifleRestY = () => ground(RIFLE_REST.x, RIFLE_REST.z) + 0.075;
+  /* Held rifle: black-circle hand (r 0.062) tangent to the stock
+     edge — centre line offset perpendicular to aim by 0.088, so
+     the hand visibly grips the stock, never clips, never floats. */
+  function rifleHeldPose(handX, handY, aim, z = 0.055) {
+    return {
+      x: handX + Math.cos(aim) * 0.088,
+      y: handY + Math.sin(aim) * 0.088,
+      z, rot: aim, held: true,
+    };
+  }
+  /* Attack rifle: gripped with hand contact through the brace
+     (aim clamped so the muzzle never swings up toward the bear),
+     released at the bite (t 2.42) as Hugh's hand plunges, then a
+     ballistic drop knocked LEFT, away from the mother: gravity
+     fall, two dirt bounces with friction, rotation settling to
+     rest rot 1.50 (muzzle pointing left, butt at x ~0.40, whole
+     rifle in the foreground lane z 0.42 while the bear works at
+     z -0.78..-1.18 — it can never intersect or lean on her body).
+     Ends exactly on RIFLE_REST, the pose rescue picks it up from. */
+  function attackRiflePose(t, hx, handR, walkBob = 0) {
+    const releaseT = 2.42;
+    const aim = keys(t, 0, -0.40, 1.15, -0.98, 1.90, -1.08,
+                     2.30, -0.62, releaseT, -0.55);
+    const held = rifleHeldPose(hx + handR[0], handR[1] + walkBob, aim);
+    if (t < releaseT) return held;
+    const dt = t - releaseT;
+    const rel = { x: -0.035, y: 0.62, z: 0.055, rot: -0.55 };
+    const restY = rifleRestY();
+    const grav = 7.0;
+    const vx0 = -0.45;
+    const vy0 = 0.25;
+    const dropH = rel.y - restY;
+    const tHit = (vy0 + Math.sqrt(vy0 * vy0 + 2 * grav * dropH)) / grav;
+    let x;
+    let y;
+    let bounces = 0;
+    if (dt < tHit) {
+      x = rel.x + vx0 * dt;
+      y = rel.y + vy0 * dt - 0.5 * grav * dt * dt;
+    } else {
+      let remain = dt - tHit;
+      let vx = vx0 * 0.45;
+      let vy = Math.sqrt(vy0 * vy0 + 2 * grav * dropH) * 0.34;
+      x = rel.x + vx0 * tHit;
+      y = restY;
+      while (remain > 0 && vy > 0.20 && bounces < 3) {
+        const arc = 2 * vy / grav;
+        if (remain < arc) {
+          x += vx * remain;
+          y = restY + vy * remain - 0.5 * grav * remain * remain;
+          remain = 0;
+        } else {
+          x += vx * arc;
+          remain -= arc;
+          vx *= 0.45;
+          vy *= 0.42;
+          bounces += 1;
+        }
+      }
+      if (remain > 0) {
+        x = mix(x, RIFLE_REST.x, (1 - Math.exp(-3.2 * remain)) * 0.85);
+        y = restY;
+      }
+    }
+    const settled = dt > tHit + 1.1;
+    const rock = dt > tHit
+      ? Math.sin(16 * (dt - tHit)) *
+        Math.exp(-5.5 * (dt - tHit)) * 0.10
+      : 0;
+    const rot = settled ? RIFLE_REST.rot
+      : mix(rel.rot, RIFLE_REST.rot, ease(0, tHit + 0.30, dt)) + rock;
+    const z = mix(rel.z, RIFLE_REST.z, ease(0, tHit + 0.45, dt));
+    /* Blend the first 0.06s from the live held pose so the
+       release has no pop if the hand track is retimed. */
+    const blend = ease(releaseT, releaseT + 0.06, t);
+    return {
+      x: settled ? RIFLE_REST.x : mix(held.x, x, blend),
+      y: settled ? restY : Math.max(mix(held.y, y, blend), restY),
+      z: mix(held.z, z, blend),
+      rot: mix(held.rot, rot, blend),
+      held: false, bounces, settled,
+    };
+  }
+  /* Attack cubs restaged BEHIND/SIDE of the mother, on the
+     ground, fully visible at setup: pale cub low and quadruped
+     at her right flank in a nearer lane (x 1.30, z -1.65, in
+     front of her tail silhouette so nothing hides it), dark cub
+     behind-right (x 1.78, z -2.45, on the higher
+     ground there rather than the -0.18 dip at z -3.00) rearing so its head/chest
+     stack above the pale cub's back — two distinct animals by
+     colour, depth, and height. Both startle a step right/back
+     as she charges left toward Hugh and stay in the right
+     background for the whole attack: x >= 1.30 against Hugh at
+     x -0.44..-0.66, so they never occlude him, and their lane
+     stays clear of the mother's charge path (bx 1.12 -> 0.56,
+     bz -2.35 -> -0.78). Feet stay on analytic ground; only a
+     small startle hop lifts them, scaled by the run amount. */
+  function attackCubStage(t) {
+    const startle = pulse(t, 1.30, 1.70, 2.60);
+    const lightX = keys(t, 0, 1.30, 1.30, 1.32, 2.60, 1.38, 7, 1.42);
+    const lightZ = keys(t, 0, -1.65, 2.60, -1.76, 7, -1.80);
+    const darkX = keys(t, 0, 1.78, 1.30, 1.80, 2.60, 1.84, 7, 1.86);
+    const darkZ = keys(t, 0, -2.45, 2.60, -2.52, 7, -2.55);
+    const hopL = Math.abs(Math.sin(t * 6.2)) * 0.03 * startle;
+    const hopD = Math.abs(Math.sin(t * 7.1 + 1.4)) * 0.03 * startle;
+    return [
+      { x: lightX, y: ground(lightX, lightZ) + hopL, z: lightZ,
+        pose: { run: 0.45 * startle, gallop: t * 9 + 2,
+          jaw: 0.45 + 0.3 * Math.sin(t * 5),
+          headY: 0.05 * Math.sin(t * 6.2),
+          rear: keys(t, 0, 0.10, 1.30, 0.16, 2.60, 0.20, 7, 0.16) } },
+      { x: darkX, y: ground(darkX, darkZ) + hopD, z: darkZ,
+        pose: { run: 0.45 * startle, gallop: t * 10 + 5,
+          jaw: 0.40 + 0.3 * Math.cos(t * 4.4),
+          headY: 0.06 + 0.05 * Math.cos(t * 7.1),
+          rear: keys(t, 0, 0.55, 1.30, 0.64, 2.60, 0.68, 7, 0.64) } },
+    ];
+  }
+
   /* World shell: own root + Wilderness set + projected checks.
      Foreground corner grass clumps stay hidden in these worlds.
      Polish pass 2 (0.30s proofs): cameras closer and lower with the
@@ -470,10 +612,10 @@ const BeatsA = (() => {
       /* Rifle gripped tangent to the right black-circle hand,
          lowered; end aim -0.40 matches the sample start. */
       const aim = keys(t, 11.35, -0.48, 14.25, -0.62, 15.50, -0.40);
-      const grip = V(hx + finalHands[1][0], finalHands[1][1], 0.055);
-      const perp = V(Math.cos(aim), Math.sin(aim), 0);
-      rifle.position.copy(grip).addScaledVector(perp, 0.088);
-      rifle.rotation.z = aim;
+      const heldRifle = rifleHeldPose(hx + finalHands[1][0],
+                                      finalHands[1][1], aim);
+      rifle.position.set(heldRifle.x, heldRifle.y, heldRifle.z);
+      rifle.rotation.z = heldRifle.rot;
 
       /* Tracking reframe alongside, low and pitched up (polish
          pass) so the foreground grass band shrinks; by 15.50 the
@@ -744,12 +886,16 @@ const BeatsA = (() => {
                           compHands[0][0][1], c0z + 0.09);
       const perpR = V(Math.cos(-0.52), Math.sin(-0.52), 0);
       const heldR = carryGrip.clone().addScaledVector(perpR, 0.088);
+      /* Rest pose is the attack drop's landing spot (RIFLE_REST:
+         muzzle left in the dirt at x ~-0.96, butt at x ~0.40
+         where c0's bending hand lands), not the old -1.52 pose
+         with the muzzle pointing right under the bear. */
       hughRifle.position.set(
-        mix(0.28, heldR.x, takeRifle),
-        mix(0.09, heldR.y, takeRifle) +
+        mix(RIFLE_REST.x, heldR.x, takeRifle),
+        mix(rifleRestY(), heldR.y, takeRifle) +
           Math.sin(takeRifle * Math.PI) * 0.10,
-        mix(0.40, heldR.z, takeRifle));
-      hughRifle.rotation.z = mix(-1.52, -0.52, takeRifle);
+        mix(RIFLE_REST.z, heldR.z, takeRifle));
+      hughRifle.rotation.z = mix(RIFLE_REST.rot, -0.52, takeRifle);
 
       /* Gear bundle: grounded beside Hugh (panel bottom on the dirt,
          blob shadow under it — polish pass 2, was floating at z 0.34
@@ -786,5 +932,7 @@ const BeatsA = (() => {
     return W.result(pose);
   }
 
-  return { buildHook, buildHunt, buildRescue };
+  return { buildHook, buildHunt, buildRescue,
+           rifleHeldPose, attackRiflePose, attackCubStage,
+           RIFLE_REST };
 })();

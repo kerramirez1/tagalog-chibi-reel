@@ -943,7 +943,7 @@ const BeatsB = (() => {
       const mudWin = win(t, 50.05, 51.5);
       if (berryWin > 0.01) { bush.visible = true; setOpacity(bush, berryWin); }
       if (wolfWin > 0.01) {
-        wolves.visible = true;
+        wolves.visible = false; // Wildlife.build('wolves') replaces silhouettes
         // Shown departing, in frame, for the whole meat beat: they
         // hesitate over the kill (43.3-43.95, trot bob + rock),
         // then trot right and shrink away through 45.35 while he

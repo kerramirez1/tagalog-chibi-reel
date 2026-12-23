@@ -9,9 +9,11 @@
    (paint.js sheet/artist/panel + CanvasTexture, alphaTest cards) —
    no modelled-geometry detail. Depth is painted in: four pine rows
    step darker/cooler with fog, per-tree tint/scale/lean jitter breaks
-   the repetition, and the foreground band is a low, dense instanced
-   tuft scatter over patch-toned terrain so the bottom frame reads as
-   ground, not flat fill. The clearing centre is kept flat so contact
+   the repetition, and the foreground band is a sparse, low instanced
+   tuft scatter set back from the camera over patch-toned terrain, so
+   the bottom frame is a thin grass fringe (~15-18% of frame height)
+   over readable ground, not a tall grass wall filling the lower
+   third. The clearing centre is kept flat so contact
    grounding is exact; ground rises gently toward the treeline.
    Foreground occluders are two named low grass clumps at the bottom
    corners — they never cross Hugh's face, torso, or legs. */
@@ -747,10 +749,12 @@ const Wilderness = (() => {
 
     /* Instanced painted tuft cards, three variants (plain / flowering
        / fern). Scatter bands: midground ring, dirt rim, treeline
-       bases, and a dense LOW foreground band (z 1.45..3.7) whose
-       scale shrinks toward camera so the bottom frame gains texture
-       and parallax without tall blades crossing legs or captions.
-       Centre lane (|x|<2.3, z>-1) stays clear of the actors. */
+       bases, and a sparse LOW foreground fringe (z 1.35..2.55, set
+       well back from the camera at z~6.2) whose scale shrinks toward
+       camera, so the bottom frame keeps texture and parallax in a
+       thin band instead of the old dense z-to-3.7 wall that filled
+       the lower ~35% with empty grass. Centre lane (|x|<2.3, z>-1)
+       stays clear of the actors. */
     const tuftGeo = new THREE.PlaneGeometry(0.62, 0.34);
     tuftGeo.translate(0, 0.17, 0);
     const tuftMats = [0, 1, 2].map(kind => new THREE.MeshBasicMaterial({
@@ -782,10 +786,13 @@ const Wilderness = (() => {
       if (Math.abs(x) < 1.5 && z > -3.6) continue;
       addTuft(x, z, 0.7 + gr() * 0.6, 0.42);
     }
-    for (let i = 0; i < 340; i++) {        // foreground band, low profile
-      const z = 1.45 + Math.pow(gr(), 1.25) * 2.3;
+    for (let i = 0; i < 140; i++) {        // foreground fringe, sparse+low
+      const z = 1.35 + Math.pow(gr(), 1.5) * 1.2;
       const x = -2.5 + gr() * 5.4;
-      const s = mix(0.8, 0.36, ease(1.45, 3.75, z)) * (0.68 + gr() * 0.62);
+      // Keep the near-centre bottom mostly clear ground: tufts that
+      // land close and central are the ones that read as a grass wall.
+      if (z > 2.0 && Math.abs(x) < 0.85 && gr() < 0.78) continue;
+      const s = mix(0.58, 0.27, ease(1.35, 2.55, z)) * (0.55 + gr() * 0.45);
       addTuft(x, z, s, 0.04);
     }
     const tintC = new THREE.Color();
@@ -810,20 +817,21 @@ const Wilderness = (() => {
     });
 
     /* Named foreground corner clumps (worlds.js toggles visibility).
-       Moved inside the actual frame edges at their depth and kept
-       low (tops ~y0.3): bottom-corner framing only, below the caption
-       line, never over legs. Varied painted variants/tints/scales. */
-    const fgLeft = bundle(root, -0.82, ground(-0.82, 2.55) - 0.03, 2.55,
+       Set back to z~2.05 and kept low/sparse (tops ~y0.17, five
+       cards): a thin bottom-corner fringe below the caption line,
+       never over legs, instead of the old near-camera clumps that
+       anchored the oversized bottom grass band. */
+    const fgLeft = bundle(root, -0.86, ground(-0.86, 2.05) - 0.03, 2.05,
                           'fg-grass-left');
-    const fgRight = bundle(root, 1.36, ground(1.36, 2.6) - 0.03, 2.6,
+    const fgRight = bundle(root, 1.3, ground(1.3, 2.1) - 0.03, 2.1,
                            'fg-grass-right');
     for (const [g, seed] of [[fgLeft, 1201], [fgRight, 1202]]) {
       const r = random(seed);
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 5; i++) {
         const kind = r() < 0.22 ? 1 : 0;
-        const w = 0.52 + r() * 0.34, h = 0.24 + r() * 0.13;
+        const w = 0.36 + r() * 0.24, h = 0.14 + r() * 0.08;
         const p = panel(tuftMats[kind].map, w, h, g,
-                        (r() - 0.5) * 0.52, h * 0.46, (r() - 0.5) * 0.34);
+                        (r() - 0.5) * 0.4, h * 0.46, (r() - 0.5) * 0.26);
         p.material = new THREE.MeshBasicMaterial({
           map: tuftMats[kind].map, alphaTest: 0.28,
           side: THREE.DoubleSide,

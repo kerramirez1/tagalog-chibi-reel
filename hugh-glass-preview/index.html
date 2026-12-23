@@ -32,7 +32,7 @@
 <script type="module">
 import * as THREE from 'three';
 window.THREE = THREE;
-for (const src of ['src/core.js','src/paint.js','src/set.js','src/cast.js','src/companions.js','src/beats-a.js','src/beats-b.js','src/beats-c.js','src/worlds.js','src/captions-data.js','src/timeline.js','src/main.js']) {
+for (const src of ['src/core.js','src/paint.js','src/set.js','src/flora.js','src/cast.js','src/companions.js','src/wildlife.js','src/poses.js','src/fx.js','src/structures.js','src/rigs.js','src/beats-a.js','src/beats-b.js','src/beats-c.js','src/worlds.js','src/captions-data.js','src/timeline.js','src/main.js']) {
   await new Promise((res, rej) => {
     const el = document.createElement('script');
     el.src = src; el.onload = res; el.onerror = rej;

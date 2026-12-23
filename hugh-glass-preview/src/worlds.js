@@ -244,19 +244,11 @@ const Worlds = (() => {
 
       /* ---- rifle: gripped tangent to the black circle hand, dropped
               at the first knockdown ---- */
-      const drop = ease(2.34, 2.60, t);
-      const aim = keys(t, 0, -0.40, 1.15, -0.98, 1.9, -1.08, 2.3, -0.52,
-                       2.5, 0.3);
-      const grip = V(hx + hands[1][0], hands[1][1] + walkBob, 0.055);
-      // Hand circle (r .062) sits tangent to the stock edge: rifle centre
-      // line offset perpendicular by hand radius + stock half-width.
-      const perp = V(Math.cos(aim), Math.sin(aim), 0);
-      const held = grip.clone().addScaledVector(perp, 0.088);
-      rifle.position.set(
-        mix(held.x, 0.48, Math.sqrt(drop)),
-        mix(held.y, 0.09, drop * drop) + Math.sin(drop * Math.PI) * 0.06,
-        0.055 + drop * 0.38);
-      rifle.rotation.z = mix(aim, -1.52, drop);
+      // BeatsA staging: tangent hand contact, ballistic drop knocked
+      // left away from mother, bounces, settles flat foreground lane.
+      const rp = BeatsA.attackRiflePose(t, hx, hands[1], walkBob);
+      rifle.position.set(rp.x, rp.y, rp.z);
+      rifle.rotation.z = rp.rot;
 
       /* ---- mother grizzly: emerge, charge, bite, rear, claw, advance.
               Staged right and behind Hugh (bz -2.5 -> -1.0 at the bite,
@@ -314,29 +306,11 @@ const Worlds = (() => {
       // high (0.72-0.90) so its whole head + chest stack clearly
       // above/behind the light cub's head, in near-black brown
       // against the pale cub — two distinct cubs at reel size.
-      const cubRun = 0.45 * pulse(t, 1.3, 1.7, 2.6);
-      const cubAX = keys(t, 0, -0.80, 1.3, -0.82, 2.6, -0.85, 4.45, -0.86,
-                         7, -0.87);
-      const cubAZ = keys(t, 0, -0.78, 2.6, -0.76, 7, -0.74);
-      cubLight.root.position.set(cubAX,
-        ground(cubAX, cubAZ)
-          + Math.abs(Math.sin(t * 6.2)) * 0.03 * cubRun, cubAZ);
-      cubLight.pose({ run: cubRun, gallop: t * 9 + 2,
-        jaw: 0.45 + 0.3 * Math.sin(t * 5),
-        headY: 0.05 * Math.sin(t * 6.2),
-        rear: keys(t, 0, 0.12, 1.3, 0.18, 2.6, 0.22, 4.45, 0.20,
-                   5.6, 0.25, 7, 0.22) });
-      const cubBX = keys(t, 0, -1.02, 1.3, -1.04, 2.6, -1.07, 4.45, -1.08,
-                         7, -1.09);
-      const cubBZ = keys(t, 0, -1.72, 2.6, -1.69, 7, -1.66);
-      cubDark.root.position.set(cubBX,
-        ground(cubBX, cubBZ)
-          + Math.abs(Math.sin(t * 7.1 + 1.4)) * 0.03 * cubRun, cubBZ);
-      cubDark.pose({ run: cubRun, gallop: t * 10 + 5,
-        jaw: 0.4 + 0.3 * Math.cos(t * 4.4),
-        headY: 0.06 + 0.05 * Math.cos(t * 7.1),
-        rear: keys(t, 0, 0.72, 1.3, 0.84, 2.6, 0.90, 3.9, 0.84,
-                   5.05, 0.88, 7, 0.86) });
+      const cubs = BeatsA.attackCubStage(t);
+      cubLight.root.position.set(cubs[0].x, cubs[0].y, cubs[0].z);
+      cubLight.pose(cubs[0].pose);
+      cubDark.root.position.set(cubs[1].x, cubs[1].y, cubs[1].z);
+      cubDark.pose(cubs[1].pose);
 
       /* ---- fx: analytic dust arcs, slash, sweat ---- */
       for (const s of sprites) {

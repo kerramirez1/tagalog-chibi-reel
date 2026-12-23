@@ -11,6 +11,10 @@
    shafts, never clipping them. Face front/three-quarter every frame.
    pose(beat, camera) is a pure function of beat.t (global seconds):
    per-shot visibility reset first, then only what the beat needs.
+   Structures (src/structures.js, loaded before this file) supplies
+   additive dressing + the shared lashing-stage/buoyancy helpers;
+   every use is guarded so the beats still run without it, and the
+   helper formulas match the choreography below exactly.
    Analytic ground: Wilderness.ground is flat (~0) at Hugh's z=0 lane,
    so the gravel bar / raft deck / fort yard are all built at y=0 and
    share bankH()/yardH() with terrain displacement and prop planting. */
@@ -1229,6 +1233,12 @@ const BeatsC = (() => {
                       kind: i % 3 });
     }
 
+    /* Structures dressing: rapids rocks + foam collars, far-bank
+       snags, wake/bow foam trailing the raft. Edge-of-frame only;
+       this world keeps its own water, banks, raft, and pose. */
+    const structRiver = typeof Structures !== 'undefined'
+      ? Structures.build(root, 'river', { dressingOnly: true }) : null;
+
     let last = { face: V(), hands: [V(), V()], contactError: 0, plant: 0 };
 
     function pose(beat, camera) {
@@ -1272,11 +1282,19 @@ const BeatsC = (() => {
       const raftZ = keys(t, 54.93, -0.08, 56.93, -0.08, 57.3, 0.02,
                          58.21, 0.1, 62.58, 0.1);
       const afloat = ease(57.3, 58.45, t);
-      const bob = afloat * Math.sin(t * 2.1) * 0.014;
+      const motion = typeof Structures !== 'undefined'
+        ? Structures.raftMotion(t, afloat)
+        : { bob: afloat * Math.sin(t * 2.1) * 0.014,
+            roll: afloat * Math.sin(t * 1.7 + 0.6) * 0.022,
+            pitch: afloat * Math.sin(t * 1.35) * 0.018 };
+      const bob = motion.bob;
       raft.position.set(raftX, bob, raftZ);
-      raft.rotation.z = afloat * Math.sin(t * 1.7 + 0.6) * 0.022;
-      raft.rotation.x = afloat * Math.sin(t * 1.35) * 0.018;
+      raft.rotation.z = motion.roll;
+      raft.rotation.x = motion.pitch;
       raftShadow(raftX, raftZ, 0.35 + 0.65 * afloat);
+      if (structRiver) {
+        structRiver.update(t, { travel, afloat, raftX, raftZ });
+      }
       // Logs slide/bind into slots during "built a raft".
       for (const log of logs) {
         const u = ease(log.bindT, log.bindT + 0.36, t);
@@ -1415,8 +1433,9 @@ const BeatsC = (() => {
                    [hx + workHands[1][0], workHands[1][1]],
                    [hx + workHands[0][0], workHands[0][1]]];
       }
-      const buildAmt = ease(55.78, 55.9, t) *
-        (1 - ease(56.88, 57.02, t));
+      const buildAmt = typeof Structures !== 'undefined'
+        ? Structures.lashingStage(t).buildAmt
+        : ease(55.78, 55.9, t) * (1 - ease(56.88, 57.02, t));
       const poleHands = [
         [-0.36, 0.5],                        // left hand rests on knee
         [0.52 + Math.cos(strokePh) * 0.11,   // right hand paddles
@@ -1645,7 +1664,8 @@ const BeatsC = (() => {
     pose({ t: 54.93 }, new THREE.PerspectiveCamera(45, 9 / 16, 0.05, 160));
     return {
       name: 'river', root,
-      props: ['raft', 'river', 'crutch', 'paddle', 'fort-kiowa-distant'],
+      props: ['raft', 'river', 'crutch', 'paddle', 'fort-kiowa-distant',
+              'structures-rapids', 'structures-wake-foam'],
       captionY: 0.82, pose, checks: makeChecks(() => last),
     };
   }
@@ -1738,6 +1758,11 @@ const BeatsC = (() => {
     root.add(flagPole);
     const pennant = card(pennantTexture(), 0.95, 0.32, root,
                          1.45, 4.18, -3.15);
+    /* Structures dressing: wagon, cart, well, hitching post,
+       barrels/crates and a vertex-waved cloth flag at the yard
+       edges (|x| >= 2.4, clear of Hugh and the companions). */
+    const structFort = typeof Structures !== 'undefined'
+      ? Structures.build(root, 'fort', { dressingOnly: true }) : null;
 
     /* ---- Hugh + companions ---- */
     const hugh = Cast.makeHugh();
@@ -1796,8 +1821,13 @@ const BeatsC = (() => {
       // Gate doors rest open, breathing a fraction in the breeze.
       doorL.rotation.y = -0.58 + Math.sin(t * 0.7) * 0.02;
       doorR.rotation.y = 0.54 + Math.sin(t * 0.7 + 1.3) * 0.02;
-      pennant.rotation.y = Math.sin(t * 2.2) * 0.28;
-      pennant.rotation.z = Math.sin(t * 3.1) * 0.05;
+      const wave = typeof Structures !== 'undefined'
+        ? Structures.flagWave(t)
+        : { yaw: Math.sin(t * 2.2) * 0.28,
+            roll: Math.sin(t * 3.1) * 0.05 };
+      pennant.rotation.y = wave.yaw;
+      pennant.rotation.z = wave.roll;
+      if (structFort) structFort.update(t);
       // Warm light deepens a touch for the final hold.
       sun.intensity = 2.25 + ease(66.02, 69.16, t) * 0.35;
 
@@ -1968,7 +1998,9 @@ const BeatsC = (() => {
          new THREE.PerspectiveCamera(45, 9 / 16, 0.05, 160));
     return {
       name: 'fort', root,
-      props: ['fort-gate', 'companions', 'crutch', 'palisade'],
+      props: ['fort-gate', 'companions', 'crutch', 'palisade',
+              'structures-wagon', 'structures-well',
+              'structures-hitching-post', 'structures-flag'],
       captionY: 0.72, pose, checks: makeChecks(() => last),
     };
   }

@@ -85,16 +85,40 @@ const Timeline = (() => {
         worlds[shot.world] = Worlds.build(shot.world, scene);
       }
     }
+    // Polish systems wired per world (painted-canvas lock): flora
+    // dressing, frame-pure FX, wildlife. Built once, updated only
+    // for the visible world; windows inside each system self-hide.
+    const WILDLIFE = {
+      hunt: ['deer', 'birds'], alone: ['birds'],
+      crawl: ['wolves', 'birds'], river: ['fish', 'beaver'],
+      fort: ['horse', 'birds'],
+    };
+    const layers = {};
+    for (const [name, world] of Object.entries(worlds)) {
+      layers[name] = {
+        flora: Flora.build(world.root, name),
+        fx: Fx.build(world.root, name),
+        wildlife: (WILDLIFE[name] || []).map(
+          kind => Wildlife.build(world.root, kind)),
+      };
+    }
     let current = null;
     function update(globalT) {
       const beat = beatAt(globalT);
       for (const [name, world] of Object.entries(worlds)) {
         world.root.visible = name === beat.world;
       }
-      scene.background = new THREE.Color(0x63c3f2);
-      scene.fog = new THREE.Fog(0xa9d2e8, 9.5, 31);
+      // Day-cycle light for alone/crawl; daylight elsewhere, reset
+      // every pose so night tint can never leak across worlds.
+      const dl = Fx.dayLight(beat.t);
+      scene.background = dl.bgColor;
+      scene.fog = new THREE.Fog(dl.fogColor, 9.5, 31);
       current = worlds[beat.world];
       const captionY = current.pose(beat, camera);
+      const layer = layers[beat.world];
+      layer.flora.update(beat.t, beat);
+      layer.fx.update(beat.t, beat);
+      for (const w of layer.wildlife) w.update(beat.t);
       return { beat, captionY };
     }
     update(FULL_START_SEC);

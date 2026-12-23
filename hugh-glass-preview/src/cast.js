@@ -11,8 +11,11 @@
    Face is front/three-quarter every frame: the head group slerps only
    partway toward the camera and pose yaw is clamped — no back view.
    Bear/cubs: dimensional volume (ellipsoid body/head, cylinder legs,
-   cone claws) wearing fur-grain textures, plus a painted flank panel
-   so the silhouette and grizzle read at reel size. */
+   cone claws) wearing fur-grain textures, plus a feathered painted
+   flank wash curved onto the body volume — no ink outline, no hard
+   oval silhouette; the wash only adds grizzle/shading and its alpha
+   dies out before the body's own edge, so it can never read as a
+   patch stuck on the side. */
 const Cast = (() => {
   const { clamp, mix, random, sheet, artist, panel, bundle, pigment,
           furStrokes, bend, limb, blobShadow, INK, V } = Paint;
@@ -485,31 +488,253 @@ const Cast = (() => {
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     return map;
   }
-  /* Painted flank panel: full side silhouette with hump, belly shade and
-     grizzle tips, laid over the dimensional body volume. */
+  // '#7a4a26' + 0.5 -> 'rgba(122,74,38,0.5)' for translucent washes.
+  function hexA(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  /* Feathered alpha mask: destination-in with an elliptical radial
+     gradient that is solid through the core and dies to zero at the
+     rim. Anything painted before this call keeps full strength in
+     the middle and dissolves at the edge — no silhouette line. */
+  function featherMask(c, cx, cy, rx, ry, core = 0.62) {
+    c.save();
+    c.globalCompositeOperation = 'destination-in';
+    c.translate(cx, cy);
+    c.scale(1, ry / rx);
+    const g = c.createRadialGradient(0, 0, rx * core, 0, 0, rx);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(0.55, 'rgba(0,0,0,0.82)');
+    g.addColorStop(0.85, 'rgba(0,0,0,0.34)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(-rx, -rx, rx * 2, rx * 2);
+    c.restore();
+  }
+  /* Fur strokes that follow the body's flow field instead of one
+     fixed angle: swept back along the spine, turning down the flank,
+     hanging near-vertical at the belly, with a swirl at the
+     shoulder. Base direction matches furTexture's grain
+     (dx = 0.35L, dy = L, angle ~1.23 rad) so panel and volume
+     grain run the same way and the seam between them disappears. */
+  function flowFur(c, x, y, w, h, n, seed, colors, len = 42) {
+    const r = random(seed);
+    c.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const px = x + r() * w, py = y + r() * h;
+      const v = clamp((py - y) / h);            // 0 spine .. 1 belly
+      let ang = mix(0.62, 1.42, Math.pow(v, 0.8));
+      const swirl = Math.exp(-((px - 300) ** 2 + (py - 300) ** 2) / 42000);
+      ang += swirl * 0.55;                       // shoulder whorl
+      ang += (r() - 0.5) * 0.34;
+      const l = len * (0.45 + r() * 0.95);
+      const bendA = ang + 0.16;                  // tips curl downward
+      c.strokeStyle = colors[(r() * colors.length) | 0];
+      c.lineWidth = 1.8 + r() * 3.4;
+      c.beginPath();
+      c.moveTo(px, py);
+      c.quadraticCurveTo(px + Math.cos(ang) * l * 0.55,
+                         py + Math.sin(ang) * l * 0.55,
+                         px + Math.cos(bendA) * l,
+                         py + Math.sin(bendA) * l);
+      c.stroke();
+    }
+  }
+  /* Painted flank wash: grizzle, hump shade and creases only. The
+     fill is translucent (the dimensional fur volume shows through),
+     there is NO ink outline, and featherMask dissolves every edge
+     well inside the panel, so nothing oval-shaped can read against
+     the body. Back tufts are drawn as loose stroke fans, not solid
+     triangles, and they feather out with everything else. */
   function flankTexture(o) {
     const { ctx: c, map } = sheet(1024, 640, 1000);
     const { oval, path, linear, within } = artist(c);
-    // Belly edge raised and ink-outlined (polish pass 2): the old
-    // low, pale, outline-less flank read as a headless mound when the
-    // bear was down and hid the legs behind the panel.
-    const bodyPath = path(
-      'M120 330 Q110 180 300 130 Q420 62 560 96 Q820 92 905 220 ' +
-      'Q955 320 900 415 Q800 500 560 505 Q300 512 185 445 ' +
-      'Q112 400 120 330 Z',
-      linear(120, 80, 900, 560, o.dark, o.body, o.dark), INK, 14);
+    const bodyPath = new Path2D(
+      'M96 330 Q84 168 292 118 Q418 48 566 84 Q836 78 922 214 ' +
+      'Q976 322 916 428 Q806 522 556 528 Q292 536 168 458 ' +
+      'Q88 408 96 330 Z');
+    path(bodyPath, linear(110, 60, 920, 580,
+      hexA(o.dark, 0.52), hexA(o.body, 0.34), hexA(o.dark, 0.46)));
     within(bodyPath, () => {
-      oval(430, 205, 230, 120, 'rgba(60,34,14,.22)');      // hump shade
-      oval(560, 445, 300, 82, 'rgba(255,220,170,.06)');     // belly light
-      oval(285, 330, 95, 150, 'rgba(46,26,10,.20)');        // shoulder crease
-      oval(765, 335, 105, 145, 'rgba(46,26,10,.20)');       // hip crease
+      oval(428, 198, 238, 124, 'rgba(52,30,12,.30)');       // hump shade
+      oval(452, 168, 150, 66, 'rgba(240,214,168,.20)');     // grizzle crest
+      oval(566, 452, 310, 84, 'rgba(255,220,170,.10)');     // belly light
+      oval(282, 336, 92, 156, 'rgba(40,22,8,.26)');         // shoulder crease
+      oval(768, 340, 102, 150, 'rgba(40,22,8,.24)');        // hip crease
+      oval(520, 300, 300, 170, 'rgba(255,226,180,.07)');    // flank sheen
     });
-    furStrokes(c, bodyPath, 110, 70, 860, 490, 3400, o.seed,
-      [o.dark + 'cc', o.body + 'aa', 'rgba(232,205,160,.22)'], 40, 1.35);
-    for (let i = 0; i < 9; i++) {             // back fur tufts
-      const x = 250 + i * 76, y = 128 - Math.abs(i - 2.5) * 13;
-      path(`M${x} ${y} L${x + 52} ${y - 6} L${x + 14} ${y - 34} Z`, o.dark);
+    c.save();
+    c.clip(bodyPath);
+    flowFur(c, 80, 40, 880, 520, 4200, o.seed,
+      [hexA(o.dark, 0.55), hexA(o.body, 0.5), hexA(o.light, 0.42),
+       'rgba(238,214,172,.30)'], 44);
+    flowFur(c, 150, 70, 720, 200, 1300, o.seed + 7,
+      ['rgba(242,220,182,.34)', hexA(o.light, 0.4)], 38);
+    c.restore();
+    // Loose back-fur fans poking past the spine line; the feather
+    // mask below fades their roots into the wash.
+    const r = random(o.seed + 11);
+    c.lineCap = 'round';
+    for (let i = 0; i < 130; i++) {
+      const x = 210 + r() * 640;
+      const y = 118 - Math.abs(x - 470) * 0.055 + r() * 26;
+      const l = 26 + r() * 40;
+      c.strokeStyle = i % 3 ? hexA(o.dark, 0.6) : hexA(o.light, 0.45);
+      c.lineWidth = 2.4 + r() * 3;
+      c.beginPath();
+      c.moveTo(x, y + 22);
+      c.quadraticCurveTo(x + l * 0.3, y - l * 0.5, x + l * 0.72, y - l);
+      c.stroke();
     }
+    featherMask(c, 508, 306, 512, 322, 0.58);
+    return map;
+  }
+  /* Painted muzzle leather: wrapped around the snout ellipsoid, so
+     the mouth line, chin shadow and whisker pores are canvas work,
+     not modelled detail. u runs around the snout, v top-to-chin. */
+  function muzzleTexture(o) {
+    const { ctx: c, map } = sheet(512, 320, 500);
+    const { oval, line, linear } = artist(c);
+    c.fillStyle = linear(0, 0, 0, 312,
+      o.muzzle, hexA(o.muzzle, 0.92), o.dark);
+    c.fillRect(0, 0, 512, 320);
+    const r = random(o.seed + 21);
+    c.lineCap = 'round';
+    for (let i = 0; i < 1500; i++) {          // short muzzle bristles
+      const x = r() * 500, y = 30 + r() * 250, l = 8 + r() * 16;
+      c.strokeStyle = r() < 0.5 ? hexA(o.dark, 0.35)
+                                : 'rgba(255,238,205,.30)';
+      c.lineWidth = 1.4 + r() * 1.8;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + l * 0.35, y + l);
+      c.stroke();
+    }
+    oval(250, 74, 128, 46, 'rgba(70,42,18,.30)');   // nose bridge shade
+    line('M52 218 Q250 252 448 218', 'rgba(46,24,8,.75)', 10);
+    line('M250 218 Q248 258 250 292', 'rgba(46,24,8,.55)', 8);
+    for (let i = 0; i < 26; i++) {            // whisker pores
+      const side = i % 2 ? 1 : -1;
+      const x = 250 + side * (34 + (i >> 1) * 15 + r() * 8);
+      const y = 158 + ((i >> 1) % 4) * 17 + r() * 7;
+      oval(x, y, 3.4, 3.4, 'rgba(52,30,12,.65)');
+    }
+    oval(250, 300, 150, 26, 'rgba(40,22,8,.35)');   // chin shadow
+    map.wrapS = THREE.RepeatWrapping;
+    return map;
+  }
+  /* Painted ear: fur outside, warm inner-ear hollow with a pale rim,
+     wrapped on the ear ellipsoid. */
+  function earTexture(o) {
+    const { ctx: c, map } = sheet(384);
+    const { oval, linear } = artist(c);
+    c.fillStyle = linear(0, 0, 384, 384, o.body, o.dark);
+    c.fillRect(0, 0, 384, 384);
+    const r = random(o.seed + 31);
+    c.lineCap = 'round';
+    for (let i = 0; i < 900; i++) {
+      const x = r() * 384, y = r() * 384, l = 12 + r() * 24;
+      c.strokeStyle = r() < 0.55 ? hexA(o.dark, 0.5)
+                                 : hexA(o.light, 0.45);
+      c.lineWidth = 1.8 + r() * 2.4;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + l * 0.3, y + l);
+      c.stroke();
+    }
+    oval(192, 205, 104, 122, 'rgba(146,92,62,.92)');       // inner ear
+    oval(192, 218, 74, 92, 'rgba(94,52,34,.92)');          // hollow
+    oval(192, 238, 42, 54, 'rgba(58,30,18,.9)');
+    const rim = new Path2D();
+    rim.ellipse(192, 205, 104, 122, 0, 0, Math.PI * 2);
+    c.strokeStyle = hexA(o.light, 0.75);
+    c.lineWidth = 13;
+    c.stroke(rim);
+    for (let i = 0; i < 60; i++) {            // inner-ear fuzz
+      const a = r() * Math.PI * 2;
+      const x = 192 + Math.cos(a) * 88, y = 205 + Math.sin(a) * 104;
+      c.strokeStyle = 'rgba(240,214,180,.5)';
+      c.lineWidth = 2 + r() * 2;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + Math.cos(a) * 18, y + Math.sin(a) * 18);
+      c.stroke();
+    }
+    return map;
+  }
+  /* Painted amber iris wrapped on the eye ball: dark rim, amber
+     ring, black pupil, one hard glint. Reads at reel size where a
+     flat black bead did not. */
+  function irisTexture(seed) {
+    const { ctx: c, map } = sheet(256);
+    const { oval, radial } = artist(c);
+    c.fillStyle = '#241207';
+    c.fillRect(0, 0, 256, 256);
+    oval(128, 128, 104, 104,
+      radial(128, 128, 104, '#0e0703', '#3a1e08', '#8a5a1e', '#c98f3a'));
+    const r = random(seed);
+    c.lineCap = 'round';
+    for (let i = 0; i < 130; i++) {           // iris fibres
+      const a = r() * Math.PI * 2;
+      const r0 = 40 + r() * 22, r1 = 78 + r() * 24;
+      c.strokeStyle = r() < 0.5 ? 'rgba(52,30,8,.8)'
+                                : 'rgba(232,178,96,.75)';
+      c.lineWidth = 1.6 + r() * 2;
+      c.beginPath();
+      c.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0);
+      c.lineTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1);
+      c.stroke();
+    }
+    oval(128, 128, 44, 50, '#070302');        // pupil
+    oval(102, 92, 15, 19, 'rgba(255,255,255,.95)');
+    oval(150, 158, 7, 9, 'rgba(255,240,210,.55)');
+    return map;
+  }
+  /* Painted claw horn: pale tip grading to a dark root with length
+     streaks, wrapped on each claw cone. */
+  function clawTexture(seed) {
+    const { ctx: c, map } = sheet(192, 384, 192);
+    const { linear } = artist(c);
+    c.fillStyle = linear(0, 0, 0, 384,
+      '#f6ecd4', '#e2d0a8', '#b49a6e', '#6e5636');
+    c.fillRect(0, 0, 192, 384);
+    const r = random(seed);
+    c.lineCap = 'round';
+    for (let i = 0; i < 90; i++) {
+      const x = r() * 192, y = r() * 300, l = 40 + r() * 90;
+      c.strokeStyle = r() < 0.5 ? 'rgba(110,86,54,.4)'
+                                : 'rgba(255,250,232,.5)';
+      c.lineWidth = 1.4 + r() * 2.2;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + (r() - 0.5) * 10, y + l);
+      c.stroke();
+    }
+    return map;
+  }
+  /* Feathered cheek-ruff tuft panel beside the jaw: loose stroke
+     fan only, alpha-feathered, so the head gains a grizzly ruff
+     silhouette without a hard card edge. */
+  function cheekTuftTexture(o) {
+    const { ctx: c, map } = sheet(384, 512, 384);
+    const r = random(o.seed + 41);
+    c.lineCap = 'round';
+    for (let i = 0; i < 520; i++) {
+      const x = 40 + r() * 300, y = 30 + r() * 330;
+      const l = 46 + r() * 90;
+      const ang = 1.15 + (x - 192) / 420 + (r() - 0.5) * 0.4;
+      c.strokeStyle = [hexA(o.dark, 0.65), hexA(o.body, 0.6),
+                       hexA(o.light, 0.5)][(r() * 3) | 0];
+      c.lineWidth = 2.4 + r() * 3.6;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(x + Math.cos(ang) * l * 0.5,
+                         y + Math.sin(ang) * l * 0.5,
+                         x + Math.cos(ang + 0.14) * l,
+                         y + Math.sin(ang + 0.14) * l);
+      c.stroke();
+    }
+    featherMask(c, 192, 256, 196, 262, 0.5);
     return map;
   }
   /* Painted X eye for the carcass pose (polish pass 3): cream halo
@@ -534,6 +759,29 @@ const Cast = (() => {
     const rig = bundle(root, 0.44 * s, 0, 0, 'rear-pivot');
     const b = bundle(rig, -0.44 * s, 0, 0);
     b.scale.set(s * (o.facing ?? 1), s, s);   // facing -1 flips to face right
+    /* Build variants so the cast never reads as clones: the adult
+       mother is long, humped and heavy-pawed; cubs are rounder with
+       almost no hump, bigger ears and shorter muzzles, and the two
+       cubs differ from each other — 'cub-round' (short legs, big
+       head, blunt muzzle) vs 'cub-lean' (longer legs, narrower
+       body, longer muzzle). Callers may pass o.build; otherwise it
+       derives from scale/seed so existing staging (mother 0.84,
+       cubs 0.44 seeds 2101/2202) gets distinct cubs for free. */
+    const build = o.build ||
+      (s > 0.6 ? 'adult' : (colors.seed % 2 ? 'cub-round' : 'cub-lean'));
+    const P = {
+      adult:     { bodyRx: 0.76, bodyRy: 0.51, hump: 1.0, head: 1.0,
+                   muzzleL: 1.0, ear: 1.0, legR: 1.0, paw: 1.0,
+                   clawL: 1.0, cheek: 1.0 },
+      'cub-round': { bodyRx: 0.66, bodyRy: 0.52, hump: 0.32, head: 1.14,
+                   muzzleL: 0.78, ear: 1.34, legR: 1.18, paw: 1.16,
+                   clawL: 0.55, cheek: 0.8 },
+      'cub-lean':  { bodyRx: 0.72, bodyRy: 0.45, hump: 0.45, head: 1.04,
+                   muzzleL: 0.94, ear: 1.16, legR: 0.86, paw: 0.92,
+                   clawL: 0.68, cheek: 0.9 },
+    }[build] || { bodyRx: 0.76, bodyRy: 0.51, hump: 1.0, head: 1.0,
+                   muzzleL: 1.0, ear: 1.0, legR: 1.0, paw: 1.0,
+                   clawL: 1.0, cheek: 1.0 };
     const furMat = new THREE.MeshPhongMaterial({
       map: furTexture(colors.body, colors.dark, colors.light, colors.seed),
       shininess: 6, specular: 0x332211,
@@ -543,7 +791,14 @@ const Cast = (() => {
       shininess: 6,
     });
     const muzzleMat = new THREE.MeshPhongMaterial({
-      color: new THREE.Color(colors.muzzle), shininess: 8,
+      map: muzzleTexture(colors), shininess: 10, specular: 0x443322,
+    });
+    const earMat = new THREE.MeshPhongMaterial({
+      map: earTexture(colors), shininess: 5,
+    });
+    const clawMat = new THREE.MeshPhongMaterial({
+      map: clawTexture(colors.seed + 51), shininess: 22,
+      specular: 0x776644,
     });
     function ball(parent, mat, x, y, z, rx, ry, rz) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), mat);
@@ -551,6 +806,13 @@ const Cast = (() => {
       m.scale.set(rx, ry, rz);
       m.castShadow = true;
       m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+    const unitCone = new THREE.ConeGeometry(1, 1, 9);
+    function cone(parent, mat, radius, len) {
+      const m = new THREE.Mesh(unitCone, mat);
+      m.scale.set(radius, len, radius);
       parent.add(m);
       return m;
     }
@@ -568,60 +830,105 @@ const Cast = (() => {
       return m;
     }
     // far legs (darker, behind body volume)
-    const legFarF = legCyl(b, darkMat, 0.105); legFarF.position.z = -0.17;
-    const legFarH = legCyl(b, darkMat, 0.12); legFarH.position.z = -0.17;
-    const pawFarF = ball(b, darkMat, 0, 0, -0.17, 0.14, 0.08, 0.11);
-    const pawFarH = ball(b, darkMat, 0, 0, -0.17, 0.15, 0.08, 0.11);
-    // dimensional body volume + painted flank panel over it
+    const legFarF = legCyl(b, darkMat, 0.105 * P.legR);
+    legFarF.position.z = -0.17;
+    const legFarH = legCyl(b, darkMat, 0.12 * P.legR);
+    legFarH.position.z = -0.17;
+    const pawFarF = ball(b, darkMat, 0, 0, -0.17,
+                         0.14 * P.paw, 0.08, 0.11);
+    const pawFarH = ball(b, darkMat, 0, 0, -0.17,
+                         0.15 * P.paw, 0.08, 0.11);
+    // dimensional body volume + feathered flank wash curved onto it
     const bodyG = bundle(b, 0, 0, 0, 'body');
-    ball(bodyG, furMat, 0.02, 0.82, 0, 0.76, 0.51, 0.36);
-    ball(bodyG, furMat, -0.34, 1.06, 0, 0.42, 0.34, 0.3);   // grizzly hump
-    ball(bodyG, furMat, 0.58, 0.86, 0, 0.38, 0.46, 0.34);   // rear mass
-    // Panel bottom at local y 0.48 (was 0.36) so the dimensional
-    // legs/paws stay visible under the painted flank, dead or alive.
-    const flank = layer(bodyG, flankTexture(colors), 1.44, 0.80,
-                        -0.02, 0.88, 0.36, 0.6);
+    ball(bodyG, furMat, 0.02, 0.82, 0, P.bodyRx, P.bodyRy, 0.36);
+    ball(bodyG, furMat, -0.34, 0.82 + 0.24 * P.hump, 0,
+         0.42 * (0.55 + 0.45 * P.hump), 0.34 * P.hump + 0.06, 0.3);
+    ball(bodyG, furMat, 0.58, 0.86, 0, 0.38, 0.46 * (0.8 + 0.2 * P.hump),
+         0.34);                                              // rear mass
+    /* Flank wash: wider than the old panel so its feathered rim
+       dissolves over the body's own curve instead of ending on it,
+       geometry bent to hug the ellipsoid (z falls off toward the
+       shoulder/hip ends), seated slightly INTO the volume
+       (z 0.345 < surface 0.36) so no flat card edge floats proud,
+       and alphaTest dropped so the feather gradient survives.
+       Bottom stays at local y ~0.48 so legs/paws read under it. */
+    const flank = layer(bodyG, flankTexture(colors), 1.62, 0.86,
+                        -0.02, 0.90, 0.345, 0.6);
     flank.material.fog = true;
+    flank.material.alphaTest = 0.015;
+    flank.material.opacity = 0.92;
+    flank.geometry = new THREE.PlaneGeometry(1.62, 0.86, 28, 14);
+    {
+      const pos = flank.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i) / 0.81, py = pos.getY(i) / 0.43;
+        pos.setZ(i, -0.16 * px * px - 0.07 * py * py);
+      }
+      flank.geometry.computeVertexNormals();
+    }
     ball(bodyG, furMat, -0.60, 1.0, 0, 0.36, 0.34, 0.28);    // neck bridge
     ball(bodyG, darkMat, 0.82, 0.92, 0, 0.11, 0.13, 0.1);   // tail stub
     // near hind leg
-    const legH = legCyl(b, furMat, 0.13); legH.position.z = 0.16;
-    const pawH = ball(b, darkMat, 0, 0, 0.16, 0.16, 0.085, 0.12);
+    const legH = legCyl(b, furMat, 0.13 * P.legR);
+    legH.position.z = 0.16;
+    // Group (not the scaled ball itself) so hind claws can parent
+    // to it without inheriting the ellipsoid squash.
+    const pawH = bundle(b, 0, 0, 0.16, 'hind-paw');
+    ball(pawH, darkMat, 0, 0, 0, 0.16 * P.paw, 0.085, 0.12);
     // head: dimensional skull/snout/ears/jaw, faces left toward Hugh
     const head = bundle(b, -0.84, 1.06, 0.02, 'bear-head');
-    const hs = o.headScale ?? 1;
+    const hs = (o.headScale ?? 1) * P.head;
     head.scale.setScalar(hs);
-    ball(head, darkMat, 0.13, 0.27, -0.13, 0.105, 0.105, 0.07); // far ear
-    ball(head, furMat, 0, 0, 0, 0.31, 0.29, 0.26);              // skull
-    ball(head, furMat, -0.04, 0.29, 0.1, 0.12, 0.12, 0.08);     // near ear
-    ball(head, muzzleMat, -0.04, 0.29, 0.16, 0.06, 0.06, 0.035);
+    // Ears wear the painted ear texture (inner hollow + pale rim);
+    // cubs get proportionally bigger, rounder ears set wider.
+    const earR = 0.115 * P.ear;
+    ball(head, earMat, 0.14, 0.26, -0.13, earR * 0.92, earR * 0.92, 0.065);
+    ball(head, furMat, 0.03, 0.05, 0, 0.33, 0.31, 0.26);        // skull+crown
+    const nearEar = ball(head, earMat, -0.03, 0.285, 0.11,
+                         earR, earR, 0.075);
+    nearEar.rotation.x = -0.35;            // inner ear tips to camera
+    nearEar.rotation.z = 0.18;
+    // Feathered cheek ruff behind the jaw (painted stroke fan).
+    const cheek = layer(head, cheekTuftTexture(colors),
+                        0.34 * P.cheek, 0.46 * P.cheek,
+                        0.16, -0.10, 0.20, 0.55, false);
+    cheek.material.alphaTest = 0.015;
+    cheek.rotation.z = -0.22;
     const jaw = bundle(head, -0.08, -0.17, 0.02, 'jaw');
-    ball(jaw, muzzleMat, -0.15, -0.045, 0, 0.2, 0.09, 0.13);    // lower jaw
+    ball(jaw, muzzleMat, -0.15 * P.muzzleL, -0.045, 0,
+         0.2 * P.muzzleL, 0.09, 0.13);                          // lower jaw
     const mouthIn = ball(head, new THREE.MeshBasicMaterial(
-      { color: 0x57150f }), -0.26, -0.17, 0.03, 0.14, 0.075, 0.1);
-    ball(head, muzzleMat, -0.25, -0.055, 0.02, 0.225, 0.15, 0.16); // snout
-    ball(head, new THREE.MeshPhongMaterial(
-      { color: 0x241207, shininess: 30 }),
-      -0.445, -0.015, 0.03, 0.078, 0.06, 0.07);                 // nose
+      { color: 0x57150f }), -0.26 * P.muzzleL, -0.17, 0.03,
+      0.14 * P.muzzleL, 0.075, 0.1);
+    // Snout: painted muzzle leather over a dished bridge + forehead
+    // stop, so the profile steps skull -> stop -> muzzle like a
+    // grizzly instead of one smooth egg.
+    ball(head, furMat, -0.17, 0.07, 0.02, 0.17, 0.15, 0.17);    // stop
+    ball(head, muzzleMat, -0.25 * P.muzzleL, -0.055, 0.02,
+         0.225 * P.muzzleL, 0.15, 0.16);                        // snout
+    ball(head, muzzleMat, -0.36 * P.muzzleL, -0.10, 0.02,
+         0.13 * P.muzzleL, 0.105, 0.125);                       // muzzle tip
+    const nose = ball(head, new THREE.MeshPhongMaterial(
+      { color: 0x241207, shininess: 42, specular: 0x998866 }),
+      -0.445 * P.muzzleL, -0.015, 0.03, 0.078, 0.06, 0.07);
+    nose.rotation.z = 0.25;                // nose leather tilts up
     const toothMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     for (let i = 0; i < 3; i++) {                               // upper fangs
-      const fang = new THREE.Mesh(
-        new THREE.ConeGeometry(0.026, 0.11, 8), toothMat);
-      fang.position.set(-0.38 + i * 0.09, -0.21, 0.1);
+      const fangLen = (i === 0 ? 0.13 : 0.09) * (0.6 + 0.4 * P.clawL);
+      const fang = cone(head, toothMat, 0.026, fangLen);
+      fang.position.set((-0.38 + i * 0.09) * P.muzzleL, -0.21, 0.1);
       fang.rotation.x = Math.PI;
-      head.add(fang);
+      fang.rotation.z = 0.12 - i * 0.07;   // fangs rake slightly back
     }
     for (let i = 0; i < 4; i++) {                               // lower teeth
-      const tooth = new THREE.Mesh(
-        new THREE.ConeGeometry(0.02, 0.075, 8), toothMat);
-      tooth.position.set(-0.3 + i * 0.075, 0.03, 0.08);
-      jaw.add(tooth);
+      const tooth = cone(jaw, toothMat, 0.02, 0.075);
+      tooth.position.set((-0.3 + i * 0.075) * P.muzzleL, 0.03, 0.08);
     }
-    const eye = ball(head, new THREE.MeshBasicMaterial({ color: 0x1c1008 }),
-                     -0.16, 0.08, 0.235, 0.04, 0.047, 0.03);
-    const eyeGlint = ball(head,
-      new THREE.MeshBasicMaterial({ color: 0xffffff }),
-      -0.175, 0.098, 0.262, 0.013, 0.015, 0.01);
+    // Amber painted iris; rotated so the pupil faces camera-left.
+    const eye = ball(head, new THREE.MeshBasicMaterial(
+      { map: irisTexture(colors.seed + 61) }),
+      -0.16, 0.08, 0.235, 0.042, 0.049, 0.032);
+    eye.rotation.y = -0.5;
     // X eye panel, faded in by pose({dead}) as the open eye closes.
     const deadEye = layer(head, deadEyeTexture(), 0.18, 0.18,
                           -0.16, 0.08, 0.275, 4, false);
@@ -633,17 +940,38 @@ const Cast = (() => {
     head.add(brow);
     // near front leg pivoted at the shoulder for the claw swipe
     const armF = bundle(b, -0.46, 0.74, 0.17, 'front-leg');
-    const legF = legCyl(armF, furMat, 0.12);
+    const legF = legCyl(armF, furMat, 0.12 * P.legR);
     const pawF = bundle(armF, 0, 0, 0.01, 'front-paw');
-    ball(pawF, darkMat, 0, 0, 0, 0.155, 0.1, 0.12);
-    for (let i = 0; i < 4; i++) {                               // claws
-      const claw = new THREE.Mesh(
-        new THREE.ConeGeometry(0.022, 0.15, 8),
-        new THREE.MeshBasicMaterial({ color: 0xf3ead2 }));
-      claw.position.set(-0.11 + i * 0.068, -0.13, 0.05);
+    ball(pawF, darkMat, 0, 0, 0, 0.155 * P.paw, 0.1, 0.12);
+    /* Claws: painted horn texture, each a two-segment curve (root
+       cone + hooked tip cone) splayed across the paw, middle pair
+       longest — grizzly digging claws, not four identical spikes.
+       Cub claws are short nubs by P.clawL. */
+    for (let i = 0; i < 4; i++) {
+      const spread = (i - 1.5) / 1.5;               // -1 .. 1
+      const clawLen = (0.16 - Math.abs(spread) * 0.035) * P.clawL;
+      const clawG = bundle(pawF, -0.115 + i * 0.07, -0.07, 0.085,
+                           `claw-${i}`);
+      const root = cone(clawG, clawMat, 0.024, clawLen * 0.72);
+      root.position.y = -clawLen * 0.3;
+      root.rotation.x = Math.PI;
+      root.castShadow = true;
+      const tip = cone(clawG, clawMat, 0.015, clawLen * 0.55);
+      tip.position.set(-clawLen * 0.16, -clawLen * 0.78, 0);
+      tip.rotation.x = Math.PI;
+      tip.rotation.z = 0.62;                // hook curls toward paw
+      tip.castShadow = true;
+      clawG.rotation.z = 0.30 + spread * 0.16;
+      clawG.rotation.y = -spread * 0.38;    // fan out across the paw
+    }
+    // Hind claws: shorter, blunter, on the near hind paw.
+    for (let i = 0; i < 4; i++) {
+      const spread = (i - 1.5) / 1.5;
+      const claw = cone(pawH, clawMat, 0.02, 0.09 * P.clawL + 0.02);
+      claw.position.set(-0.10 + i * 0.065, -0.085, 0.07);
       claw.rotation.x = Math.PI;
-      claw.rotation.z = 0.25;
-      pawF.add(claw);
+      claw.rotation.z = 0.45 + spread * 0.12;
+      claw.castShadow = true;
     }
 
     function pose(p = {}) {
@@ -674,7 +1002,7 @@ const Cast = (() => {
       head.scale.set(hs, hs * (1 - 0.12 * dead), hs);
       head.rotation.set(0.30 * dead, -0.12 * dead,
         mix((p.headTilt ?? 0) + rear * 0.30, 0.42, dead));
-      eye.scale.y = 0.047 * (1 - 0.88 * dead);
+      eye.scale.y = 0.049 * (1 - 0.88 * dead);
       eye.visible = dead < 0.85;
       eyeGlint.visible = dead < 0.35;
       deadEye.visible = dead > 0.25;
