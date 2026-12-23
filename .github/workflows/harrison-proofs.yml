@@ -1,0 +1,66 @@
+name: Harrison Proof Frames 0.30s (20 Jobs)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/harrison-proofs.yml'
+      - 'harrison-render/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Chrome (preinstalled on runner)
+        run: |
+          which google-chrome || which chromium || which chromium-browser
+          echo "CHROME=$(which google-chrome || which chromium || which chromium-browser)" >> "$GITHUB_ENV"
+      - name: Render proof frames chunk ${{ matrix.chunk }} native 1080x1920
+        working-directory: harrison-render/assembly-render
+        run: |
+          # 224 proof frames at 0.30s grid (t = i/3.3333, i=0..223 -> 0..66.9s)
+          TOTAL=224
+          PER=$(( (TOTAL + 19) / 20 ))
+          START=$(( ${{ matrix.chunk }} * PER ))
+          END=$(( START + PER ))
+          if [ "$END" -gt "$TOTAL" ]; then END=$TOTAL; fi
+          echo "chunk ${{ matrix.chunk }} proof frames [$START,$END) of $TOTAL"
+          node capture.mjs --fps 3.333333 --duration 67.2 --start "$START" --end "$END" \
+            --format jpeg --quality 92 --out proofs
+          ls proofs | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harrison-proofs-${{ matrix.chunk }}
+          path: harrison-render/assembly-render/proofs/*.jpg
+          retention-days: 14
+  collect:
+    needs: proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: harrison-proofs-*
+          path: proofs-all
+          merge-multiple: true
+      - name: Count + zip
+        run: |
+          ls proofs-all | wc -l
+          ls proofs-all | head -5; ls proofs-all | tail -5
+          cd proofs-all && zip -q ../harrison-proofs-030.zip *.jpg && cd ..
+          ls -lh harrison-proofs-030.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harrison-proofs-030
+          path: harrison-proofs-030.zip
+          retention-days: 14
