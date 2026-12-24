@@ -1,0 +1,79 @@
+name: Harrison Preset Final MP4 30fps (20 Chunks)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/harrison-preset.yml'
+      - 'harrison-preset-render/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chunks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install ffmpeg, check Chrome
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          which google-chrome || which chromium || which chromium-browser
+          echo "CHROME=$(which google-chrome || which chromium || which chromium-browser)" >> "$GITHUB_ENV"
+      - name: Render frames chunk ${{ matrix.chunk }} 1080x1920 30fps
+        working-directory: harrison-preset-render
+        run: |
+          TOTAL=2015
+          BASE=$(( TOTAL / 20 )); REM=$(( TOTAL % 20 )); C=${{ matrix.chunk }}
+          if [ "$C" -lt "$REM" ]; then START=$(( C * (BASE + 1) )); END=$(( START + BASE + 1 ));
+          else START=$(( REM * (BASE + 1) + (C - REM) * BASE )); END=$(( START + BASE )); fi
+          echo "chunk $C frames [$START,$END) of $TOTAL"
+          echo "START=$START" >> "$GITHUB_ENV"
+          node capture.mjs --start "$START" --end "$END" --out frames
+          ls frames | wc -l
+      - name: Encode chunk mp4
+        working-directory: harrison-preset-render
+        run: |
+          ffmpeg -hide_banner -loglevel error -y -framerate 30 -start_number "$START" \
+            -i frames/frame_%06d.jpg -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium \
+            -r 30 "chunk_${{ matrix.chunk }}.mp4"
+          ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,r_frame_rate -of default=nw=1 "chunk_${{ matrix.chunk }}.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harrison-preset-chunk-${{ matrix.chunk }}
+          path: harrison-preset-render/chunk_${{ matrix.chunk }}.mp4
+          retention-days: 14
+  merge:
+    needs: chunks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: harrison-preset-chunk-*
+          path: chunks
+          merge-multiple: true
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Concat + mux voiceover
+        run: |
+          ls chunks | wc -l
+          for i in $(seq 0 19); do echo "file 'chunks/chunk_${i}.mp4'" >> concat.txt; done
+          ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i concat.txt -c copy silent.mp4
+          ffmpeg -hide_banner -loglevel error -y -i silent.mp4 -i harrison-preset-render/voiceover.mp3 \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest \
+            -movflags +faststart Harrison-Preset-Final.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames,r_frame_rate -of default=nw=1 Harrison-Preset-Final.mp4
+          ls -lh Harrison-Preset-Final.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Harrison-Preset-Final
+          path: Harrison-Preset-Final.mp4
+          retention-days: 14
