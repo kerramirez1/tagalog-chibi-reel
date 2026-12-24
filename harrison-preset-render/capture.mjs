@@ -6,7 +6,9 @@
 // Usage: node capture.mjs --start N --end N [--out frames]
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, extname } from 'node:path';
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -49,11 +51,22 @@ const ev = async (expr) => {
 };
 await send('Page.enable'); await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 1080, height: 1920, deviceScaleFactor: 1, mobile: false });
-await send('Page.navigate', { url: pathToFileURL(join(HERE, 'index.html')).href });
+const srv = createServer((req, rsp) => {
+  const name = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\//, '') || 'index.html';
+  try { const data = readFileSync(join(HERE, name));
+    rsp.writeHead(200, { 'content-type': extname(name) === '.mp3' ? 'audio/mpeg' : 'text/html', 'cache-control': 'no-store' }).end(data);
+  } catch { rsp.writeHead(404).end(); }
+});
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+await send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__errs=[];addEventListener('error',e=>window.__errs.push(String(e.message||e.error)));addEventListener('unhandledrejection',e=>window.__errs.push('rej:'+String(e.reason)));" });
+await send('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/index.html` });
 let ready = false;
 for (let i = 0; i < 300; i++) {
-  const s = await ev(`document.getElementById('status')?.textContent || ''`).catch(() => '');
-  if (s && !/Loading/i.test(s)) { console.log('status:', s); ready = true; break; }
+  const s = await ev(`JSON.stringify({st:document.getElementById('status')?.textContent||'',max:document.getElementById('seek')?.max,ro:document.getElementById('readout')?.textContent||'',errs:window.__errs||[]})`).catch(() => '');
+  if (s) { const o = JSON.parse(s);
+    if ((+o.max > 1) || (o.st && !/Loading/i.test(o.st))) { console.log('ready:', s); ready = true; break; }
+    if (i % 50 === 49) console.log('waiting:', s);
+  }
   await sleep(300);
 }
 if (!ready) { console.error('player never ready'); chrome.kill(); process.exit(1); }
